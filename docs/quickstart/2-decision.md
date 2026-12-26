@@ -18,6 +18,17 @@ curl -sf http://127.0.0.1:7890/specs/notes-page/approvals | grep -q 'Where do th
 kill "$server"
 ```
 
+The question is now stored and open (`$api` is `http://127.0.0.1:7890/api/v1`):
+
+![Terminal: one open decision](../images/decision.svg)
+
+```text
+$ curl -s "$api/decisions?spec=notes-page" |
+  tr "," "\n" | grep -E "\"(question|state)\""
+"question":"Where do the notes come from?"
+"state":"open"
+```
+
 To see and answer it yourself, run `any-sdd serve` with the same database and open <http://127.0.0.1:8080/specs/notes-page/approvals>. Leave it unanswered for now.
 
 Next: [step 3, a decision tree](3-decision-tree.md).
