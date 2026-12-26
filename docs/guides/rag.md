@@ -57,3 +57,12 @@ server:
 YAML
 any-sdd config validate
 ```
+
+The config is accepted:
+
+![Terminal: config validate accepts the any-rag settings](../images/rag-config.svg)
+
+```text
+$ any-sdd config validate
+config ok
+```

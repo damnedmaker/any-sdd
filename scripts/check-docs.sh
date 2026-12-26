@@ -50,6 +50,16 @@ if [ "${#steps[@]}" -gt 0 ]; then
   [ "$(block README.md '```sh')" = "$first" ] || bad "README.md quick start differs from ${steps[0]}"
 fi
 
+# Every picture under docs is written by scripts/screenshots.sh and is used.
+outputs=$(scripts/screenshots.sh --list)
+while read -r f; do
+  grep -qxF "$f" <<<"$outputs" || bad "$f is not written by scripts/screenshots.sh"
+done < <(find docs -type f -regextype posix-extended -iregex '.*\.(svg|png|jpe?g|gif|webp)')
+for f in $outputs; do
+  [ -f "$f" ] || bad "$f is missing, run mise run docs:screenshots"
+  grep -rqF "${f#docs/})" README.md docs --include='*.md' || bad "$f is not shown on any page"
+done
+
 # Claims that nothing supports today.
 if grep -niwE 'stable|production[- ]ready|secure by default' README.md docs/README.md docs/running/README.md >&2; then
   bad "unsupported claim in a README"

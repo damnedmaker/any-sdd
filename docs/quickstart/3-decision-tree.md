@@ -21,6 +21,19 @@ curl -sf -X POST $api/decisions/2/decide -H 'Content-Type: application/json' -d 
 kill "$server"
 ```
 
+Right after the follow-up is added, and before anything is answered, the list reads:
+
+![Terminal: an open question and its locked follow-up](../images/decision-tree.svg)
+
+```text
+$ curl -s "$api/decisions?spec=notes-page" |
+  tr "," "\n" | grep -E "\"(question|state)\""
+"question":"Where do the notes come from?"
+"state":"open"
+"question":"Which entries are shown?"
+"state":"locked"
+```
+
 The tree can go as deep as the work needs. An agent can add these questions while it questions your plan; any-sdd stores the tree and holds back approval while a question is open.
 
 Next: [step 4, approval, tasks and retro](4-approve-and-deliver.md).

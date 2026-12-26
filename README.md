@@ -39,6 +39,13 @@ any-sdd card add notes-page plan --title "Release notes page" --body "One page t
 any-sdd outline get notes-page plan
 ```
 
+![Terminal: the plan of notes-page with its one card](docs/images/first-spec.svg)
+
+```text
+$ any-sdd outline get notes-page plan
+1 Release notes page
+```
+
 Next: [step 2, a question with options](docs/quickstart/2-decision.md).
 
 ## When not to use it

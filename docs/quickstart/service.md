@@ -19,6 +19,18 @@ curl -sf http://127.0.0.1:7878/mcp -H 'Content-Type: application/json' -H 'Accep
 kill "$server"
 ```
 
+Listing the specs of the running server (`$api` is its `/api/v1`):
+
+![Terminal: the spec list over the HTTP API](../images/service.svg)
+
+```text
+$ curl -s "$api/specs" |
+  tr "," "\n" | grep -E "\"(name|title|status)\""
+"name":"api-demo"
+"title":"API demo"
+"status":"draft"
+```
+
 `/mcp` is streamable HTTP, stateless, with the same tools as [step 5](mcp-stdio.md): point an MCP client at the server's `/mcp` URL. With `auth.oidc.issuer` set, callers send a bearer token, and an unauthenticated MCP request gets a 401 that points at the issuer (RFC 9728 metadata at `/.well-known/oauth-protected-resource`, using `server.public_url`). The routes are in the [API reference](../reference/api.md), and [`examples/service`](../../examples/service/config.yaml) is a config for this setup without the web UI.
 
 ## Run it for real

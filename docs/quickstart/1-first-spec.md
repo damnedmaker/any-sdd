@@ -17,6 +17,13 @@ any-sdd outline get notes-page plan
 
 The last command prints your card. The spec is in status `draft`.
 
+![Terminal: the plan of notes-page with its one card](../images/first-spec.svg)
+
+```text
+$ any-sdd outline get notes-page plan
+1 Release notes page
+```
+
 Before you share any of this with others, read the [limits](../limits.md).
 
 Next: [step 2, a question with options](2-decision.md).

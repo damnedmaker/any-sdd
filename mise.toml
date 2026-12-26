@@ -74,6 +74,15 @@ scripts/check-links.sh
 scripts/check-docs.sh
 """
 
+[tasks."docs:screenshots"]
+description = "Write the terminal pictures of the docs (docs/images) from a seeded local demo; SCREENSHOTS_PORT picks the port"
+run = """
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+go build -o "$dir/any-sdd" ./cmd/any-sdd
+scripts/screenshots.sh "$dir/any-sdd"
+"""
+
 [tasks."check:examples"]
 description = "Check that every config under examples/ passes config validate (any-sdd and any-rag)"
 run = """

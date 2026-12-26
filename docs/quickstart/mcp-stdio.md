@@ -22,6 +22,15 @@ any-sdd spec list
 any-sdd skills show >/dev/null
 ```
 
+The spec made over MCP is in the database:
+
+![Terminal: the spec list with the spec created over MCP](../images/mcp.svg)
+
+```text
+$ any-sdd spec list
+S-1     from-mcp        draft   Created over MCP
+```
+
 Register it in an MCP client as a command with the database URL in its environment:
 
 ```json
