@@ -65,10 +65,15 @@ shot() {
 }
 
 serve() {
+  # A server already there would answer /readyz and be seeded in place of ours.
+  if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+    echo "screenshots: port $port is in use, set SCREENSHOTS_PORT" >&2
+    exit 1
+  fi
   any-sdd serve --listen "127.0.0.1:$port" 2>"$work/serve.log" &
   server=$!
   curl -sf -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused "http://127.0.0.1:$port/readyz"
-  kill -0 "$server" # fails when another process holds the port
+  kill -0 "$server"
 }
 stop() { kill "$server"; wait "$server" || true; server=; }
 post() { curl -sf -o /dev/null -X POST "$api/$1" -H 'Content-Type: application/json' -d "$2"; }

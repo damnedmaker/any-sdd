@@ -77,9 +77,10 @@ scripts/check-docs.sh
 [tasks."docs:screenshots"]
 description = "Write the terminal pictures of the docs (docs/images) from a seeded local demo; SCREENSHOTS_PORT picks the port"
 run = """
-bin=$(mktemp -d)/any-sdd
-go build -o "$bin" ./cmd/any-sdd
-scripts/screenshots.sh "$bin"
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+go build -o "$dir/any-sdd" ./cmd/any-sdd
+scripts/screenshots.sh "$dir/any-sdd"
 """
 
 [tasks."check:examples"]
