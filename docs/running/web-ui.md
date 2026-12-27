@@ -29,13 +29,31 @@ The `ui` role (on by default: `server.roles` is `api,mcp,ui`) serves a server-re
 | `/tasks`, `/tasks/{id}` | tasks filtered by spec, status, assignee, blocked; create, edit, status, edges |
 | `/history` | the event log, filtered by spec or task |
 
+The pictures on this page come from a demo of a small web shop with invented data.
+
+![Board page: one column per status, with the five specs of the demo as cards and their progress](../images/web-board.png)
+
+![Spec list: the five demo specs with their IDs, statuses and progress](../images/web-spec-list.png)
+
+![Edit card page: the title and body of the Payment card of the checkout flow plan](../images/web-card-editor.png)
+
+![Deliverable graph of the checkout flow: tasks joined by part-of and dependency lines, one of them a blocker](../images/web-graph.png)
+
+![Task page of the task that connects the payment provider, with its status and what it depends on](../images/web-task.png)
+
+![History page: the event log of the demo, one row per change](../images/web-history.png)
+
 A line `[[decision:<id>]]` in a published document or in the document view of a card tree shows as the decision block: the question, its options with the recommended one marked, and the current answer with who gave it and when (a form to answer while open, "Change answer" once answered). The stored text keeps the line. With `server.public_url` set and the `ui` role on, the MCP instructions name the review address, so agents can hand the owner the link.
 
 Decisions form a tree (S-88): a follow-up hangs under one option of its parent and shows "Follow-up of decision <id> (<option>)". The review page lists roots in id order, each followed by its follow-ups grouped by option, as an ARIA tree (`role=tree`, `treeitem`, `group`, `aria-expanded`, `aria-level`); `tree.js` adds roving focus, the arrow keys (Up and Down move, Right expands or enters the first child, Left collapses or goes to the parent, Home and End, Enter and Space toggle) and a Collapse button, and without it the tree is a plain expanded list whose forms all work. A locked follow-up stays visible, dashed and labelled "Locked. Unlocks when decision <id> is answered: <option>", shows the answer it keeps, and has no form. "Change answer" shows only while the spec is draft or review; after that answers are read-only, while an open decision keeps its form in every status.
 
+![Review page of the order emails spec: a decision tree with an answered question, an open follow-up, a locked one under it and another open question](../images/web-review.png)
+
 A marker `[[rag:<collection>/<path>]]` in such a body shows as a link to that document on `rag.url` (as text when it is empty).
 
 Status buttons (spec page and `/edit`) offer only the allowed transitions, and review to approved only happens through approvals, which the spec page also offers as Approve and Reject buttons. Approval needs the approvers group; agents in it can approve over MCP only on the user's go-ahead for that spec (in the conversation or a standing instruction).
+
+![Spec page of the checkout flow: its status, the lifecycle stepper, the next-step buttons and task progress](../images/web-spec.png)
 
 ```sh ci
 export ANY_SDD_DATABASE__URL="file:$PWD/web-ui.db"

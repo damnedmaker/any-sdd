@@ -50,13 +50,17 @@ if [ "${#steps[@]}" -gt 0 ]; then
   [ "$(block README.md '```sh')" = "$first" ] || bad "README.md quick start differs from ${steps[0]}"
 fi
 
-# Every picture under docs is written by scripts/screenshots.sh and is used.
-outputs=$(scripts/screenshots.sh --list)
+# Every picture under docs is written by a capture task and is used: the terminal
+# pictures by scripts/screenshots.sh, the web UI ones by the shots list of
+# tools/browser/screenshots.mjs.
+web=$(sed -nE '/^const shots = \[/,/^\];/s/^  \["([a-z-]+)".*/docs\/images\/web-\1.png/p' tools/browser/screenshots.mjs)
+[ -n "$web" ] || bad "no shots list found in tools/browser/screenshots.mjs"
+outputs=$(scripts/screenshots.sh --list; echo "$web")
 while read -r f; do
-  grep -qxF "$f" <<<"$outputs" || bad "$f is not written by scripts/screenshots.sh"
+  grep -qxF "$f" <<<"$outputs" || bad "$f is not written by a capture task"
 done < <(find docs -type f -regextype posix-extended -iregex '.*\.(svg|png|jpe?g|gif|webp)')
 for f in $outputs; do
-  [ -f "$f" ] || bad "$f is missing, run mise run docs:screenshots"
+  [ -f "$f" ] || bad "$f is missing, run mise run docs:screenshots (svg) or docs:screenshots:web (png)"
   grep -rqF "${f#docs/})" README.md docs --include='*.md' || bad "$f is not shown on any page"
 done
 
