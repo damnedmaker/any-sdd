@@ -36,7 +36,7 @@ $ curl -s "$api/decisions?spec=notes-page" |
 
 The review page of the [web UI](../running/web-ui.md) draws the same kind of tree. This picture is from another demo, about order emails:
 
-![Review page: a decision tree with an answered question, an open follow-up, a locked one under it and another open question](../images/web-review.png)
+![Review page: a decision tree with an answered question, an open follow-up under the chosen answer and a locked question below it](../images/web-review.png)
 
 The tree can go as deep as the work needs. An agent can add these questions while it questions your plan; any-sdd stores the tree and holds back approval while a question is open.
 

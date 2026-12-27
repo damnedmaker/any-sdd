@@ -39,7 +39,7 @@ The pictures on this page come from a demo of a small web shop with invented dat
 
 ![Deliverable graph of the checkout flow: tasks joined by part-of and dependency lines, one of them a blocker](../images/web-graph.png)
 
-![Task page of the task that connects the payment provider, with its status and what it depends on](../images/web-task.png)
+![Task page of the task that connects the payment provider, with its status and what blocks it](../images/web-task.png)
 
 ![History page: the event log of the demo, one row per change](../images/web-history.png)
 
@@ -47,7 +47,7 @@ A line `[[decision:<id>]]` in a published document or in the document view of a 
 
 Decisions form a tree (S-88): a follow-up hangs under one option of its parent and shows "Follow-up of decision <id> (<option>)". The review page lists roots in id order, each followed by its follow-ups grouped by option, as an ARIA tree (`role=tree`, `treeitem`, `group`, `aria-expanded`, `aria-level`); `tree.js` adds roving focus, the arrow keys (Up and Down move, Right expands or enters the first child, Left collapses or goes to the parent, Home and End, Enter and Space toggle) and a Collapse button, and without it the tree is a plain expanded list whose forms all work. A locked follow-up stays visible, dashed and labelled "Locked. Unlocks when decision <id> is answered: <option>", shows the answer it keeps, and has no form. "Change answer" shows only while the spec is draft or review; after that answers are read-only, while an open decision keeps its form in every status.
 
-![Review page of the order emails spec: a decision tree with an answered question, an open follow-up, a locked one under it and another open question](../images/web-review.png)
+![Review page of the order emails spec: a decision tree with an answered question, an open follow-up under the chosen answer and a locked question below it](../images/web-review.png)
 
 A marker `[[rag:<collection>/<path>]]` in such a body shows as a link to that document on `rag.url` (as text when it is empty).
 
