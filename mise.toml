@@ -84,7 +84,7 @@ scripts/screenshots.sh "$dir/any-sdd"
 """
 
 [tasks."docs:screenshots:web"]
-description = "Take the web UI pictures (dist/web-screenshots) from a seeded local demo in headless chromium"
+description = "Write the web UI pictures (docs/images/web-*.png, copied to dist/web-screenshots) from a seeded local demo in headless chromium"
 run = """
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT

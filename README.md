@@ -24,6 +24,8 @@ flowchart TD
 - [One binary](docs/running/README.md): a SQLite file on a laptop, or Postgres with OIDC logins for a team
 - [Push to any-rag](docs/guides/rag.md), so earlier specs can be searched
 
+![Web UI board of a demo web shop: specs as cards in one column per status](docs/images/web-board.png)
+
 ## Quick start
 
 Install with Go (no cgo), from a [release zip](docs/running/install.md), or use the image `ghcr.io/szymonrychu/any-sdd`:

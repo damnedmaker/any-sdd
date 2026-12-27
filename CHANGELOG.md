@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- Documentation: web UI pictures on the README, the web UI page and steps 3 and 4 of the numbered path, committed as `docs/images/web-*.png`; `mise run docs:screenshots:web` writes them there.
+
+### Fixed
+
+- The demo of the web UI pictures hangs the shipping notice question under the chosen answer, not the other one.
+
 ## v0.33.0 - 2026-12-27
 
 ### Added

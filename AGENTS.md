@@ -35,7 +35,7 @@ Dependency direction: `cli`, `api`, `mcpserver` and `web` depend on `sdd` (plus 
     mise run lint         # golangci-lint
     mise run fmt
     mise run docs:screenshots # rewrites docs/images and the text under each picture
-    mise run docs:screenshots:web # web UI pictures in dist/web-screenshots (needs chromium; CI uploads them)
+    mise run docs:screenshots:web # rewrites docs/images/web-*.png (needs chromium; CI uploads a copy)
     mise run docs:quickstart  # runs every `sh ci` block of the docs and checks relative links, anchors and the documentation rules
 
 Build with `CGO_ENABLED=0`. No Docker daemon is assumed locally: container-backed tests run in CI.
