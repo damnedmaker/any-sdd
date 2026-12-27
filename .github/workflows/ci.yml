@@ -200,6 +200,26 @@ jobs:
       - name: Density of the web UI in the browser
         run: mise run test:browser
 
+  web-screenshots:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install the test packages and the browser
+        working-directory: tools/browser
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright-core install --with-deps chromium
+      - name: Web UI pictures from a seeded local demo
+        run: mise run docs:screenshots:web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-screenshots
+          path: dist/web-screenshots/*.png
+          if-no-files-found: error
+
   gitleaks:
     runs-on: ubuntu-latest
     steps:
