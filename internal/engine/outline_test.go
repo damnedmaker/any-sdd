@@ -3,7 +3,6 @@ package engine_test
 import (
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/engine"
 	"github.com/szymonrychu/any-sdd/internal/sdd"
 )
 
@@ -22,7 +21,7 @@ func TestParseOutlineInvertsCompile(t *testing.T) {
 		}
 		return o
 	}
-	if got := engine.Compile([]sdd.OutlineNode{toOutline(root)}); got != md {
+	if got := sdd.Compile([]sdd.OutlineNode{toOutline(root)}); got != md {
 		t.Errorf("round trip:\n%s\nwant:\n%s", got, md)
 	}
 }

@@ -180,10 +180,10 @@ func TestCompile(t *testing.T) {
 	deep := node("h6", "six", node("h7", "capped"))
 	tree := []sdd.OutlineNode{node("Root", "Idea.\n", node("A", "", node("A1", "line 1\nline 2", node("h4", "", node("h5", "", deep)))), node("B", "b body"))}
 	want := "# Root\n\nIdea.\n\n## A\n\n### A1\n\nline 1\nline 2\n\n#### h4\n\n##### h5\n\n###### h6\n\nsix\n\n###### h7\n\ncapped\n\n## B\n\nb body\n"
-	if got := engine.Compile(tree); got != want {
+	if got := sdd.Compile(tree); got != want {
 		t.Fatalf("Compile =\n%s\nwant\n%s", got, want)
 	}
-	if got := engine.Compile(nil); got != "" {
+	if got := sdd.Compile(nil); got != "" {
 		t.Fatalf("empty tree = %q", got)
 	}
 }
@@ -332,7 +332,7 @@ func TestPublishOutline(t *testing.T) {
 	ctx := t.Context()
 	must(e.PutDoc(ctx, writer, "s", sdd.DocInput{Kind: sdd.DocResearch, Body: "v1"}))
 	d := must(e.PublishOutline(ctx, writer, "s", planKey, nil, "n"))
-	want := engine.Compile(must(e.Outline(ctx, writer, "s", planKey)))
+	want := sdd.Compile(must(e.Outline(ctx, writer, "s", planKey)))
 	if d.Version != 1 || d.Body != want || d.Note != "n" {
 		t.Fatalf("published = v%d %q %q, want v1 %q", d.Version, d.Body, d.Note, want)
 	}

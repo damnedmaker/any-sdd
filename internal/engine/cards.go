@@ -398,7 +398,7 @@ func publish(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, key
 	if len(cards) == 0 {
 		return sdd.Document{}, false, fmt.Errorf("%w: the %s tree is empty", sdd.ErrInvalid, treeName(key))
 	}
-	in := sdd.DocInput{Kind: key.Kind, Topic: key.Topic, ImplPlan: header, Body: Compile(nest(cards, 0)), Note: note}
+	in := sdd.DocInput{Kind: key.Kind, Topic: key.Topic, ImplPlan: header, Body: sdd.Compile(nest(cards, 0)), Note: note}
 	latest, err := tx.LatestDoc(ctx, p.TenantID, s.ID, key)
 	switch {
 	case errors.Is(err, sdd.ErrNotFound):

@@ -89,6 +89,8 @@ type (
 		Kind    sdd.DocKind `json:"kind" jsonschema:"plan, research (with topic), impl_plan, retro, or any custom kind name (lowercase, 2 to 40 of a-z 0-9 - _, e.g. adr, runbook)"`
 		Version int         `json:"version,omitempty" jsonschema:"0 or absent for the latest"`
 		Topic   string      `json:"topic,omitempty" jsonschema:"research only: the latest version of this topic (spec_get lists the topics)"`
+		TOC     bool        `json:"toc,omitempty" jsonschema:"return only the sections: card id, title, level and size in characters, nested cards included; not with card"`
+		Card    int         `json:"card,omitempty" jsonschema:"return only this card and its nested cards as the body; ids come from toc"`
 	}
 	approveIn struct {
 		specIn
@@ -361,23 +363,18 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return svc.PutDoc(ctx, p, in.Spec, di)
 	})
-	add(s, t, ro("doc_get", "Get one document version (the latest when version is 0). For research with several topics, pass topic."), func(ctx context.Context, p sdd.Principal, in docGetIn) (sdd.Document, error) {
-		if in.Topic == "" {
-			return svc.GetDoc(ctx, p, in.Spec, in.Kind, in.Version)
+	docGet := ro("doc_get", "Get one document version (the latest when version is 0). For research with several topics, pass topic. To read a long document in parts, pass toc for its cards with their sizes, then card for one of them; both need cards that still match the version.")
+	docGet.OutputSchema = docGetSchema()
+	add(s, t, docGet, func(ctx context.Context, p sdd.Principal, in docGetIn) (any, error) {
+		d, err := getDoc(ctx, svc, p, in)
+		if err != nil || (!in.TOC && in.Card == 0) {
+			return d, err
 		}
-		if in.Kind != sdd.DocResearch || in.Version != 0 {
-			return sdd.Document{}, fmt.Errorf("%w: topic is only for the latest research document", sdd.ErrInvalid)
+		part, sections, err := sdd.DocPart(ctx, svc, p, d, in.TOC, in.Card)
+		if in.TOC {
+			return docTOC{sections}, err
 		}
-		metas, err := svc.ListDocs(ctx, p, in.Spec, in.Kind)
-		if err != nil {
-			return sdd.Document{}, err
-		}
-		for _, m := range metas {
-			if m.Topic == in.Topic {
-				return svc.GetDoc(ctx, p, in.Spec, in.Kind, m.Version)
-			}
-		}
-		return sdd.Document{}, sdd.NotFound("research topic %q in spec %s", in.Topic, in.Spec)
+		return part, err
 	})
 	add(s, t, rw("approve", "Approve or reject a spec in review (needs the approvers group). Approve only when the user has given their go-ahead for that spec, in the conversation or as a standing instruction. Approve is refused while the spec has open decisions: the error lists them with links; answer or withdraw them first (reject is not gated)."), func(ctx context.Context, p sdd.Principal, in approveIn) (sdd.Approval, error) {
 		return svc.Approve(ctx, p, in.Spec, sdd.ApprovalInput{Verdict: in.Verdict, Note: in.Note})
@@ -649,6 +646,38 @@ var outputTypes = map[reflect.Type]*jsonschema.Schema{
 	reflect.TypeFor[map[string]string]():      nullableObject("string"),
 	reflect.TypeFor[map[sdd.TaskStatus]int](): nullableObject("integer"),
 	reflect.TypeFor[map[sdd.DocKind]int]():    nullableObject("integer"),
+}
+
+// docTOC is the doc_get answer with toc.
+type docTOC struct {
+	Sections []sdd.Section `json:"sections"`
+}
+
+// docGetSchema is the output of doc_get: a document, or its sections.
+func docGetSchema() *jsonschema.Schema {
+	s := schemaFor[sdd.Document](outputTypes)
+	s.Properties["sections"] = schemaFor[[]sdd.Section](outputTypes)
+	s.Required = nil
+	return s
+}
+
+func getDoc(ctx context.Context, svc sdd.Service, p sdd.Principal, in docGetIn) (sdd.Document, error) {
+	if in.Topic == "" {
+		return svc.GetDoc(ctx, p, in.Spec, in.Kind, in.Version)
+	}
+	if in.Kind != sdd.DocResearch || in.Version != 0 {
+		return sdd.Document{}, fmt.Errorf("%w: topic is only for the latest research document", sdd.ErrInvalid)
+	}
+	metas, err := svc.ListDocs(ctx, p, in.Spec, in.Kind)
+	if err != nil {
+		return sdd.Document{}, err
+	}
+	for _, m := range metas {
+		if m.Topic == in.Topic {
+			return svc.GetDoc(ctx, p, in.Spec, in.Kind, m.Version)
+		}
+	}
+	return sdd.Document{}, sdd.NotFound("research topic %q in spec %s", in.Topic, in.Spec)
 }
 
 // schemaFor infers the schema of T with the given type overrides; the types

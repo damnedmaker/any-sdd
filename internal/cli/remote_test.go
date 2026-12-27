@@ -55,3 +55,17 @@ func TestRemoteSpecListAgainstServer(t *testing.T) {
 		t.Fatalf("missing get err %v", err)
 	}
 }
+
+func TestRemoteDocGetContentsAndCard(t *testing.T) {
+	s := remoteSession(t)
+	s.mustRun("spec", "create", "alpha", "--title", "A")
+	s.stdin = "# Runbook\n\n## Deploy\n\nx\n"
+	s.mustRun("doc", "put", "alpha", "runbook", "--file", "-")
+	fields := strings.Fields(s.mustRun("doc", "get", "alpha", "runbook", "--toc"))
+	if len(fields) != 8 || fields[7] != "Deploy" {
+		t.Fatalf("toc %q", fields)
+	}
+	if out := s.mustRun("doc", "get", "alpha", "runbook", "--card", fields[4]); out != "## Deploy\n\nx\n" {
+		t.Fatalf("card %q", out)
+	}
+}

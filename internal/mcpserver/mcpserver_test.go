@@ -473,6 +473,39 @@ func TestDocGetByResearchTopic(t *testing.T) {
 	}
 }
 
+type partSvc struct{ sdd.Service }
+
+func (partSvc) GetDoc(context.Context, sdd.Principal, string, sdd.DocKind, int) (sdd.Document, error) {
+	return sdd.Document{DocMeta: sdd.DocMeta{Kind: sdd.DocPlan, Version: 1}, Body: "# Plan\n\n## A\n"}, nil
+}
+
+func (partSvc) Outline(context.Context, sdd.Principal, string, sdd.CardKey) ([]sdd.OutlineNode, error) {
+	a := sdd.OutlineNode{Card: sdd.Card{ID: 2, Title: "A"}}
+	return []sdd.OutlineNode{{Card: sdd.Card{ID: 1, Title: "Plan"}, Children: []sdd.OutlineNode{a}}}, nil
+}
+
+func TestDocGetContentsAndCard(t *testing.T) {
+	cs := connect(t, partSvc{})
+	structured := func(args map[string]any) string {
+		args["spec"], args["kind"] = "s", "plan"
+		res := call(t, cs, "doc_get", args)
+		if res.IsError {
+			t.Fatalf("%v: %+v", args, res.Content[0])
+		}
+		raw, _ := json.Marshal(res.StructuredContent)
+		return string(raw)
+	}
+	if got := structured(map[string]any{}); !strings.Contains(got, `"body":"# Plan\n\n## A\n"`) || strings.Contains(got, "sections") {
+		t.Errorf("whole = %s", got)
+	}
+	if got, want := structured(map[string]any{"toc": true}), `{"sections":[{"card":1,"level":1,"size":13,"title":"Plan"},{"card":2,"level":2,"size":5,"title":"A"}]}`; got != want {
+		t.Errorf("toc = %s, want %s", got, want)
+	}
+	if got := structured(map[string]any{"card": 2}); !strings.Contains(got, `"body":"## A\n"`) {
+		t.Errorf("card = %s", got)
+	}
+}
+
 type taskListSvc struct{ sdd.Service }
 
 func (taskListSvc) ListTasks(context.Context, sdd.Principal, sdd.TaskFilter) ([]sdd.Task, error) {
