@@ -12,6 +12,8 @@ Read in this order. Each step adds one idea to the one before. Steps 1 to 4 shar
 6. [A service for a team, with logins and tenants](quickstart/service.md)
 7. [Specs searchable in any-rag](guides/rag.md)
 
+![The board of the web UI with the demo specs by status](images/web-board.png)
+
 ## Further
 
 Ideas and limits:

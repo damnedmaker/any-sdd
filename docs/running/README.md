@@ -16,3 +16,5 @@ Guides: [agents](../guides/agents.md), [OIDC and tenants](../guides/oidc-and-ten
 Get the binary first: [install](install.md). The keys are in the [configuration reference](../reference/config.md).
 
 CI runs every `sh ci` block of the quickstarts, the guides and the web UI page (`mise run docs:quickstart`); the chart is linted and rendered by `mise run check:chart`.
+
+![One spec in the web UI of a running service](../images/web-spec.png)
