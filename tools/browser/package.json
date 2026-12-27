@@ -2,7 +2,7 @@
   "name": "any-sdd-browser",
   "private": true,
   "type": "module",
-  "description": "Runs the density check of the web UI in a browser",
+  "description": "Runs the density check of the web UI in a browser and takes its pictures",
   "license": "Apache-2.0",
   "scripts": {
     "test": "node density.mjs"

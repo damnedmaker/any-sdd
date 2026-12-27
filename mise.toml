@@ -83,6 +83,18 @@ go build -o "$dir/any-sdd" ./cmd/any-sdd
 scripts/screenshots.sh "$dir/any-sdd"
 """
 
+[tasks."docs:screenshots:web"]
+description = "Take the web UI pictures (dist/web-screenshots) from a seeded local demo in headless chromium"
+run = """
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+go build -o "$dir/any-sdd" ./cmd/any-sdd
+cd tools/browser
+[ -d node_modules ] || npm ci --ignore-scripts --no-audit --no-fund
+npx playwright-core install chromium
+SERVER_BIN="$dir/any-sdd" node screenshots.mjs
+"""
+
 [tasks."check:examples"]
 description = "Check that every config under examples/ passes config validate (any-sdd and any-rag)"
 run = """
