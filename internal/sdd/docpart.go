@@ -38,7 +38,7 @@ func DocPart(ctx context.Context, svc Service, p Principal, d Document, toc bool
 	}
 	parts, sections := renderCards(tree)
 	if joinCards(parts) != d.Body {
-		return Document{}, nil, fmt.Errorf("%w: the %s cards differ from version %d; read the whole document, or publish the outline and read the latest version", ErrConflict, d.Kind, d.Version)
+		return Document{}, nil, fmt.Errorf("%w: the %s cards differ from version %d; read the whole document, or the latest version once its cards are published", ErrConflict, d.Kind, d.Version)
 	}
 	// A card's nested cards follow it directly, all at a greater depth.
 	for i, n := range subtreeSizes(tree) {
