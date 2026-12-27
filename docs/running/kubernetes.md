@@ -21,7 +21,7 @@ The chart leaves the [web UI](web-ui.md) off (`config.server.roles` is `[api, mc
 openssl rand -hex 32 | tr -d '\n' | kubectl create secret generic any-sdd-ui --from-file=session-key=/dev/stdin
 helm upgrade any-sdd oci://ghcr.io/szymonrychu/charts/any-sdd --version 0.32.0 --reuse-values \
   --set 'config.server.roles={api,mcp,ui}' \
-  --set config.auth.oidc.client_id=any-sdd \
+  --set config.auth.oidc.client_id=any-sdd-ui \
   --set secretEnv.uiSessionKey.secretName=any-sdd-ui
 ```
 
