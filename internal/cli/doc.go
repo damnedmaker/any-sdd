@@ -91,16 +91,30 @@ func newDocCmd() *cobra.Command {
 				return err
 			}
 			version, _ := cmd.Flags().GetInt("version")
+			toc, _ := cmd.Flags().GetBool("toc")
+			card, _ := cmd.Flags().GetInt("card")
 			return serve(cmd, func(ctx context.Context, svc sdd.Service, p sdd.Principal) (result, error) {
 				d, err := svc.GetDoc(ctx, p, args[0], kind, version)
 				if err != nil {
 					return result{}, err
+				}
+				if toc || card != 0 {
+					part, sections, err := sdd.DocPart(ctx, svc, p, d, toc, card)
+					if err != nil {
+						return result{}, err
+					}
+					if toc {
+						return rows(sections, func(s sdd.Section) []any { return []any{s.Card, s.Level, s.Size, s.Title} }), nil
+					}
+					d = part
 				}
 				return result{d, func(w io.Writer) error { _, err := fmt.Fprint(w, d.Body); return err }}, nil
 			})
 		},
 	}
 	get.Flags().Int("version", 0, "version to print (default: latest)")
+	get.Flags().Bool("toc", false, "print only the sections: card id, level, size in characters (nested cards included) and title")
+	get.Flags().Int("card", 0, "print only this card and its nested cards (ids come from --toc)")
 
 	versions := &cobra.Command{
 		Use:   "versions <spec> <kind>",

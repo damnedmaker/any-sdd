@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.33.0 - 2026-12-27
+
+### Added
+
+- `doc_get` takes `toc` and `card` (`doc get --toc` and `--card`): the contents of a document with card ids and sizes, or one card with its nested cards. Both are refused when the card tree differs from the version read.
+
 ### Changed
 
 - Documentation: new README and `docs/README.md` with a numbered path from one card to any-rag push; a limits page; `scripts/check-docs.sh` and anchor checks in `check-links.sh`.

@@ -45,7 +45,7 @@ func putDocTree(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, 
 	if err != nil {
 		return sdd.Document{}, err
 	}
-	in.Body = Compile(nest(cards, 0))
+	in.Body = sdd.Compile(nest(cards, 0))
 	return putDoc(ctx, tx, p, s, in)
 }
 
