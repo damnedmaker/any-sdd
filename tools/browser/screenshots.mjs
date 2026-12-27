@@ -1,7 +1,8 @@
 // Takes the web UI pictures (docs/images/web-*.png, with a copy in
-// dist/web-screenshots for CI to upload) from a throwaway demo on loopback: invented data for a small web shop, empty HOME and data dir, no
-// ANY_* settings from outside, no login. ANY_DOCS_DENYLIST may name a file of
-// words that must not be pictured, one per line.
+// dist/web-screenshots for CI to upload) from a throwaway demo on loopback:
+// invented data for a small web shop, empty HOME and data dir, no ANY_*
+// settings from outside, no login. ANY_DOCS_DENYLIST may name a file of words
+// that must not be pictured, one per line.
 import { chromium } from "playwright-core";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -99,7 +100,7 @@ async function seedDecisions() {
     post("decisions", { target: "order-emails", question, options, recommended, ...under });
   const first = await ask("Which emails does a shopper get?", ["Order confirmation only", "Confirmation and shipping notice"], 1);
   const when = await ask("When is the shipping notice sent?", ["When the label is printed", "When the carrier picks up"], 1, { parent: first.id, parent_option: first.option_ids[1] });
-  await ask("Does the notice carry a tracking link?", ["Yes", "No"], 0, { parent: when.id, parent_option: 1 });
+  await ask("Does the notice carry a tracking link?", ["Yes", "No"], 0, { parent: when.id, parent_option: when.option_ids[0] });
   await ask("Which sender address is used?", ["orders@example.com", "hello@example.com"], 0);
   await post(`decisions/${first.id}/decide`, { chosen: 1 });
 }
