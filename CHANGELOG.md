@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.39.0 - 2026-12-28
+
+### Added
+
+- `spec_list` takes `include_archived` and `brief` (only id, name, title, status, labels), also as `spec list --include-archived --brief` and `GET /api/v1/specs?include_archived=&brief=`.
+
+### Changed
+
+- **Breaking:** `spec_list`, `spec list` and `GET /api/v1/specs` leave archived specs out unless `include_archived` or status `archived` is asked for, and say how many in `archived_left_out`. The API and `spec list -o json` answer `{items,archived_left_out}` instead of an array, so the CLI and the server must be upgraded together.
+
 ## v0.38.0 - 2026-12-28
 
 ### Added

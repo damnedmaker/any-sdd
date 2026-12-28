@@ -266,6 +266,41 @@ type SpecFilter struct {
 	ExternalRef string     `json:"external_ref"`
 }
 
+// SpecList is the spec list as the list frontends answer it. Service.ListSpecs
+// itself leaves nothing out.
+type SpecList struct {
+	Items           []any `json:"items"` // Spec, or specBrief when brief
+	ArchivedLeftOut int   `json:"archived_left_out,omitempty"`
+}
+
+type specBrief struct {
+	ID     SpecID     `json:"id"`
+	Name   string     `json:"name"`
+	Title  string     `json:"title"`
+	Status SpecStatus `json:"status"`
+	Labels []string   `json:"labels"`
+}
+
+// NewSpecList leaves archived specs out of specs, the answer of ListSpecs,
+// unless includeArchived is set or f asks for a status. It also returns the
+// specs it kept.
+func NewSpecList(specs []Spec, f SpecFilter, includeArchived, brief bool) (SpecList, []Spec) {
+	l, kept := SpecList{Items: []any{}}, []Spec{}
+	for _, s := range specs {
+		if s.Status == SpecArchived && f.Status == "" && !includeArchived {
+			l.ArchivedLeftOut++
+			continue
+		}
+		kept = append(kept, s)
+		if brief {
+			l.Items = append(l.Items, specBrief{s.ID, s.Name, s.Title, s.Status, s.Labels})
+		} else {
+			l.Items = append(l.Items, s)
+		}
+	}
+	return l, kept
+}
+
 // SpecView is the spec with its documents, progress and approval.
 type SpecView struct {
 	Spec      Spec      `json:"spec"`

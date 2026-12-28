@@ -42,8 +42,20 @@ func (s *Server) routes() {
 	})
 	h("GET /api/v1/specs", 200, func(p sdd.Principal, r *http.Request) (any, error) {
 		q := r.URL.Query()
-		v, err := svc.ListSpecs(r.Context(), p, sdd.SpecFilter{Status: sdd.SpecStatus(q.Get("status")), Label: q.Get("label"), ExternalRef: q.Get("external_ref")})
-		return nonNil(v), err
+		var include, brief bool
+		for k, dst := range map[string]*bool{"include_archived": &include, "brief": &brief} {
+			if v := q.Get(k); v != "" {
+				b, err := strconv.ParseBool(v)
+				if err != nil {
+					return nil, badRequest{k + " must be true or false"}
+				}
+				*dst = b
+			}
+		}
+		f := sdd.SpecFilter{Status: sdd.SpecStatus(q.Get("status")), Label: q.Get("label"), ExternalRef: q.Get("external_ref")}
+		v, err := svc.ListSpecs(r.Context(), p, f)
+		l, _ := sdd.NewSpecList(v, f, include, brief)
+		return l, err
 	})
 	h("POST /api/v1/specs", 201, func(p sdd.Principal, r *http.Request) (any, error) {
 		var in sdd.SpecInput

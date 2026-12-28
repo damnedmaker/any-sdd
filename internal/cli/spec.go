@@ -42,17 +42,30 @@ func newSpecCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			status, _ := cmd.Flags().GetString("status")
 			label, _ := cmd.Flags().GetString("label")
+			include, _ := cmd.Flags().GetBool("include-archived")
+			brief, _ := cmd.Flags().GetBool("brief")
 			return serve(cmd, func(ctx context.Context, svc sdd.Service, p sdd.Principal) (result, error) {
-				ss, err := svc.ListSpecs(ctx, p, sdd.SpecFilter{Status: sdd.SpecStatus(status), Label: label})
+				f := sdd.SpecFilter{Status: sdd.SpecStatus(status), Label: label}
+				ss, err := svc.ListSpecs(ctx, p, f)
 				if err != nil {
 					return result{}, err
 				}
-				return rows(ss, func(s sdd.Spec) []any { return []any{s.Ref(), s.Name, s.Status, s.Title} }), nil
+				l, kept := sdd.NewSpecList(ss, f, include, brief)
+				text := rows(kept, func(s sdd.Spec) []any { return []any{s.Ref(), s.Name, s.Status, s.Title} }).text
+				return result{l, func(w io.Writer) error {
+					err := text(w)
+					if err == nil && l.ArchivedLeftOut > 0 {
+						_, err = fmt.Fprintf(w, "%d archived spec(s) left out (--include-archived lists them)\n", l.ArchivedLeftOut)
+					}
+					return err
+				}}, nil
 			})
 		},
 	}
 	list.Flags().String("status", "", "only specs in this status")
 	list.Flags().String("label", "", "only specs with this label")
+	list.Flags().Bool("include-archived", false, "list archived specs too")
+	list.Flags().Bool("brief", false, "JSON output holds only id, name, title, status and labels")
 
 	get := &cobra.Command{
 		Use:   "get <spec>",

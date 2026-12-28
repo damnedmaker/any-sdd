@@ -662,3 +662,51 @@ func TestDecisionTreeFieldsPassThrough(t *testing.T) {
 		t.Errorf("options = %+v, want %+v", svc.got.Options, want)
 	}
 }
+
+// statusSvc lists one live and one archived spec, filtered by status.
+type statusSvc struct{ sdd.Service }
+
+func (statusSvc) ListSpecs(_ context.Context, _ sdd.Principal, f sdd.SpecFilter) ([]sdd.Spec, error) {
+	all := []sdd.Spec{
+		{ID: 1, Name: "live", Title: "Live", Status: sdd.SpecDraft, Labels: []string{"x"}, Priority: 1},
+		{ID: 2, Name: "old", Title: "Old", Status: sdd.SpecArchived, Labels: []string{"x"}, Priority: 2},
+	}
+	return slices.DeleteFunc(all, func(s sdd.Spec) bool { return f.Status != "" && s.Status != f.Status }), nil
+}
+
+func TestSpecListArchivedAndBrief(t *testing.T) {
+	cs := connect(t, statusSvc{})
+	tools, err := cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range tools.Tools {
+		if schema, _ := json.Marshal(tool.OutputSchema); tool.Name == "spec_list" && !strings.Contains(string(schema), `"priority"`) {
+			t.Errorf("spec_list items are untyped: %s", schema)
+		}
+	}
+	for _, tc := range []struct {
+		name  string
+		args  map[string]any
+		items int
+		left  int
+	}{
+		{"default", nil, 1, 1},
+		{"include_archived", map[string]any{"include_archived": true}, 2, 0},
+		{"status archived", map[string]any{"status": "archived"}, 1, 0},
+		{"brief", map[string]any{"brief": true}, 1, 1},
+	} {
+		res := call(t, cs, "spec_list", tc.args)
+		b, _ := json.Marshal(res.StructuredContent)
+		var out struct {
+			Items []map[string]any `json:"items"`
+			Left  int              `json:"archived_left_out"`
+		}
+		if err := json.Unmarshal(b, &out); err != nil || res.IsError || len(out.Items) != tc.items || out.Left != tc.left {
+			t.Fatalf("%s: %s %v", tc.name, b, err)
+		}
+		if _, full := out.Items[0]["priority"]; full == (tc.name == "brief") {
+			t.Errorf("%s: items = %s", tc.name, b)
+		}
+	}
+}

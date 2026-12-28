@@ -9,9 +9,11 @@ any-sdd spec list [flags]
 ### Options
 
 ```
-  -h, --help            help for list
-      --label string    only specs with this label
-      --status string   only specs in this status
+      --brief              JSON output holds only id, name, title, status and labels
+  -h, --help               help for list
+      --include-archived   list archived specs too
+      --label string       only specs with this label
+      --status string      only specs in this status
 ```
 
 ### Options inherited from parent commands

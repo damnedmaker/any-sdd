@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -225,5 +227,46 @@ func TestSpecMoveReordersList(t *testing.T) {
 		if _, err := s.run(args...); err == nil {
 			t.Fatalf("%v: want a usage error", args)
 		}
+	}
+}
+
+func TestSpecListLeavesOutArchived(t *testing.T) {
+	for name, open := range map[string]func(*testing.T) *session{
+		"local":  func(t *testing.T) *session { return newSession(t, "") },
+		"remote": remoteSession,
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := open(t)
+			for _, n := range []string{"live", "old", "other"} {
+				label := "x"
+				if n == "other" {
+					label = "y"
+				}
+				s.mustRun("spec", "create", n, "--title", n, "--label", label)
+			}
+			for _, n := range []string{"old", "other"} {
+				s.mustRun("spec", "update", n, "--status", "archived")
+			}
+			note := "1 archived spec(s) left out (--include-archived lists them)\n"
+			if out := s.mustRun("spec", "list", "--label", "x"); !strings.Contains(out, "live") || strings.Contains(out, "old") || !strings.HasSuffix(out, note) {
+				t.Errorf("default list %q", out)
+			}
+			for _, args := range [][]string{{"--include-archived"}, {"--status", "archived"}} {
+				if out := s.mustRun(append([]string{"spec", "list"}, args...)...); !strings.Contains(out, "old") || strings.Contains(out, "left out") {
+					t.Errorf("list %v: %q", args, out)
+				}
+			}
+			out := s.mustRun("spec", "list", "--brief", "-o", "json")
+			var got struct {
+				Items []map[string]any `json:"items"`
+				Left  int              `json:"archived_left_out"`
+			}
+			if err := json.Unmarshal([]byte(out), &got); err != nil || got.Left != 2 || len(got.Items) != 1 {
+				t.Fatalf("brief list %q: %v", out, err)
+			}
+			if keys := slices.Sorted(maps.Keys(got.Items[0])); strings.Join(keys, ",") != "id,labels,name,status,title" {
+				t.Errorf("brief fields %v", keys)
+			}
+		})
 	}
 }
