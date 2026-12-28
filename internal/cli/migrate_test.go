@@ -36,7 +36,12 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 }
 
 func TestMigrateDown(t *testing.T) {
-	yaml := "database: {url: 'file:" + filepath.Join(t.TempDir(), "x.db") + "'}\n"
+	path := filepath.Join(t.TempDir(), "x.db")
+	yaml := "database: {url: 'file:" + path + "'}\n"
+	_, _, err := run(t, yaml, "migrate", "down", "15")
+	if _, statErr := os.Stat(path); cli.ExitCode(err) != cli.ExitRuntime || !os.IsNotExist(statErr) {
+		t.Fatalf("missing database: err %v, stat %v", err, statErr)
+	}
 	if _, _, err := run(t, yaml, "migrate"); err != nil {
 		t.Fatal(err)
 	}
@@ -44,10 +49,8 @@ func TestMigrateDown(t *testing.T) {
 	if err != nil || out != "sqlite is at version 15\n" {
 		t.Fatalf("out %q err %v", out, err)
 	}
-	for arg, code := range map[string]int{"14": cli.ExitRuntime, "x": cli.ExitUsage} {
-		if _, _, err := run(t, yaml, "migrate", "down", arg); cli.ExitCode(err) != code {
-			t.Errorf("down %s: err %v, want exit %d", arg, err, code)
-		}
+	if _, _, err := run(t, yaml, "migrate", "down", "x"); cli.ExitCode(err) != cli.ExitUsage {
+		t.Errorf("down x: err %v", err)
 	}
 }
 

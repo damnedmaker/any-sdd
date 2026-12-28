@@ -2,8 +2,9 @@
 // a database down again on request.
 //
 // Every migration after floor carries a Down section; the ones up to it are
-// forward-only. Postgres runs under a session advisory lock so concurrent replicas migrate one at a time; SQLite
-// migrates under BEGIN IMMEDIATE on a sidecar lock database (see lockSQLite).
+// forward-only. Postgres runs under a session advisory lock so concurrent
+// replicas migrate one at a time; SQLite migrates under BEGIN IMMEDIATE on a
+// sidecar lock database (see lockSQLite).
 package migrations
 
 import (
@@ -204,26 +205,24 @@ var files embed.FS
 // Run applies pending migrations for driver (SQLite or Postgres) and returns
 // the schema version now in effect.
 func Run(ctx context.Context, db *sql.DB, driver Driver) (int64, error) {
-	fsys, err := fs.Sub(files, string(driver))
-	if err != nil {
-		return 0, fmt.Errorf("migrations: embedded %s: %w", driver, err)
-	}
-	v, err := up(ctx, db, driver, fsys)
-	if err != nil {
-		return 0, fmt.Errorf("migrations: %w", err)
-	}
-	return v, nil
+	return onEmbedded(driver, func(fsys fs.FS) (int64, error) { return up(ctx, db, driver, fsys) })
 }
 
-// Down reverts the migrations after target, newest first, and returns the schema
-// version now in effect. It refuses a target below floor, and a database newer
-// than this binary, whose Down sections it does not have.
+// Down reverts the migrations after target, newest first, and returns target. It
+// fails when target is below floor or above the newest migration of this binary,
+// when a migration to revert is unknown to this binary, and when the database
+// does not end at target.
 func Down(ctx context.Context, db *sql.DB, driver Driver, target int64) (int64, error) {
+	return onEmbedded(driver, func(fsys fs.FS) (int64, error) { return down(ctx, db, driver, fsys, target) })
+}
+
+// onEmbedded runs move on the embedded migrations of driver.
+func onEmbedded(driver Driver, move func(fs.FS) (int64, error)) (int64, error) {
 	fsys, err := fs.Sub(files, string(driver))
 	if err != nil {
 		return 0, fmt.Errorf("migrations: embedded %s: %w", driver, err)
 	}
-	v, err := down(ctx, db, driver, fsys, target)
+	v, err := move(fsys)
 	if err != nil {
 		return 0, fmt.Errorf("migrations: %w", err)
 	}
@@ -241,10 +240,18 @@ func down(ctx context.Context, db *sql.DB, driver Driver, fsys fs.FS, target int
 	if target < floor {
 		return 0, fmt.Errorf("cannot go down to version %d: migrations up to %d are forward-only, restore a backup instead", target, floor)
 	}
-	return apply(ctx, db, driver, fsys, func(p *goose.Provider) error {
+	v, err := apply(ctx, db, driver, fsys, func(p *goose.Provider) error {
+		sources := p.ListSources()
+		if latest := sources[len(sources)-1].Version; target > latest {
+			return fmt.Errorf("version %d is above the newest migration %d of this binary", target, latest)
+		}
 		_, err := p.DownTo(ctx, target)
 		return err
 	})
+	if err == nil && v != target {
+		err = fmt.Errorf("cannot go down to version %d: the database is at version %d", target, v)
+	}
+	return v, err
 }
 
 // apply runs move on goose over fsys, locked against other migrators, and

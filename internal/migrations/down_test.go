@@ -16,6 +16,17 @@ func embedded(t *testing.T, driver Driver) fs.FS {
 	return sub
 }
 
+// hasDown reports whether a migration has a statement in its Down section.
+func hasDown(body string) bool {
+	_, down, _ := strings.Cut(body, "-- +goose Down")
+	for _, line := range strings.Split(down, "\n") {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "--") {
+			return true
+		}
+	}
+	return false
+}
+
 func TestEveryNewMigrationHasDown(t *testing.T) {
 	for _, driver := range []Driver{SQLite, Postgres} {
 		fsys := embedded(t, driver)
@@ -32,15 +43,14 @@ func TestEveryNewMigrationHasDown(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, down, _ := strings.Cut(string(body), "-- +goose Down")
-			statement := false
-			for _, line := range strings.Split(down, "\n") {
-				line = strings.TrimSpace(line)
-				statement = statement || line != "" && !strings.HasPrefix(line, "--")
-			}
-			if v > floor && !statement {
+			if v > floor && !hasDown(string(body)) {
 				t.Errorf("%s/%s: no Down section", driver, name)
 			}
+		}
+	}
+	for _, body := range []string{"-- +goose Up\nSELECT 1;\n", "-- +goose Up\nSELECT 1;\n-- +goose Down\n-- nothing\n"} {
+		if hasDown(body) {
+			t.Errorf("hasDown(%q) = true", body)
 		}
 	}
 }
@@ -73,15 +83,9 @@ func TestUpDownUpKeepsRows(t *testing.T) {
 			db := tc.open(t)
 			t.Cleanup(func() { _ = db.Close() })
 			fsys := withFixture(t, tc.driver)
-			step := func(want int64) func(int64, error) {
-				return func(got int64, err error) {
-					t.Helper()
-					if err != nil || got != want {
-						t.Fatalf("version = %d (%v), want %d", got, err, want)
-					}
-				}
+			if v, err := up(t.Context(), db, tc.driver, fsys); err != nil || v != 99999 {
+				t.Fatalf("up = %d (%v)", v, err)
 			}
-			step(99999)(up(t.Context(), db, tc.driver, fsys))
 			for _, q := range []string{
 				`INSERT INTO specs (tenant_id, name, title, created_by) VALUES ('t', 's', 'S', 'u')`,
 				`INSERT INTO tasks (tenant_id, spec_id, title, created_by) VALUES ('t', 1, 'k', 'u')`,
@@ -90,17 +94,25 @@ func TestUpDownUpKeepsRows(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if _, err := down(t.Context(), db, tc.driver, fsys, floor-1); err == nil {
-				t.Error("going below the floor must be refused")
+			refused := func(name string, fsys fs.FS, target int64) {
+				t.Helper()
+				if _, err := down(t.Context(), db, tc.driver, fsys, target); err == nil {
+					t.Errorf("%s must be refused", name)
+				}
 			}
-			if _, err := down(t.Context(), db, tc.driver, embedded(t, tc.driver), floor); err == nil {
-				t.Error("a database newer than the binary must be refused")
+			refused("a target below the floor", fsys, floor-1)
+			refused("a target above the newest migration", embedded(t, tc.driver), 99999)
+			refused("a database newer than the binary", embedded(t, tc.driver), floor)
+			if v, err := down(t.Context(), db, tc.driver, fsys, floor); err != nil || v != floor {
+				t.Fatalf("down = %d (%v)", v, err)
 			}
-			step(floor)(down(t.Context(), db, tc.driver, fsys, floor))
+			refused("a target above the database", fsys, 99999)
 			if _, err := db.Exec("SELECT fixture FROM specs"); err == nil {
 				t.Error("column of the reverted migration is still there")
 			}
-			step(99999)(up(t.Context(), db, tc.driver, fsys))
+			if v, err := up(t.Context(), db, tc.driver, fsys); err != nil || v != 99999 {
+				t.Fatalf("up again = %d (%v)", v, err)
+			}
 			var title, fixture string
 			err := db.QueryRow("SELECT k.title, s.fixture FROM tasks k JOIN specs s ON s.id = k.spec_id").Scan(&title, &fixture)
 			if err != nil || title != "k" || fixture != "" {

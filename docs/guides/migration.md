@@ -13,7 +13,7 @@ What the code does:
 So:
 
 1. Read the [changelog](../../CHANGELOG.md) from your version to the new one.
-2. Stop the writers and back up with the version you run now ([backups](operations.md#backups)). A new binary migrates the database before it exports, and an [admin backup](admin-backup.md) restores only into a binary of the same schema version.
+2. Stop the writers, back up with the version you run now ([backups](operations.md#backups)) and record its schema version (`any-sdd migrate` of that version prints it). A new binary migrates the database before it exports, and an [admin backup](admin-backup.md) restores only into a binary of the same schema version.
 3. Install the new [release](../running/install.md) or image tag (image, chart and binary share the release number).
 4. Start it and check `GET /readyz`. Keep `ui.session_key` unchanged so browser sessions survive.
 

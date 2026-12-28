@@ -22,7 +22,8 @@ type target struct {
 func targets() []target {
 	return []target{
 		{"sqlite", goose.DialectSQLite3, SQLite, func(t *testing.T) *sql.DB {
-			db, err := sql.Open("sqlite", SQLiteDSN(filepath.Join(t.TempDir(), "a.db"), "_pragma=busy_timeout(5000)"))
+			db, err := sql.Open("sqlite", SQLiteDSN(filepath.Join(t.TempDir(), "a.db"),
+				"_pragma=busy_timeout(5000)", "_pragma=foreign_keys(1)"))
 			if err != nil {
 				t.Fatal(err)
 			}

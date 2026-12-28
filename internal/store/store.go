@@ -63,6 +63,16 @@ func Open(ctx context.Context, d config.Database) (*Store, error) {
 // Down reverts the migrations after version without applying pending ones first
 // and returns the schema version now in effect.
 func Down(ctx context.Context, d config.Database, version int64) (int64, error) {
+	if d.Driver != string(migrations.Postgres) {
+		// open would create a missing database.
+		path, _, err := sqliteURL(d.URL)
+		if err != nil {
+			return 0, fmt.Errorf("open sqlite %q: %w", d.URL, err)
+		}
+		if _, err := os.Stat(path); err != nil {
+			return 0, fmt.Errorf("open sqlite: %w", err)
+		}
+	}
 	s, driver, err := open(d)
 	if err != nil {
 		return 0, err
