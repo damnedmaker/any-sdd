@@ -407,8 +407,8 @@ func intParam(r *http.Request, name string) (int, error) {
 	return n, nil
 }
 
-// fail maps err to a status and a JSON error body. Only 400s carry the error
-// text (sdd and request-validation messages are authored by the engine); other
+// fail maps err to a status and a JSON error body. Only 400s and conflicts
+// carry the error text (these messages are authored by any-sdd); other
 // statuses carry a fixed message: store errors wrap ids and SQL text that must
 // not reach clients, so the detail is only logged. The 409 bodies stay
 // distinct, the remote client tells them apart.
@@ -432,7 +432,7 @@ func (s *Server) failFor(w http.ResponseWriter, r *http.Request, err error, res 
 	case errors.Is(err, sdd.ErrExists):
 		code, msg = http.StatusConflict, "already exists"
 	case errors.Is(err, sdd.ErrConflict):
-		code, msg = http.StatusConflict, "conflict"
+		code, msg = http.StatusConflict, err.Error()
 	case errors.Is(err, sdd.ErrInvalid):
 		code, msg = http.StatusBadRequest, err.Error()
 	case errors.Is(err, sdd.ErrNotImplemented):

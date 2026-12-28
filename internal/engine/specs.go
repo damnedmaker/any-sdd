@@ -47,7 +47,8 @@ func (e *Engine) CreateSpec(ctx context.Context, p sdd.Principal, in sdd.SpecInp
 
 // MoveSpec ranks spec directly before or after relativeTo and renumbers the
 // ranks between them in one transaction. A move that changes nothing writes no
-// event; moving a spec relative to itself is sdd.ErrInvalid.
+// event; moving a spec relative to itself is sdd.ErrInvalid, above a dependency or
+// below a dependent of the same status sdd.ErrConflict.
 func (e *Engine) MoveSpec(ctx context.Context, p sdd.Principal, ref, relativeTo string, before bool) (s sdd.Spec, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
 		if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
@@ -89,6 +90,9 @@ func (e *Engine) MoveSpec(ctx context.Context, p sdd.Principal, ref, relativeTo 
 			position = "before"
 		}
 		s.Priority = to
+		if err := checkOrder(ctx, tx, p.TenantID, s); err != nil {
+			return err
+		}
 		return event(ctx, tx, p, s, sdd.EvSpecMoved, map[string]string{
 			"from": strconv.Itoa(from), "to": strconv.Itoa(to), "relative_to": rel.Name, "position": position,
 		})
@@ -279,8 +283,11 @@ func publishChanged(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Sp
 }
 
 // setStatus moves s from its read status to to and records spec_status; a
-// lost guarded update is sdd.ErrConflict.
+// lost guarded update or an unfinished dependency is sdd.ErrConflict.
 func setStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, to sdd.SpecStatus) error {
+	if err := checkStart(ctx, tx, p.TenantID, s, to); err != nil {
+		return err
+	}
 	ok, err := tx.SetSpecStatus(ctx, p.TenantID, s.ID, s.Status, to)
 	if err != nil {
 		return err

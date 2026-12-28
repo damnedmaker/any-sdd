@@ -13,7 +13,7 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | `POST /api/v1/specs` | create `{name,title,labels}` | 201 |
 | `GET /api/v1/specs/{spec}` | spec with documents, progress, blockers, approval; `spec` carries `open_decisions` and `open_blockers` | 200 |
 | `PATCH /api/v1/specs/{spec}` | change `title`, `labels`, `status` | 200 |
-| `POST /api/v1/specs/{spec}/move` | rank the spec before or after another `{relative_to,position}` (`position` is `before` or `after`) | 200 |
+| `POST /api/v1/specs/{spec}/move` | rank the spec before or after another `{relative_to,position}` (`position` is `before` or `after`); 409 when that breaks the [order of dependencies](../learn/way-of-working.md) | 200 |
 | `GET /api/v1/specs/{spec}/docs/{kind}?version=` | read a document (latest by default) | 200 |
 | `POST /api/v1/specs/{spec}/docs/{kind}` | store the next version `{body,note,topic,impl_plan,split_level}` of any kind (built-in or custom); the body's headings rebuild the kind's card tree and the compiled tree is stored | 201 |
 | `GET /api/v1/specs/{spec}/docs/{kind}/versions` | list versions | 200 |
@@ -43,7 +43,7 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | `/mcp` | MCP streamable HTTP, same principal | |
 | `/t/{tenant}/mcp` | `/mcp` for one tenant, for clients that cannot send the tenant header | |
 
-Errors are `{"error": "<message>"}` with 400 invalid input, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict or already exists, 413 body too large.
+Errors are `{"error": "<message>"}` with 400 invalid input, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict or already exists, 413 body too large. A 400 and a conflict say why, like `conflict: S-12 depends on S-9, so it must be ranked below it`.
 
 ## Views
 

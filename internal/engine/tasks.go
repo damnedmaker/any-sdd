@@ -233,7 +233,8 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 }
 
 // setTaskStatus moves t to to with task_status; starting a task of an approved
-// spec also moves the spec to in_progress, where a lost race is not an error.
+// spec also moves the spec to in_progress, where a lost race is not an error
+// and an unfinished dependency of the spec refuses the start.
 func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t sdd.Task, to sdd.TaskStatus) error {
 	if err := sdd.TaskTransition(t.Status, to); err != nil {
 		return err
@@ -261,6 +262,9 @@ func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spe
 	}
 	if to != sdd.TaskInProgress || s.Status != sdd.SpecApproved {
 		return nil
+	}
+	if err := checkStart(ctx, tx, p.TenantID, s, sdd.SpecInProgress); err != nil {
+		return err
 	}
 	if ok, err = tx.SetSpecStatus(ctx, p.TenantID, s.ID, sdd.SpecApproved, sdd.SpecInProgress); err != nil || !ok {
 		return err

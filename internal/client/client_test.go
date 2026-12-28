@@ -440,4 +440,10 @@ func TestMoveSpecRoundTrip(t *testing.T) {
 	if _, err := c.MoveSpec(ctx, sdd.Principal{}, "u", "nope", true); !errors.Is(err, sdd.ErrNotFound) {
 		t.Errorf("unknown relative err = %v, want not found", err)
 	}
+	u, s := of(c.GetSpec(ctx, sdd.Principal{}, "u")).must(t).Spec, of(c.GetSpec(ctx, sdd.Principal{}, "s")).must(t).Spec
+	of(c.AddEdge(ctx, sdd.Principal{}, sdd.Edge{From: s.Ref(), Relation: sdd.RelDependsOn, To: u.Ref()})).must(t)
+	_, err := c.MoveSpec(ctx, sdd.Principal{}, "s", "u", true)
+	if want := "conflict: " + s.Ref().String() + " depends on " + u.Ref().String(); !errors.Is(err, sdd.ErrConflict) || !strings.HasPrefix(err.Error(), want) {
+		t.Errorf("move above a dependency = %v, want %q", err, want)
+	}
 }

@@ -57,6 +57,13 @@ Moving a spec to `review` publishes its changed card trees as documents. The dia
 
 **Edges.** `part_of` links a task to a parent task of the same spec and forms the deliverable tree. `depends_on` links any spec or task to any other. An edge that would close a cycle is refused.
 
+**Dependencies between specs** also bind their order and start, for direct edges to a spec that is not done or archived:
+
+- Within one status, a spec stays ranked below the specs it depends on. A move that breaks this is refused, and so is a new edge that the ranks already contradict. A status change reorders nothing; a contradiction it creates is fixed by a move.
+- A spec cannot go to in_progress or done, also not by starting one of its tasks.
+
+The error names both specs, like `S-12 depends on S-9`.
+
 **Blocked** is derived and never stored: a node is blocked while a `depends_on` target is not satisfied (task done or dropped, spec done or archived). `task list --blocked` lists them and `graph` marks them. A task is also blocked while a decision scoped to it is open (`blocked_by_decisions`); answering or retiring the decision unblocks it. A locked or spec-level decision blocks no task. The spec progress `blocked` list includes such tasks.
 
 **Progress.** Leaves are tasks without `part_of` children. A spec or a task subtree shows `done leaves / non-dropped leaves`, in `spec get` and `graph`.

@@ -130,9 +130,9 @@ func TestDuplicateEdgeExists(t *testing.T) {
 func TestBlockedDerivedAndClearedWhenDependencyDone(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()
+	o := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "o", Title: "other"}))
 	a := newTask(t, e, "s", "a", 0)
 	blocker := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "blocker", Kind: sdd.KindBlocker}))
-	o := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "o", Title: "other"}))
 	s := must(e.GetSpec(ctx, writer, "s")).Spec
 	must(e.AddEdge(ctx, writer, dependsOn(a.Ref(), blocker.Ref())))
 	must(e.AddEdge(ctx, writer, dependsOn(s.Ref(), o.Ref())))
@@ -397,8 +397,8 @@ func TestListSpecsCarriesEachSpecProgress(t *testing.T) {
 func TestListSpecsMarksBlockedSpecs(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()
-	a := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "a", Title: "T"}))
 	b := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "b", Title: "T"}))
+	a := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "a", Title: "T"}))
 	must(e.AddEdge(ctx, writer, dependsOn(a.Ref(), b.Ref())))
 	got := map[string]bool{}
 	for _, s := range must(e.ListSpecs(ctx, writer, sdd.SpecFilter{})) {
