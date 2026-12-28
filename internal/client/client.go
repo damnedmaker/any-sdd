@@ -141,7 +141,7 @@ func statusErr(code int, msg string) error {
 		if msg == sdd.ErrExists.Error() {
 			return fmt.Errorf("%w: %s", sdd.ErrExists, msg)
 		}
-		return fmt.Errorf("%w: %s", sdd.ErrConflict, msg)
+		return fmt.Errorf("%w: %s", sdd.ErrConflict, strings.TrimPrefix(msg, sdd.ErrConflict.Error()+": "))
 	case http.StatusBadRequest:
 		return fmt.Errorf("%w: %s", sdd.ErrInvalid, msg)
 	case http.StatusNotImplemented:

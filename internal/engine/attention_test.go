@@ -61,8 +61,8 @@ func TestSpecReadsCarryOpenBlockerTasks(t *testing.T) {
 func TestListSpecsNamesWhatABlockedSpecWaitsFor(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()
-	a := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "a", Title: "T"}))
 	b := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "b", Title: "T"}))
+	a := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "a", Title: "T"}))
 	newDecision(t, e, "b", "open?")
 	must(e.AddEdge(ctx, writer, dependsOn(a.Ref(), b.Ref())))
 	specs := must(e.ListSpecs(ctx, writer, sdd.SpecFilter{}))

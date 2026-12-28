@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## v0.35.0 - 2026-12-28
+
+### Added
+
+- A spec stays ranked below the unfinished specs it depends on, within the same status: `spec_move` and a new `depends_on` edge that break this are refused, naming the spec in the way. Nothing is reordered automatically.
+- A spec cannot go to in_progress or done, also not by starting one of its tasks, while a spec it depends on is not done or archived.
+- Web UI: the spec page lists what the spec depends on, with add and remove, and what needs it.
+
+### Changed
+
+- HTTP API: a 409 conflict carries the reason, as over MCP, and the remote CLI prints it.
+- Web UI: a refused status change of a task shows its reason on the task page.
+
 ## v0.34.0 - 2026-12-28
 
 ### Added

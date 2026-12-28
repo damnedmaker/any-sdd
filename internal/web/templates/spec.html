@@ -21,6 +21,11 @@
 <p class="muted">{{range $st, $n := .View.Progress.ByStatus}}{{$st}}: {{$n}} {{else}}no tasks{{end}}</p></section>
 <section class="panel"><h2>Blockers</h2>
 <ul>{{range .View.BlockedBy}}<li><a href="{{refURL .}}">{{.}}</a></li>{{else}}<li class="muted">none</li>{{end}}</ul></section>
+<section class="panel"><h2>Depends on</h2>
+<ul>{{range .DependsOn}}<li>{{template "node" .}} {{template "edgeform" (edgeCtx $ .)}}</li>{{else}}<li class="muted">none</li>{{end}}</ul>
+<form method="post" action="/edges" class="bar"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Back}}"><input type="hidden" name="from" value="{{$s.Ref}}"><input type="hidden" name="relation" value="depends_on"><label>Spec <input name="to" required pattern="S-[0-9]+" placeholder="S-3" size="6" title="the ID of a spec, like S-3"></label> <button>Add</button></form></section>
+<section class="panel"><h2>Needed by</h2>
+<ul>{{range .NeededBy}}<li>{{template "node" .}}</li>{{else}}<li class="muted">none</li>{{end}}</ul></section>
 <section class="panel"><h2>Approval</h2>
 {{with .View.Approval}}<p><span class="badge {{.Verdict}}">{{.Verdict}}</span> by {{.By}} at {{.At.Format "2006-01-02 15:04"}}{{if .Note}}: {{.Note}}{{end}}</p>{{else}}<p class="muted">none yet</p>{{end}}</section>
 </div>

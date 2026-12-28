@@ -347,10 +347,10 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 	add(s, t, ro("spec_get", "Get a spec with its latest documents, progress, blockers and approval."), func(ctx context.Context, p sdd.Principal, in specIn) (sdd.SpecView, error) {
 		return svc.GetSpec(ctx, p, in.Spec)
 	})
-	add(s, t, rw("spec_update", "Change a spec's title, labels or status. Move status on the user's request or as owner of the spec's work (you started one of its tasks). Manual transitions: draft->review|archived, review->draft|archived, approved->in_progress|archived, in_progress->done|archived, done->in_progress|archived. review->approved only via approve; the first started task moves approved to in_progress."), func(ctx context.Context, p sdd.Principal, in specPatchIn) (sdd.Spec, error) {
+	add(s, t, rw("spec_update", "Change a spec's title, labels or status. Move status on the user's request or as owner of the spec's work (you started one of its tasks). Manual transitions: draft->review|archived, review->draft|archived, approved->in_progress|archived, in_progress->done|archived, done->in_progress|archived. review->approved only via approve; the first started task moves approved to in_progress. in_progress and done are refused while a spec it depends on is not done or archived."), func(ctx context.Context, p sdd.Principal, in specPatchIn) (sdd.Spec, error) {
 		return svc.UpdateSpec(ctx, p, in.Spec, in.SpecPatch)
 	})
-	add(s, t, rw("spec_move", "Change a spec's priority: rank it directly before or after another spec. The spec list is ordered by this rank."), func(ctx context.Context, p sdd.Principal, in specMoveIn) (sdd.Spec, error) {
+	add(s, t, rw("spec_move", "Change a spec's priority: rank it directly before or after another spec. The spec list is ordered by this rank. Refused above a spec it depends on, or below one that depends on it, in the same status."), func(ctx context.Context, p sdd.Principal, in specMoveIn) (sdd.Spec, error) {
 		if in.Position != "before" && in.Position != "after" {
 			return sdd.Spec{}, fmt.Errorf("%w: position must be before or after", sdd.ErrInvalid)
 		}
@@ -398,7 +398,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return svc.GetTask(ctx, p, id)
 	})
-	add(s, t, rw("task_update", "Change a task's title, body, assignee or status, one step at a time: todo->in_progress|dropped, in_progress->review|todo|dropped, review->done|in_progress, dropped->todo. Read the status first; an illegal move is a conflict naming the allowed next statuses."), func(ctx context.Context, p sdd.Principal, in taskPatchIn) (sdd.Task, error) {
+	add(s, t, rw("task_update", "Change a task's title, body, assignee or status, one step at a time: todo->in_progress|dropped, in_progress->review|todo|dropped, review->done|in_progress, dropped->todo. Read the status first; an illegal move is a conflict naming the allowed next statuses. Starting a task of an approved spec is refused while a spec that spec depends on is not done or archived."), func(ctx context.Context, p sdd.Principal, in taskPatchIn) (sdd.Task, error) {
 		id, err := taskID(in.Task)
 		if err != nil {
 			return sdd.Task{}, err
@@ -428,7 +428,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		v, err := svc.CreateTaskTree(ctx, p, in.Spec, parent, in.Nodes)
 		return list(v), err
 	})
-	add(s, t, rw("edge_add", "Add a part_of or depends_on edge; cycles are refused."), func(ctx context.Context, p sdd.Principal, in edgeIn) (sdd.Edge, error) {
+	add(s, t, rw("edge_add", "Add a part_of or depends_on edge; cycles are refused, and so is a spec depending on one ranked below it in the same status (spec_move first)."), func(ctx context.Context, p sdd.Principal, in edgeIn) (sdd.Edge, error) {
 		e, err := edge(in)
 		if err != nil {
 			return e, err

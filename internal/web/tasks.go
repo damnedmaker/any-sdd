@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -112,6 +113,15 @@ type taskLink struct {
 	Href  string   `json:"href"`
 }
 
+// graphNodes indexes the nodes of g.
+func graphNodes(g sdd.Graph) map[sdd.Ref]sdd.Node {
+	out := make(map[sdd.Ref]sdd.Node, len(g.Nodes))
+	for _, n := range g.Nodes {
+		out[n.Ref] = n
+	}
+	return out
+}
+
 type taskPageData struct {
 	Task       sdd.Task         `json:"task"`
 	BlockedBy  []taskLink       `json:"blocked_by"`
@@ -135,10 +145,9 @@ func (h *handler) buildTaskPage(ctx context.Context, p sdd.Principal, idText str
 	if err != nil {
 		return taskPageData{}, err
 	}
-	titles := map[sdd.Ref]sdd.Node{}
+	titles := graphNodes(g)
 	status := map[sdd.Ref]string{}
 	for _, n := range g.Nodes {
-		titles[n.Ref] = n
 		status[n.Ref] = n.Status
 	}
 	mk := func(e sdd.Edge, o sdd.Ref) taskLink {
@@ -172,16 +181,24 @@ func (h *handler) buildTaskPage(ctx context.Context, p sdd.Principal, idText str
 }
 
 func (h *handler) taskPage(p sdd.Principal, w http.ResponseWriter, r *http.Request) error {
-	d, err := h.buildTaskPage(r.Context(), p, r.PathValue("id"))
+	d, err := h.taskData(p, r)
 	if err != nil {
 		return err
 	}
-	h.render(w, r, http.StatusOK, "task.html", map[string]any{
+	h.render(w, r, http.StatusOK, "task.html", d)
+	return nil
+}
+
+func (h *handler) taskData(p sdd.Principal, r *http.Request) (map[string]any, error) {
+	d, err := h.buildTaskPage(r.Context(), p, r.PathValue("id"))
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
 		"Title": "T-" + strconv.FormatInt(int64(d.Task.ID), 10), "Subject": p.Subject, "Task": d.Task,
 		"BlockedBy": d.BlockedBy, "DependsOn_": d.DependsOn, "RequiredBy": d.RequiredBy, "PartOfEdges": d.PartOf, "Children": d.Children, "Next": d.Next, "Back": taskURL(d.Task.ID),
 		"PartOf": sdd.RelPartOf, "DependsOn": sdd.RelDependsOn,
-	})
-	return nil
+	}, nil
 }
 
 func (h *handler) taskEdit(p sdd.Principal, w http.ResponseWriter, r *http.Request) error {
@@ -220,7 +237,11 @@ func (h *handler) taskStatus(p sdd.Principal, w http.ResponseWriter, r *http.Req
 	}
 	st := sdd.TaskStatus(r.PostFormValue("status"))
 	if _, err := h.o.Service.UpdateTask(r.Context(), p, id, sdd.TaskPatch{Status: &st}); err != nil {
-		return err
+		d, derr := h.taskData(p, r)
+		if derr != nil {
+			return derr
+		}
+		return h.formFail(w, r, err, "task.html", d)
 	}
 	http.Redirect(w, r, back(r, taskURL(id)), http.StatusSeeOther)
 	return nil
@@ -239,20 +260,36 @@ func formEdge(r *http.Request) (sdd.Edge, error) {
 }
 
 func (h *handler) edgeAdd(p sdd.Principal, w http.ResponseWriter, r *http.Request) error {
-	return h.edgeChange(w, r, func(e sdd.Edge) error { _, err := h.o.Service.AddEdge(r.Context(), p, e); return err })
+	return h.edgeChange(p, w, r, func(e sdd.Edge) error { _, err := h.o.Service.AddEdge(r.Context(), p, e); return err })
 }
 
 func (h *handler) edgeRemove(p sdd.Principal, w http.ResponseWriter, r *http.Request) error {
-	return h.edgeChange(w, r, func(e sdd.Edge) error { return h.o.Service.RemoveEdge(r.Context(), p, e) })
+	return h.edgeChange(p, w, r, func(e sdd.Edge) error { return h.o.Service.RemoveEdge(r.Context(), p, e) })
 }
 
-func (h *handler) edgeChange(w http.ResponseWriter, r *http.Request, do func(sdd.Edge) error) error {
+// edgeChange applies do to the posted edge; a refusal for a spec shows its message
+// on the page of that spec.
+func (h *handler) edgeChange(p sdd.Principal, w http.ResponseWriter, r *http.Request, do func(sdd.Edge) error) error {
 	e, err := formEdge(r)
 	if err != nil {
 		return err
 	}
 	if err := do(e); err != nil {
-		return err
+		if e.From.Type != sdd.NodeSpec {
+			return err
+		}
+		r.SetPathValue("spec", e.From.String())
+		d, derr := h.specPageData(p, r)
+		if derr != nil {
+			return derr
+		}
+		var missing *sdd.SubjectError // a typed ref that names nothing
+		if errors.As(err, &missing) && errors.Is(err, sdd.ErrNotFound) {
+			d["Error"] = missing.Subject + " not found"
+			h.render(w, r, http.StatusNotFound, "spec.html", d)
+			return nil
+		}
+		return h.formFail(w, r, err, "spec.html", d)
 	}
 	http.Redirect(w, r, back(r, "/specs"), http.StatusSeeOther)
 	return nil

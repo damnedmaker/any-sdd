@@ -9,7 +9,8 @@ import (
 )
 
 // AddEdge links two nodes of the tenant; part_of stays within one spec, an
-// archived From spec is sdd.ErrConflict, a cycle is sdd.ErrConflict and a duplicate sdd.ErrExists (both from the store).
+// archived From spec is sdd.ErrConflict, a spec ranked above the spec it would
+// depend on in the same status too, a cycle is sdd.ErrConflict and a duplicate sdd.ErrExists (both from the store).
 func (e *Engine) AddEdge(ctx context.Context, p sdd.Principal, edge sdd.Edge) (sdd.Edge, error) {
 	if err := e.allow(p, sdd.RoleWrite); err != nil {
 		return edge, err
@@ -17,7 +18,13 @@ func (e *Engine) AddEdge(ctx context.Context, p sdd.Principal, edge sdd.Edge) (s
 	if err := edge.Validate(); err != nil {
 		return edge, err
 	}
+	ranked := edge.Relation == sdd.RelDependsOn && edge.From.Type == sdd.NodeSpec && edge.To.Type == sdd.NodeSpec
 	return edge, e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
+		if ranked { // before the reads below, so no move slips in between
+			if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
+				return err
+			}
+		}
 		from, err := nodeSpec(ctx, tx, p.TenantID, edge.From)
 		if err != nil {
 			return err
@@ -32,7 +39,10 @@ func (e *Engine) AddEdge(ctx context.Context, p sdd.Principal, edge sdd.Edge) (s
 		if err := writable(from); err != nil {
 			return err
 		}
-		return insertEdge(ctx, tx, p, from.ID, edge)
+		if err := insertEdge(ctx, tx, p, from.ID, edge); err != nil || !ranked {
+			return err
+		}
+		return orderError(from, to)
 	})
 }
 
