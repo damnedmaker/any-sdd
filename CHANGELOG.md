@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** a task's title and body cannot be changed once work on it has started (it was ever `in_progress`, `review` or `done`), over API, MCP, web and CLI. Comments stay possible.
+
 ### Added
 
 - Approvals and decision answers record and show who gave them: `agent:<name>` for an agent, else the login's `preferred_username`, else the subject. API and MCP answer `by_name` on approvals and `decided_by_name` on decisions; web, CLI and the rag push name it. Older records read `unknown`, as do answers changed by an older binary after a rollback without `migrate down`. A web session started before the upgrade records the subject until it is renewed or the person logs in again. Migration 16; admin backups made by an older version do not restore into this one.

@@ -55,6 +55,8 @@ Moving a spec to `review` publishes its changed card trees as documents. The dia
 | done | todo |
 | dropped | todo |
 
+**Locked text.** Once work on a task has started (it was ever in_progress, review or done, also when it is back in todo), its title and body cannot be changed. Comments, assignee, labels and status still can.
+
 **Edges.** `part_of` links a task to a parent task of the same spec and forms the deliverable tree. `depends_on` links any spec or task to any other. An edge that would close a cycle is refused.
 
 **Dependencies between specs** also bind their order and start, for direct edges to a spec that is not done or archived:
