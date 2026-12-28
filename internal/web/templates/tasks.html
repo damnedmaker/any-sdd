@@ -12,7 +12,7 @@
 {{define "taskrows"}}<div id="tasks">
 {{if .Tasks}}<table>
 <tr><th>Task</th><th>Spec</th><th>Title</th><th>Status</th><th>Assignee</th></tr>
-{{range .Tasks}}<tr><td><a href="/tasks/{{.ID}}">T-{{.ID}}</a></td><td><a href="{{specURL .Spec}}">{{.Spec}}</a></td><td>{{.Title}}{{if .Blocked}} <span class="badge blocked">blocked</span>{{end}}</td><td><span class="badge {{.Status}}">{{.Status}}</span></td><td>{{.Assignee}}</td></tr>
+{{range .Tasks}}<tr><td><a href="/tasks/{{.ID}}">T-{{.ID}}</a></td><td><a href="{{specURL .Spec}}">{{.Spec}}</a></td><td>{{.Title}}{{if .Blocked}} {{template "blockedbadge" (waitURL .Spec .BlockedBy .BlockedByDecisions)}}{{end}}</td><td><span class="badge {{.Status}}">{{.Status}}</span></td><td>{{.Assignee}}</td></tr>
 {{end}}</table>
 {{else}}<p class="muted">No tasks match.</p>{{end}}
 </div>{{end}}

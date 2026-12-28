@@ -208,7 +208,11 @@
     var badges = el("div", "badges");
     badges.appendChild(el("span", "badge " + d.status, d.status));
     if (d.kind === "blocker") badges.appendChild(el("span", "badge blocker", "blocker"));
-    if (d.blocked_by && d.blocked_by.length) badges.appendChild(el("span", "badge blocked", "blocked"));
+    if (d.blocked_by && d.blocked_by.length) {
+      var waits = el("a", "badge blocked", "blocked");
+      waits.href = cy.getElementById(d.blocked_by[0]).data("url");
+      badges.appendChild(waits);
+    }
     info.appendChild(badges);
     if (d.parent && d.total) {
       info.appendChild(el("div", "muted", d.done + " of " + d.total + " leaf tasks done"));

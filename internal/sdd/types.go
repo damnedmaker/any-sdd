@@ -205,8 +205,17 @@ type Spec struct {
 	Progress    *Progress  `json:"progress,omitempty"` // leaf progress; set by ListSpecs only
 	// Blocked is true while a depends_on target of the spec is unsatisfied;
 	// derived, set by ListSpecs only.
-	Blocked bool   `json:"blocked,omitempty"`
-	URL     string `json:"url,omitempty"` // page in the web UI; set on single answers only
+	Blocked bool `json:"blocked,omitempty"`
+	// BlockedBy are the unsatisfied depends_on targets of the spec; derived, set
+	// by ListSpecs only (GetSpec answers them beside the spec).
+	BlockedBy []Ref `json:"blocked_by,omitempty"`
+	// OpenDecisions are the open decisions of the spec itself (none scoped to a
+	// task), oldest first; derived on read.
+	OpenDecisions []int64 `json:"open_decisions,omitempty"`
+	// OpenBlockers are the blocker tasks of the spec that are neither done nor
+	// dropped, oldest first; derived on read.
+	OpenBlockers []TaskID `json:"open_blockers,omitempty"`
+	URL          string   `json:"url,omitempty"` // page in the web UI; set on single answers only
 }
 
 // Ref returns the reference of the spec.

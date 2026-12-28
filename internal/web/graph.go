@@ -30,12 +30,23 @@ func (h *handler) graphPage(p sdd.Principal, w http.ResponseWriter, r *http.Requ
 type nodeRow struct {
 	sdd.Node
 	URL string `json:"url"`
+	// Waits is where the blocked badge leads.
+	Waits string `json:"-"`
 }
 
 func nodeRows(g sdd.Graph) []nodeRow {
+	status := map[sdd.Ref]string{}
+	for _, n := range g.Nodes {
+		status[n.Ref] = n.Status
+	}
+	blockedBy := sdd.BlockedBy(g.Edges, status)
 	rows := make([]nodeRow, 0, len(g.Nodes))
 	for _, n := range g.Nodes {
-		rows = append(rows, nodeRow{Node: n, URL: nodeURL(g, n)})
+		r := nodeRow{Node: n, URL: nodeURL(g, n), Waits: waitURL(g.Spec, blockedBy[n.Ref], nil)}
+		if r.Waits == "" {
+			r.Waits = specURL(g.Spec) + "/approvals" // blocked by a decision scoped to it
+		}
+		rows = append(rows, r)
 	}
 	return rows
 }

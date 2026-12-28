@@ -2,12 +2,20 @@
 
 ## Unreleased
 
-- docs: a migration guide for upgrades and for moving a local database to a shared instance.
-- docs: the Helm install command now sets the OIDC audience and the public URL the server requires, and shows how to turn on the web UI.
-- Docs: the docs indexes show a picture of the web UI.
+## v0.34.0 - 2026-12-28
+
+### Added
+
+- Spec reads carry `open_decisions` (open decisions of the spec, not scoped to a task, oldest first) and `open_blockers` (blocker tasks not done or dropped); `spec list` also answers `blocked_by`.
+- Web UI: a red "!" marks an unfinished spec with an open question or blocker on the board, in the spec list and on the spec page. It leads to the oldest open question, which is highlighted, else to the oldest open blocker.
+- Web UI: the board reloads when its browser tab becomes visible again, keeping its scroll position and the opened archived column.
 
 ### Changed
 
+- Web UI: the "blocked" badge and the entries of the spec page's Blockers panel link to what is waited for.
+- Documentation: a migration guide for upgrades and for moving a local database to a shared instance.
+- Documentation: the Helm install command now sets the OIDC audience and the public URL the server requires, and shows how to turn on the web UI.
+- Documentation: the docs indexes show a picture of the web UI.
 - Documentation: web UI pictures on the README, the web UI page and steps 3 and 4 of the numbered path, committed as `docs/images/web-*.png`; `mise run docs:screenshots:web` writes them there.
 
 ### Fixed

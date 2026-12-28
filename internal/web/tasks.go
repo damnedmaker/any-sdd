@@ -142,11 +142,7 @@ func (h *handler) buildTaskPage(ctx context.Context, p sdd.Principal, idText str
 		status[n.Ref] = n.Status
 	}
 	mk := func(e sdd.Edge, o sdd.Ref) taskLink {
-		href := "/specs/" + o.String()
-		if o.Type == sdd.NodeTask {
-			href = taskURL(sdd.TaskID(o.ID))
-		}
-		return taskLink{e, titles[o], href}
+		return taskLink{e, titles[o], refURL(o)}
 	}
 	unmet := map[sdd.Ref]bool{}
 	for _, r := range sdd.BlockedBy(g.Edges, status)[t.Ref()] {

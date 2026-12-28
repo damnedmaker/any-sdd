@@ -97,7 +97,7 @@ func TestGraphDataJSONShape(t *testing.T) {
 
 func TestGraphPageListsNodesAndMermaid(t *testing.T) {
 	_, body := get(t, start(t, &graphService{}, local())+"/specs/alpha/graph")
-	wantAll(t, body, `data-src="/specs/alpha/graph/data"`, "build &lt;it&gt;", `<span class="badge blocked">blocked</span>`, "1/1",
+	wantAll(t, body, `data-src="/specs/alpha/graph/data"`, "build &lt;it&gt;", `<a class="badge blocked" href="/specs/S-9">blocked</a>`, "1/1",
 		`<a href="/specs/S-9">S-9</a>`, "(other spec)", "<summary>Mermaid source</summary>", "flowchart TD\n  T1 --&gt; T2")
 }
 
