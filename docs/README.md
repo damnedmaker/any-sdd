@@ -28,6 +28,7 @@ Guides:
 - [OIDC and tenants](guides/oidc-and-tenants.md)
 - [Operations](guides/operations.md)
 - [Admin backup](guides/admin-backup.md)
+- [Migration: upgrades, and local to shared](guides/migration.md)
 - [Importing from another system](guides/import.md)
 - [Ways to run it](running/README.md), with the [web UI](running/web-ui.md) and the [Helm chart](running/kubernetes.md)
 
