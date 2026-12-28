@@ -49,7 +49,8 @@ func (tx *Tx) SpecComments(ctx context.Context, t sdd.TenantID, spec sdd.SpecID)
 }
 
 const decisionSelect = `SELECT d.id, s.name, d.task_id, d.question, d.options, d.option_ids, d.option_loc, d.parent_id, d.parent_option, d.recommended, d.chosen, d.note,
-	d.answer, d.info_request, d.replaced_by, d.withdrawn, d.decided_by, d.decided_name, d.decided_at, d.created_by, d.created_at
+	d.answer, d.info_request, d.replaced_by, d.withdrawn, d.decided_by,
+	CASE WHEN d.decided_name_at = d.decided_at THEN d.decided_name ELSE '' END, d.decided_at, d.created_by, d.created_at
 	FROM decisions d JOIN specs s ON s.tenant_id = d.tenant_id AND s.id = d.spec_id WHERE d.tenant_id = ?`
 
 // nullTS scans a nullable timestamp into a nil or set pointer.
@@ -117,8 +118,8 @@ func (tx *Tx) InsertDecisionUnder(ctx context.Context, t sdd.TenantID, spec sdd.
 	}
 	ids := numbered(len(in.Options))
 	var id int64
-	err := tx.row(ctx, `INSERT INTO decisions (tenant_id, spec_id, task_id, question, options, option_ids, option_loc, parent_id, parent_option, recommended, chosen, note, decided_by, decided_name, decided_at, created_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, `+decidedAt+`, ?) RETURNING id`,
+	err := tx.row(ctx, `INSERT INTO decisions (tenant_id, spec_id, task_id, question, options, option_ids, option_loc, parent_id, parent_option, recommended, chosen, note, decided_by, decided_name, decided_at, decided_name_at, created_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, `+decidedAt+`, `+decidedAt+`, ?) RETURNING id`,
 		t, spec, task, in.Question, strList{&in.Options}, intList{&ids}, locList{&in.OptionLOC}, link.Parent, link.ParentOption, in.Recommended, in.Chosen, in.Note, decidedBy, decidedName, by).Scan(&id)
 	if err != nil {
 		return sdd.Decision{}, err
@@ -145,7 +146,7 @@ func (tx *Tx) SetDecisionAnswer(ctx context.Context, t sdd.TenantID, id int64, a
 }
 
 func (tx *Tx) setDecided(ctx context.Context, t sdd.TenantID, id int64, chosen int, answer, note, by, name string) error {
-	n, err := tx.exec(ctx, `UPDATE decisions SET chosen = ?, answer = ?, info_request = '', note = ?, decided_by = ?, decided_name = ?, decided_at = {now}
+	n, err := tx.exec(ctx, `UPDATE decisions SET chosen = ?, answer = ?, info_request = '', note = ?, decided_by = ?, decided_name = ?, decided_at = {now}, decided_name_at = {now}
 		WHERE tenant_id = ? AND id = ?`, chosen, answer, note, by, name, t, id)
 	if err == nil && n == 0 {
 		return sdd.NotFound("decision %d", id)

@@ -52,9 +52,21 @@ type Principal struct {
 	AllGroups bool     `json:"-"` // set only by the local principal loader from "*"
 }
 
-// Who names the principal on an answer or approval: the agent, else the
-// login's display name, else the subject.
-func (p Principal) Who() string { return cmp.Or(p.Agent, p.Name, p.Subject) }
+// agentMark starts the name of an agent on an answer or approval.
+const agentMark = "agent:"
+
+// Who names the principal on an answer or approval: the marked agent, else
+// the login's display name, else the subject. A display name that carries the
+// mark is not used, so a login cannot pass for an agent or the reverse.
+func (p Principal) Who() string {
+	if p.Agent != "" {
+		return agentMark + p.Agent
+	}
+	if strings.HasPrefix(p.Name, agentMark) {
+		return p.Subject
+	}
+	return cmp.Or(p.Name, p.Subject)
+}
 
 // UnknownWho names who answered or approved on a record written before names
 // were kept.

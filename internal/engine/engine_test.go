@@ -331,8 +331,13 @@ func TestEventsCarryTheCallersAgentAndSession(t *testing.T) {
 	agent.Name = "Ann" // the agent is named, not the login it acts with
 	must(e.CreateSpec(ctx, agent, sdd.SpecInput{Name: "s", Title: "T"}))
 	d := must(e.AddDecision(ctx, agent, "s", sdd.DecisionInput{Question: "q", Options: []string{"a", "b"}, Recommended: -1, Chosen: 0}))
-	if d.DecidedName != "kagent/x" || d.DecidedBy != writer.Subject {
+	if d.DecidedName != "agent:kagent/x" || d.DecidedBy != writer.Subject {
 		t.Errorf("decided by = %q %q", d.DecidedName, d.DecidedBy)
+	}
+	posing := writer
+	posing.Name = "agent:kagent/x"
+	if got := posing.Who(); got != writer.Subject {
+		t.Errorf("a login posing as an agent is named %q", got)
 	}
 	events := must(e.History(ctx, writer, sdd.HistoryFilter{Spec: "s"}))
 	if len(events) == 0 {
