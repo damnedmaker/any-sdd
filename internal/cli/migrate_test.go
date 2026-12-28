@@ -35,6 +35,22 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 	}
 }
 
+func TestMigrateDown(t *testing.T) {
+	yaml := "database: {url: 'file:" + filepath.Join(t.TempDir(), "x.db") + "'}\n"
+	if _, _, err := run(t, yaml, "migrate"); err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := run(t, yaml, "migrate", "down", "15")
+	if err != nil || out != "sqlite is at version 15\n" {
+		t.Fatalf("out %q err %v", out, err)
+	}
+	for arg, code := range map[string]int{"14": cli.ExitRuntime, "x": cli.ExitUsage} {
+		if _, _, err := run(t, yaml, "migrate", "down", arg); cli.ExitCode(err) != code {
+			t.Errorf("down %s: err %v, want exit %d", arg, err, code)
+		}
+	}
+}
+
 func TestMigrateRefusesRemote(t *testing.T) {
 	_, _, err := run(t, "remote: {url: 'https://sdd.example'}\n", "migrate")
 	if cli.ExitCode(err) != cli.ExitConfig || !strings.Contains(err.Error(), "local database") {

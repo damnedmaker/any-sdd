@@ -2,9 +2,11 @@
 
 ## Migrations
 
-Migrations are forward-only goose files for SQLite and Postgres. `any-sdd serve` applies pending ones at start; `any-sdd migrate` applies them to the configured database and exits (`-o json` prints driver and version).
+Migrations are goose files for SQLite and Postgres. `any-sdd serve` applies pending ones at start; `any-sdd migrate` applies them to the configured database and exits (`-o json` prints driver and version).
 
 With several replicas on Postgres, run `migrate` once before the servers start so they do not race. The chart does this in an initContainer (`migrate.enabled`, default true, Postgres only); SQLite has one replica and migrates on open.
+
+`any-sdd migrate down <version>` takes the database back to a schema version, the one the older release migrates to (`migrate` of that release prints it). Stop the servers, run it with the newer release, then install the older one; any command of the newer release that opens the database migrates it up again. Data held only by the reverted schema is lost. It refuses a version below 15: the migrations up to there are forward-only, so restore a backup instead.
 
 ```sh ci
 ANY_SDD_DATABASE__URL="file:$PWD/ops.db" any-sdd migrate -o json

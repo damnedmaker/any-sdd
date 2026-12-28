@@ -6,7 +6,7 @@ Two moves: a newer version of any-sdd, and a local database going to a shared in
 
 What the code does:
 
-- The database migrations are embedded in the binary and forward-only: there is no downgrade.
+- The database migrations are embedded in the binary. Those up to schema 15 are forward-only; later ones can be reverted with `migrate down` ([operations](operations.md#migrations)).
 - Every command that opens the local database applies the pending ones, `serve` and `admin export` included. `any-sdd migrate` applies them and exits ([operations](operations.md#migrations)).
 - An older binary does not refuse a database that a newer one has migrated, so do not count on an error to stop a rollback.
 
@@ -27,7 +27,7 @@ An `image.tag` you set earlier is kept too, and keeps the old image until you ch
 
 With SQLite the chart stops the old pod before it starts the new one. With Postgres it rolls: the new pod's `migrate` initContainer changes the schema while the old pod still serves, so scale the Deployment to 0 first if that is not acceptable.
 
-To go back, install the old version and restore the backup taken with it: a `pg_dump` or a SQLite file copy in place of the migrated database (remove leftover `-wal` and `-shm` files), or an admin archive imported into a new, empty database.
+To go back past schema 15, or to keep the data as it was, install the old version and restore the backup taken with it: a `pg_dump` or a SQLite file copy in place of the migrated database (remove leftover `-wal` and `-shm` files), or an admin archive imported into a new, empty database.
 
 ## Move from a local database to a shared one
 
