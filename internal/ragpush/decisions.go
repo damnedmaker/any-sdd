@@ -86,7 +86,7 @@ func decisionBlock(d sdd.Decision, replaces []int64, byID map[int64]sdd.Decision
 		fmt.Fprintf(&b, "\nOwn answer: %s\n", d.Answer)
 	}
 	if d.DecidedAt != nil {
-		fmt.Fprintf(&b, "\nAnswered by %s on %s.\n", d.DecidedBy, d.DecidedAt.UTC().Format("2006-01-02"))
+		fmt.Fprintf(&b, "\nAnswered by %s on %s.\n", d.DecidedName, d.DecidedAt.UTC().Format("2006-01-02"))
 	}
 	if d.Note != "" {
 		fmt.Fprintf(&b, "\nNote: %s\n", d.Note)

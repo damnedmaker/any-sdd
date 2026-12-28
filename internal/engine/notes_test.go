@@ -68,6 +68,22 @@ func TestDecisionLifecycle(t *testing.T) {
 	}
 }
 
+// A binary older than decided_name, run after a rollback without migrate down,
+// records an answer without the name; the earlier name must not stay on it.
+func TestAnswerOfAnOlderBinaryReadsAsUnknown(t *testing.T) {
+	e, path := newEngine(t)
+	newTask(t, e, "s", "t", 0)
+	d := must(e.AddDecision(t.Context(), writer, "s", sdd.DecisionInput{Question: "q", Options: []string{"a", "b"}, Recommended: -1, Chosen: 0}))
+	db := must(sql.Open("sqlite", "file:"+path))
+	defer func() { _ = db.Close() }()
+	// the same login, so only the time of the answer tells the two apart
+	must(db.ExecContext(t.Context(), `UPDATE decisions SET chosen = 1, decided_by = ?, decided_at = '2030-01-01T00:00:00.000Z' WHERE id = ?`, writer.Subject, d.ID))
+	got := must(e.ListDecisions(t.Context(), writer, sdd.DecisionFilter{Spec: "s"}))
+	if d.DecidedName != writer.Subject || got[0].DecidedName != sdd.UnknownWho {
+		t.Errorf("names = %q then %q", d.DecidedName, got[0].DecidedName)
+	}
+}
+
 func decisionOn(card int) sdd.DecisionInput {
 	return sdd.DecisionInput{Question: "Which?", Options: []string{"a", "b"}, Recommended: 0, Chosen: -1, Card: card}
 }

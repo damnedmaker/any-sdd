@@ -14,13 +14,13 @@ func decisionRetire(t *testing.T, s *store.Store) {
 	var a, b, c sdd.Decision
 	write(t, s, func(tx *store.Tx) (err error) {
 		in := sdd.DecisionInput{Question: "q", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1, Note: "context"}
-		if a, err = tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice"); err != nil {
+		if a, err = tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice", "alice"); err != nil {
 			return err
 		}
-		if b, err = tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice"); err != nil {
+		if b, err = tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice", "alice"); err != nil {
 			return err
 		}
-		c, err = tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice")
+		c, err = tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice", "alice")
 		return err
 	})
 	if a.ReplacedBy != 0 || a.Withdrawn || !a.Open() {
@@ -62,11 +62,11 @@ func decisionParentLink(t *testing.T, s *store.Store) {
 	in := sdd.DecisionInput{Question: "q", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1}
 	var child sdd.Decision
 	write(t, s, func(tx *store.Tx) error {
-		parent, err := tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice")
+		parent, err := tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice", "alice")
 		if err != nil {
 			return err
 		}
-		child, err = tx.InsertDecisionUnder(ctx, tenantA, sp.ID, 0, in, store.DecisionLink{Parent: parent.ID, ParentOption: 2}, "alice")
+		child, err = tx.InsertDecisionUnder(ctx, tenantA, sp.ID, 0, in, store.DecisionLink{Parent: parent.ID, ParentOption: 2}, "alice", "alice")
 		return err
 	})
 	if child.Parent == 0 || child.ParentOption != 2 || len(child.OptionIDs) != 2 || child.OptionIDs[0] != 1 || child.OptionIDs[1] != 2 {
@@ -80,7 +80,7 @@ func decisionSetOptions(t *testing.T, s *store.Store) {
 	in := sdd.DecisionInput{Question: "q", Options: []string{"x", "y"}, Recommended: 0, Chosen: -1}
 	var d sdd.Decision
 	write(t, s, func(tx *store.Tx) (err error) {
-		d, err = tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice")
+		d, err = tx.InsertDecision(ctx, tenantA, sp.ID, 0, in, "alice", "alice")
 		return err
 	})
 	var got sdd.Decision

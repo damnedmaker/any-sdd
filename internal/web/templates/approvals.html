@@ -19,5 +19,5 @@
 <p><button type="submit">Decide</button></p>
 </form>
 {{else}}<p class="muted">decisions are possible while the spec is in review</p>{{end}}
-<ul>{{range .Approvals}}<li>{{.Verdict}} by {{.By}} at {{.At.Format "2006-01-02 15:04"}}{{if .Note}}: {{.Note}}{{end}}</li>{{else}}<li class="muted">none yet</li>{{end}}</ul>
+<ul>{{range .Approvals}}<li>{{.Verdict}} by {{.ByName}} at {{.At.Format "2006-01-02 15:04"}}{{if .Note}}: {{.Note}}{{end}}</li>{{else}}<li class="muted">none yet</li>{{end}}</ul>
 {{template "foot" .}}

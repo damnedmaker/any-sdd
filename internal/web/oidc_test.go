@@ -220,7 +220,7 @@ func wantLoginRedirect(t *testing.T, name string, resp *http.Response) {
 }
 
 func TestLoginCallbackSetsSessionAndRedirects(t *testing.T) {
-	e := startLogin(t, loginOpt{})
+	e := startLogin(t, loginOpt{login: map[string]any{"preferred_username": "ann"}})
 	resp, _ := e.get(t, e.base+"/specs?label=core")
 	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/auth/login?next=%2Fspecs%3Flabel%3Dcore" {
 		t.Fatalf("unauthenticated GET = %d %q", resp.StatusCode, resp.Header.Get("Location"))
@@ -229,7 +229,7 @@ func TestLoginCallbackSetsSessionAndRedirects(t *testing.T) {
 	if resp.StatusCode != http.StatusOK || resp.Request.URL.RequestURI() != "/specs?label=core" || !strings.Contains(body, "alice") {
 		t.Fatalf("login round trip ended at %s = %d: %s", resp.Request.URL, resp.StatusCode, body)
 	}
-	if p := e.svc.principal(); p.Subject != "alice" || p.TenantID != "default" || len(p.Groups) != 1 || p.Groups[0] != "eng" {
+	if p := e.svc.principal(); p.Subject != "alice" || p.Name != "ann" || p.TenantID != "default" || len(p.Groups) != 1 || p.Groups[0] != "eng" {
 		t.Errorf("principal = %+v", p)
 	}
 	// An off-site next falls back to /specs.

@@ -56,7 +56,7 @@ type decisionView struct {
 // its place in the tree.
 func newDecisionView(d sdd.Decision, canChange bool, byID map[int64]sdd.Decision) *decisionView {
 	v := &decisionView{ID: d.ID, Spec: d.Spec, Task: d.Task, Question: d.Question, Open: d.Open(), Locked: d.Locked, Parent: d.Parent, CanChange: canChange, Withdrawn: d.Withdrawn, ReplacedBy: d.ReplacedBy,
-		Answer: d.Answer, InfoRequest: d.InfoRequest, ChosenText: d.Answer, Note: d.Note, DecidedBy: d.DecidedBy, DecidedAt: d.DecidedAt}
+		Answer: d.Answer, InfoRequest: d.InfoRequest, ChosenText: d.Answer, Note: d.Note, DecidedBy: d.DecidedName, DecidedAt: d.DecidedAt}
 	for i, o := range d.Options {
 		c := optionView{Index: i, Text: o, Recommended: i == d.Recommended, Chosen: i == d.Chosen}
 		if n := d.LOC(i); n != nil {

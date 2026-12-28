@@ -166,7 +166,7 @@ func writeSpecView(w io.Writer, v sdd.SpecView) error {
 	}
 	approval := "none"
 	if a := v.Approval; a != nil {
-		approval = fmt.Sprintf("%s by %s", a.Verdict, a.By)
+		approval = fmt.Sprintf("%s by %s", a.Verdict, a.ByName)
 	}
 	_, err := fmt.Fprintf(w, "%s %s [%s] %s\nlabels: %s\ndocs: %s\nprogress: %d/%d (%d%%)\nblocked by: %s\napproval: %s\n",
 		s.Ref(), s.Name, s.Status, s.Title, strings.Join(s.Labels, ","), strings.Join(docs, ", "),

@@ -21,7 +21,7 @@ func TestRenderDecisionsGolden(t *testing.T) {
 	decisions := []sdd.Decision{
 		{ID: 1, Spec: "beta", Question: "Which image?", Options: []string{"own image", "existing image"}, Recommended: 0, Chosen: -1, Note: "context for the owner"},
 		{ID: 2, Spec: "beta", Question: "Who answers?", Options: []string{"writers", "approvers"}, Recommended: 0, Chosen: 1,
-			Note: "approvers only", DecidedBy: "owner", DecidedAt: &at},
+			Note: "approvers only", DecidedName: "owner", DecidedAt: &at},
 		{ID: 3, Spec: "beta", Task: &task, Question: "Not placed anywhere?", Options: []string{"yes", "no"}, Recommended: -1, Chosen: -1},
 	}
 	docs := []sdd.Document{{DocMeta: sdd.DocMeta{Spec: "beta", Kind: sdd.DocPlan, Version: 1},
@@ -109,7 +109,7 @@ func TestRenderShowsTheOwnAnswer(t *testing.T) {
 	at := time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)
 	spec := sdd.Spec{ID: 3, Name: "delta", Title: "Delta", Status: sdd.SpecDraft}
 	decisions := []sdd.Decision{{ID: 1, Spec: "delta", Question: "Which?", Options: []string{"a", "b"}, Recommended: 0, Chosen: -1,
-		Answer: "something else", DecidedBy: "owner", DecidedAt: &at}}
+		Answer: "something else", DecidedName: "owner", DecidedAt: &at}}
 	docs := []sdd.Document{{DocMeta: sdd.DocMeta{Spec: "delta", Kind: sdd.DocPlan, Version: 1}, Body: "[[decision:1]]\n"}}
 	v := sdd.SpecView{Spec: spec, Docs: []sdd.DocMeta{docs[0].DocMeta}}
 	var all strings.Builder

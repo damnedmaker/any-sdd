@@ -40,6 +40,7 @@ type Decision struct {
 	ReplacedBy   int64      `json:"replaced_by,omitempty"`
 	Withdrawn    bool       `json:"withdrawn,omitempty"`
 	DecidedBy    string     `json:"decided_by,omitempty"`
+	DecidedName  string     `json:"decided_by_name,omitempty"` // display name or agent name; "unknown" on old records
 	DecidedAt    *time.Time `json:"decided_at,omitempty"`
 	CreatedBy    string     `json:"created_by"`
 	CreatedAt    time.Time  `json:"created_at"`

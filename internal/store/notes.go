@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"time"
 
@@ -48,7 +49,8 @@ func (tx *Tx) SpecComments(ctx context.Context, t sdd.TenantID, spec sdd.SpecID)
 }
 
 const decisionSelect = `SELECT d.id, s.name, d.task_id, d.question, d.options, d.option_ids, d.option_loc, d.parent_id, d.parent_option, d.recommended, d.chosen, d.note,
-	d.answer, d.info_request, d.replaced_by, d.withdrawn, d.decided_by, d.decided_at, d.created_by, d.created_at
+	d.answer, d.info_request, d.replaced_by, d.withdrawn, d.decided_by,
+	CASE WHEN d.decided_name_at = d.decided_at THEN d.decided_name ELSE '' END, d.decided_at, d.created_by, d.created_at
 	FROM decisions d JOIN specs s ON s.tenant_id = d.tenant_id AND s.id = d.spec_id WHERE d.tenant_id = ?`
 
 // nullTS scans a nullable timestamp into a nil or set pointer.
@@ -71,7 +73,10 @@ func scanDecision(r scanner) (sdd.Decision, error) {
 	var d sdd.Decision
 	var task, withdrawn int64
 	err := r.Scan(&d.ID, &d.Spec, &task, &d.Question, strList{&d.Options}, intList{&d.OptionIDs}, locList{&d.OptionLOC}, &d.Parent, &d.ParentOption, &d.Recommended, &d.Chosen, &d.Note,
-		&d.Answer, &d.InfoRequest, &d.ReplacedBy, &withdrawn, &d.DecidedBy, nullTS{&d.DecidedAt}, &d.CreatedBy, ts{&d.CreatedAt})
+		&d.Answer, &d.InfoRequest, &d.ReplacedBy, &withdrawn, &d.DecidedBy, &d.DecidedName, nullTS{&d.DecidedAt}, &d.CreatedBy, ts{&d.CreatedAt})
+	if d.DecidedAt != nil {
+		d.DecidedName = cmp.Or(d.DecidedName, sdd.UnknownWho)
+	}
 	d.Task = taskRef(task)
 	d.Withdrawn = withdrawn != 0
 	if len(d.OptionIDs) == 0 {
@@ -99,23 +104,23 @@ type DecisionLink struct {
 }
 
 // InsertDecision stores a top-level decision on spec (task 0) or one of its
-// tasks; a chosen option is stamped decided by by now.
-func (tx *Tx) InsertDecision(ctx context.Context, t sdd.TenantID, spec sdd.SpecID, task sdd.TaskID, in sdd.DecisionInput, by string) (sdd.Decision, error) {
-	return tx.InsertDecisionUnder(ctx, t, spec, task, in, DecisionLink{}, by)
+// tasks; a chosen option is stamped decided by subject by, named name, now.
+func (tx *Tx) InsertDecision(ctx context.Context, t sdd.TenantID, spec sdd.SpecID, task sdd.TaskID, in sdd.DecisionInput, by, name string) (sdd.Decision, error) {
+	return tx.InsertDecisionUnder(ctx, t, spec, task, in, DecisionLink{}, by, name)
 }
 
 // InsertDecisionUnder is InsertDecision with a parent link. The options get
 // the ids 1..n in order.
-func (tx *Tx) InsertDecisionUnder(ctx context.Context, t sdd.TenantID, spec sdd.SpecID, task sdd.TaskID, in sdd.DecisionInput, link DecisionLink, by string) (sdd.Decision, error) {
-	decidedBy, decidedAt := "", "NULL"
+func (tx *Tx) InsertDecisionUnder(ctx context.Context, t sdd.TenantID, spec sdd.SpecID, task sdd.TaskID, in sdd.DecisionInput, link DecisionLink, by, name string) (sdd.Decision, error) {
+	decidedBy, decidedName, decidedAt := "", "", "NULL"
 	if in.Chosen >= 0 {
-		decidedBy, decidedAt = by, "{now}"
+		decidedBy, decidedName, decidedAt = by, name, "{now}"
 	}
 	ids := numbered(len(in.Options))
 	var id int64
-	err := tx.row(ctx, `INSERT INTO decisions (tenant_id, spec_id, task_id, question, options, option_ids, option_loc, parent_id, parent_option, recommended, chosen, note, decided_by, decided_at, created_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, `+decidedAt+`, ?) RETURNING id`,
-		t, spec, task, in.Question, strList{&in.Options}, intList{&ids}, locList{&in.OptionLOC}, link.Parent, link.ParentOption, in.Recommended, in.Chosen, in.Note, decidedBy, by).Scan(&id)
+	err := tx.row(ctx, `INSERT INTO decisions (tenant_id, spec_id, task_id, question, options, option_ids, option_loc, parent_id, parent_option, recommended, chosen, note, decided_by, decided_name, decided_at, decided_name_at, created_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, `+decidedAt+`, `+decidedAt+`, ?) RETURNING id`,
+		t, spec, task, in.Question, strList{&in.Options}, intList{&ids}, locList{&in.OptionLOC}, link.Parent, link.ParentOption, in.Recommended, in.Chosen, in.Note, decidedBy, decidedName, by).Scan(&id)
 	if err != nil {
 		return sdd.Decision{}, err
 	}
@@ -128,21 +133,21 @@ func (tx *Tx) GetDecision(ctx context.Context, t sdd.TenantID, id int64) (sdd.De
 	return d, notFound(err, sdd.NotFound("decision %d", id))
 }
 
-// SetDecision records chosen (and note) as decided by by now, clearing any own
+// SetDecision records chosen (and note) as decided by by (named name) now, clearing any own
 // answer and info request.
-func (tx *Tx) SetDecision(ctx context.Context, t sdd.TenantID, id int64, chosen int, note, by string) error {
-	return tx.setDecided(ctx, t, id, chosen, "", note, by)
+func (tx *Tx) SetDecision(ctx context.Context, t sdd.TenantID, id int64, chosen int, note, by, name string) error {
+	return tx.setDecided(ctx, t, id, chosen, "", note, by, name)
 }
 
 // SetDecisionAnswer records an own answer (and note) as decided by by now,
 // leaving no option chosen and clearing any info request.
-func (tx *Tx) SetDecisionAnswer(ctx context.Context, t sdd.TenantID, id int64, answer, note, by string) error {
-	return tx.setDecided(ctx, t, id, -1, answer, note, by)
+func (tx *Tx) SetDecisionAnswer(ctx context.Context, t sdd.TenantID, id int64, answer, note, by, name string) error {
+	return tx.setDecided(ctx, t, id, -1, answer, note, by, name)
 }
 
-func (tx *Tx) setDecided(ctx context.Context, t sdd.TenantID, id int64, chosen int, answer, note, by string) error {
-	n, err := tx.exec(ctx, `UPDATE decisions SET chosen = ?, answer = ?, info_request = '', note = ?, decided_by = ?, decided_at = {now}
-		WHERE tenant_id = ? AND id = ?`, chosen, answer, note, by, t, id)
+func (tx *Tx) setDecided(ctx context.Context, t sdd.TenantID, id int64, chosen int, answer, note, by, name string) error {
+	n, err := tx.exec(ctx, `UPDATE decisions SET chosen = ?, answer = ?, info_request = '', note = ?, decided_by = ?, decided_name = ?, decided_at = {now}, decided_name_at = {now}
+		WHERE tenant_id = ? AND id = ?`, chosen, answer, note, by, name, t, id)
 	if err == nil && n == 0 {
 		return sdd.NotFound("decision %d", id)
 	}

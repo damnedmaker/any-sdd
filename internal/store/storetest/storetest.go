@@ -418,7 +418,7 @@ func approvalsNewestFirst(t *testing.T, s *store.Store) {
 	}
 	read(t, s, func(tx *store.Tx) error {
 		l, err := tx.ListApprovals(ctx, tenantA, sp.ID)
-		if err != nil || len(l) != 2 || l[0].Verdict != sdd.VerdictApprove || l[0].Versions[sdd.DocPlan] != 3 || l[1].ID != first.ID {
+		if err != nil || len(l) != 2 || l[0].Verdict != sdd.VerdictApprove || l[0].Versions[sdd.DocPlan] != 3 || l[1].ID != first.ID || l[1].ByName != sdd.UnknownWho { // written without a name
 			t.Errorf("ListApprovals: %+v %v", l, err)
 		}
 		return nil

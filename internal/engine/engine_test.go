@@ -127,8 +127,10 @@ func TestSpecLifecycleDraftReviewApprove(t *testing.T) {
 	inReview(t, e, "s")
 	must(e.PublishOutline(ctx, writer, "s", sdd.CardKey{Kind: sdd.DocPlan}, nil, "v2"))
 	must(e.PutDoc(ctx, writer, "s", sdd.DocInput{Kind: sdd.DocResearch, Body: "r"}))
-	a := must(e.Approve(ctx, approver, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove, Note: "ok"}))
-	if a.Versions[sdd.DocPlan] != 2 || a.Versions[sdd.DocResearch] != 1 || len(a.Versions) != 2 || a.By != approver.Subject {
+	named := approver
+	named.Name = "Ann"
+	a := must(e.Approve(ctx, named, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove, Note: "ok"}))
+	if a.Versions[sdd.DocPlan] != 2 || a.Versions[sdd.DocResearch] != 1 || len(a.Versions) != 2 || a.By != approver.Subject || a.ByName != "Ann" {
 		t.Fatalf("approval = %+v", a)
 	}
 	v := must(e.GetSpec(ctx, approver, "S-1"))
@@ -326,7 +328,17 @@ func TestEventsCarryTheCallersAgentAndSession(t *testing.T) {
 	ctx := t.Context()
 	agent := writer
 	agent.Agent, agent.Session = "kagent/x", "s1"
+	agent.Name = "Ann" // the agent is named, not the login it acts with
 	must(e.CreateSpec(ctx, agent, sdd.SpecInput{Name: "s", Title: "T"}))
+	d := must(e.AddDecision(ctx, agent, "s", sdd.DecisionInput{Question: "q", Options: []string{"a", "b"}, Recommended: -1, Chosen: 0}))
+	if d.DecidedName != "agent:kagent/x" || d.DecidedBy != writer.Subject {
+		t.Errorf("decided by = %q %q", d.DecidedName, d.DecidedBy)
+	}
+	posing := writer
+	posing.Name = "agent:kagent/x"
+	if got := posing.Who(); got != writer.Subject {
+		t.Errorf("a login posing as an agent is named %q", got)
+	}
 	events := must(e.History(ctx, writer, sdd.HistoryFilter{Spec: "s"}))
 	if len(events) == 0 {
 		t.Fatal("no events")

@@ -1,25 +1,27 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
 )
 
-const approvalSelect = `SELECT a.id, s.name, a.verdict, a.note, a.by_subject, a.at, a.versions FROM approvals a
+const approvalSelect = `SELECT a.id, s.name, a.verdict, a.note, a.by_subject, a.by_name, a.at, a.versions FROM approvals a
 	JOIN specs s ON s.tenant_id = a.tenant_id AND s.id = a.spec_id WHERE a.tenant_id = ? AND a.spec_id = ?`
 
 func scanApproval(r scanner) (sdd.Approval, error) {
 	var a sdd.Approval
 	var versions string
-	if err := r.Scan(&a.ID, &a.Spec, &a.Verdict, &a.Note, &a.By, ts{&a.At}, &versions); err != nil {
+	if err := r.Scan(&a.ID, &a.Spec, &a.Verdict, &a.Note, &a.By, &a.ByName, ts{&a.At}, &versions); err != nil {
 		return a, err
 	}
+	a.ByName = cmp.Or(a.ByName, sdd.UnknownWho)
 	return a, json.Unmarshal([]byte(versions), &a.Versions)
 }
 
-// InsertApproval records a decision (Verdict, Note, By, Versions of a) and
+// InsertApproval records a decision (Verdict, Note, By, ByName, Versions of a) and
 // returns it with its id, time and spec name; a missing spec is sdd.ErrNotFound.
 func (tx *Tx) InsertApproval(ctx context.Context, t sdd.TenantID, id sdd.SpecID, a sdd.Approval) (sdd.Approval, error) {
 	versions, err := json.Marshal(a.Versions)
@@ -27,9 +29,9 @@ func (tx *Tx) InsertApproval(ctx context.Context, t sdd.TenantID, id sdd.SpecID,
 		return sdd.Approval{}, err
 	}
 	var aid int64
-	err = tx.row(ctx, `INSERT INTO approvals (tenant_id, spec_id, verdict, note, by_subject, versions)
-		SELECT s.tenant_id, s.id, ?, ?, ?, ? FROM specs s WHERE s.tenant_id = ? AND s.id = ? RETURNING id`,
-		a.Verdict, a.Note, a.By, string(versions), t, id).Scan(&aid)
+	err = tx.row(ctx, `INSERT INTO approvals (tenant_id, spec_id, verdict, note, by_subject, by_name, versions)
+		SELECT s.tenant_id, s.id, ?, ?, ?, ?, ? FROM specs s WHERE s.tenant_id = ? AND s.id = ? RETURNING id`,
+		a.Verdict, a.Note, a.By, a.ByName, string(versions), t, id).Scan(&aid)
 	if err != nil {
 		return sdd.Approval{}, notFound(err, sdd.ErrNotFound)
 	}

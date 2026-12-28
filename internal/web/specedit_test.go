@@ -42,7 +42,7 @@ func (f *editService) Approve(_ context.Context, _ sdd.Principal, _ string, in s
 }
 
 func (f *editService) ListApprovals(context.Context, sdd.Principal, string) ([]sdd.Approval, error) {
-	return []sdd.Approval{{Verdict: sdd.VerdictReject, By: "bob", Note: "<i>no</i>"}}, nil
+	return []sdd.Approval{{Verdict: sdd.VerdictReject, ByName: "bob", Note: "<i>no</i>"}}, nil
 }
 
 // post sends a same-origin form with a matching CSRF cookie and field unless

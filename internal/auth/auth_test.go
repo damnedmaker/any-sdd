@@ -66,13 +66,13 @@ func TestValidTokenMapsSubjectAndGroups(t *testing.T) {
 	iss := authtest.New(t)
 	v := newVerifier(t, iss, config.Claims{Groups: "realm_access.roles", GroupsPrefix: "/", GroupsMap: map[string]string{"idp-editors": "writers"}},
 		config.Tenancy{DefaultTenant: "default"}, same)
-	tok := iss.Token(t, map[string]any{"realm_access": map[string]any{"roles": []any{"/idp-editors", "readers", "*", ""}}})
+	tok := iss.Token(t, map[string]any{"realm_access": map[string]any{"roles": []any{"/idp-editors", "readers", "*", ""}}, "preferred_username": "ann", "name": "Ann A"})
 	for _, scheme := range []string{"Bearer ", "bearer "} {
 		p, err := authenticate(v, scheme+tok, "")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if p.Subject != "alice" || p.TenantID != "default" || !slices.Equal(p.Groups, []string{"writers", "readers"}) || p.Admin || p.AllGroups {
+		if p.Subject != "alice" || p.Name != "ann" || p.TenantID != "default" || !slices.Equal(p.Groups, []string{"writers", "readers"}) || p.Admin || p.AllGroups {
 			t.Fatalf("principal = %+v", p)
 		}
 	}

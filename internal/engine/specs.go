@@ -382,7 +382,7 @@ func (e *Engine) Approve(ctx context.Context, p sdd.Principal, ref string, in sd
 		for _, d := range docs {
 			versions[d.Kind] = max(versions[d.Kind], d.Version)
 		}
-		a, err = tx.InsertApproval(ctx, p.TenantID, s.ID, sdd.Approval{Verdict: in.Verdict, Note: in.Note, By: p.Subject, Versions: versions})
+		a, err = tx.InsertApproval(ctx, p.TenantID, s.ID, sdd.Approval{Verdict: in.Verdict, Note: in.Note, By: p.Subject, ByName: p.Who(), Versions: versions})
 		if err != nil {
 			return err
 		}

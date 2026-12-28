@@ -19,10 +19,10 @@ func newTreeService(status sdd.SpecStatus) *treeService {
 	f.status = status
 	f.decisions = []sdd.Decision{
 		{ID: 1, Spec: "alpha", Question: "Which image?", Options: []string{"own", "existing"}, OptionIDs: []int{1, 2}, Chosen: -1, State: "open"},
-		{ID: 3, Spec: "alpha", Question: "Which registry?", Options: []string{"ghcr", "hub"}, OptionIDs: []int{1, 2}, Parent: 1, ParentOption: 2, Chosen: 1, Locked: true, State: "locked", DecidedBy: "owner"},
+		{ID: 3, Spec: "alpha", Question: "Which registry?", Options: []string{"ghcr", "hub"}, OptionIDs: []int{1, 2}, Parent: 1, ParentOption: 2, Chosen: 1, Locked: true, State: "locked", DecidedName: "owner"},
 		{ID: 2, Spec: "alpha", Question: "Which base?", Options: []string{"alpine", "debian"}, OptionIDs: []int{1, 2}, Parent: 1, ParentOption: 1, Chosen: -1, Locked: true, State: "locked"},
 		{ID: 4, Spec: "alpha", Question: "Which alpine?", Options: []string{"3.20", "3.21"}, OptionIDs: []int{1, 2}, Parent: 2, ParentOption: 1, Chosen: -1, Locked: true, State: "locked"},
-		{ID: 5, Spec: "alpha", Question: "Second root?", Options: []string{"x", "y"}, OptionIDs: []int{1, 2}, Chosen: 0, State: "decided", DecidedBy: "owner"},
+		{ID: 5, Spec: "alpha", Question: "Second root?", Options: []string{"x", "y"}, OptionIDs: []int{1, 2}, Chosen: 0, State: "decided", DecidedName: "owner"},
 	}
 	return &treeService{f}
 }
