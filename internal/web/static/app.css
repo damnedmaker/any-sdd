@@ -868,7 +868,7 @@ a.badge:hover { text-decoration: underline; }
 .si-cell { display: inline-flex; align-items: center; gap: var(--app-space-2); min-width: 0; max-width: 100%; }
 .si-cell a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .si-cell a.badge { flex: none; }
-.idcell { white-space: nowrap; }
+td:has(> .qmark) { white-space: nowrap; } /* the spec list ID cell */
 h1 .si { width: 1.125rem; height: 1.125rem; }
 
 /* multi-select status filter */
