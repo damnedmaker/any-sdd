@@ -26,4 +26,5 @@ any-sdd migrate [flags]
 ### SEE ALSO
 
 * [any-sdd](any-sdd.md)	 - Spec-driven development service, CLI and MCP server in a single binary
+* [any-sdd migrate down](any-sdd_migrate_down.md)	 - Take the local database down to a schema version and exit
 

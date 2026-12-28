@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `any-sdd migrate down <version>` takes the local database down to a schema version. Every migration after 15 carries a Down section; earlier ones are forward-only.
+
 ## v0.39.0 - 2026-12-28
 
 ### Added
