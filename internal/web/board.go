@@ -25,6 +25,17 @@ type boardCard struct {
 	Moves string `json:"moves"`
 }
 
+// needs lists the unfinished specs s depends on.
+func needs(s sdd.Spec) []sdd.Ref {
+	var out []sdd.Ref
+	for _, r := range s.BlockedBy {
+		if r.Type == sdd.NodeSpec {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 // boardColumn holds the specs of one status.
 type boardColumn struct {
 	Status sdd.SpecStatus `json:"status"`

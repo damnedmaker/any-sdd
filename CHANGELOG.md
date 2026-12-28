@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.36.0 - 2026-12-28
+
+### Added
+
+- Web UI: a board card names the unfinished specs it depends on ("needs S-9"), with links.
+- Web UI: while a board card is dragged, by mouse or touch, the specs it needs and the specs that need it are outlined and labelled. A drop that breaks a dependency leaves the card where it was, the spec in the way flashes and one line says why.
+
 ## v0.35.0 - 2026-12-28
 
 ### Added

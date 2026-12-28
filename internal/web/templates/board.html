@@ -12,11 +12,13 @@
 </section>
 {{end}}{{end}}
 </div>
+<p class="bnote" role="status"></p>
 <script src="{{asset "board.js"}}" defer></script>
 {{template "foot" .}}
-{{define "boardcards"}}{{$root := .Root}}{{range .Link.Specs}}{{$o := specURL .Spec.Name}}<article class="bcard panel" draggable="true" data-spec="{{.Spec.Name}}" data-moves="{{.Moves}}"{{if eq .Spec.Status "review"}} data-approvals="{{$o}}/approvals"{{end}}>
+{{define "boardcards"}}{{$root := .Root}}{{range .Link.Specs}}{{$o := specURL .Spec.Name}}<article class="bcard panel" draggable="true" data-spec="{{.Spec.Name}}" data-ref="{{.Spec.Ref}}" data-needs="{{range needs .Spec}}{{.}} {{end}}" data-moves="{{.Moves}}"{{if eq .Spec.Status "review"}} data-approvals="{{$o}}/approvals"{{end}}>
 <p class="si-cell">{{specIcon .Spec}}{{template "qmark" .Spec}}<a href="{{specURL .Spec.Name}}"><span class="mono">{{.Spec.Ref}}</span> {{.Spec.Title}}</a>{{if .Blocked}} {{template "blockedbadge" (waitURL .Spec.Name .Spec.BlockedBy nil)}}{{end}}</p>
-<p><progress max="100" value="{{.Progress.Percent}}"></progress> <span class="muted">{{.Progress.Percent}}%</span></p>
+{{if and (ne .Spec.Status "done") (ne .Spec.Status "archived")}}{{with needs .Spec}}<p class="muted">needs{{range .}} <a href="{{refURL .}}">{{.}}</a>{{end}}</p>
+{{end}}{{end}}<p><progress max="100" value="{{.Progress.Percent}}"></progress> <span class="muted">{{.Progress.Percent}}%</span></p>
 <form method="post" action="{{$o}}/status" ><input type="hidden" name="csrf" value="{{$root.CSRF}}"><input type="hidden" name="back" value="/"><input type="hidden" name="status" value=""></form>
 <form method="post" action="{{$o}}/move" class="bmove"><input type="hidden" name="csrf" value="{{$root.CSRF}}"><input type="hidden" name="back" value="/"><input type="hidden" name="relative" value=""><input type="hidden" name="position" value=""></form>
 {{if eq .Spec.Status "review"}}<p><a class="btn" href="{{$o}}/approvals">Review</a></p>{{end}}
