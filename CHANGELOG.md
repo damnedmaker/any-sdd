@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.37.0 - 2026-12-28
+
+### Added
+
+- Starting a task answers `finish_first` (MCP, API; a "finish first" line in the CLI): the caller's other in_progress specs that still have a workable task. It is a warning only.
+- The server instructions and the skill say to finish started, unblocked specs before moving to another.
+
 ## v0.36.0 - 2026-12-28
 
 ### Added
