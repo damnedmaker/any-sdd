@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.39.0 - 2026-12-28
+
 ### Added
 
 - `spec_list` takes `include_archived` and `brief` (only id, name, title, status, labels), also as `spec list --include-archived --brief` and `GET /api/v1/specs?include_archived=&brief=`.
