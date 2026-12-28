@@ -4,11 +4,14 @@
 // inside its own column is ranked before or after the card under the pointer
 // (the upper half of a card is before, the lower half after; below the last
 // card is after it, above the first is before it) by submitting its move form.
+// A drop that breaks the order of dependencies is refused here, as by the server.
 (function () {
   "use strict";
   var board = document.querySelector(".board");
   if (!board) { return; }
   var dragged = null;
+  var note = document.querySelector(".bnote");
+  var noteTimer = 0;
 
   function column(el) {
     return el && el.closest && el.closest(".col");
@@ -23,10 +26,59 @@
   }
 
   function clearDrops() {
-    Array.prototype.forEach.call(board.querySelectorAll(".col.drop"), function (c) { c.classList.remove("drop"); });
-    Array.prototype.forEach.call(board.querySelectorAll(".bcard.drop-before, .bcard.drop-after"), function (c) {
-      c.classList.remove("drop-before", "drop-after");
+    each(".col.drop", function (c) { c.classList.remove("drop"); });
+    each(".bcard.drop-before, .bcard.drop-after", function (c) { c.classList.remove("drop-before", "drop-after"); });
+  }
+
+  function each(selector, f) { Array.prototype.forEach.call(board.querySelectorAll(selector), f); }
+
+  // needs reports whether card a depends on the unfinished spec of card b.
+  function needs(a, b) { return a.dataset.needs.split(" ").indexOf(b.dataset.ref) >= 0; }
+
+  function showLinks() {
+    note.textContent = "";
+    each(".bcard", function (c) {
+      c.classList.toggle("needs", needs(dragged, c));
+      c.classList.toggle("needed-by", needs(c, dragged));
     });
+  }
+
+  function hideLinks() {
+    each(".bcard", function (c) { c.classList.remove("needs", "needed-by"); });
+  }
+
+  // refusal returns the card in the way of the drop and the reason, or null: at
+  // slot s of the own column an order that contradicts a dependency, elsewhere
+  // starting or finishing a spec before what it needs.
+  function refusal(col, s) {
+    var found = null;
+    var below = false;
+    function check(card, dependent, dep, why) {
+      if (!found && needs(dependent, dep)) {
+        found = { card: card, text: dependent.dataset.ref + " depends on " + dep.dataset.ref + why };
+      }
+    }
+    if (!s) {
+      if (col.dataset.status === "in_progress" || col.dataset.status === "done") {
+        each(".bcard", function (c) { check(c, dragged, c, ", which is not finished"); });
+      }
+      return found;
+    }
+    Array.prototype.forEach.call(col.querySelectorAll(".bcard"), function (c) {
+      if (c === dragged) { return; }
+      if (c === s.card && s.before) { below = true; }
+      if (below) { check(c, dragged, c, ", so it stays below it"); } else { check(c, c, dragged, ", so it stays below it"); }
+      if (c === s.card) { below = true; }
+    });
+    return found;
+  }
+
+  function refuse(r) {
+    r.card.classList.add("flash");
+    setTimeout(function () { r.card.classList.remove("flash"); }, 1500);
+    note.textContent = r.text;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () { note.textContent = ""; }, 6000);
   }
 
   // slot returns the card the dragged card would be ranked against and the
@@ -51,10 +103,12 @@
     if (sameColumn(col)) {
       var s = slot(col, target, y);
       if (!s) { return false; }
+      if (refusal(col, s)) { return true; } // the drop says why
       s.card.classList.add(s.before ? "drop-before" : "drop-after");
       return true;
     }
     if (!allowed(col)) { return false; }
+    if (refusal(col, null)) { return true; }
     col.classList.add("drop");
     return true;
   }
@@ -63,6 +117,12 @@
     var s = sameColumn(col) ? slot(col, target, y) : null;
     clearDrops();
     var card = dragged;
+    var no = s || allowed(col) ? refusal(col, s) : null;
+    if (no) {
+      dragged = null;
+      refuse(no);
+      return true;
+    }
     if (s) {
       dragged = null;
       var move = card.querySelector("form.bmove");
@@ -103,6 +163,7 @@
     touch = null;
     dragged = null;
     clearDrops();
+    hideLinks();
   }
 
   function swallow(e) {
@@ -148,6 +209,7 @@
     touch.ghost.style.width = r.width + "px";
     document.body.appendChild(touch.ghost);
     dragged = touch.card;
+    showLinks();
     if (navigator.vibrate) { navigator.vibrate(15); }
     var at = touchPoint({ clientX: touch.x, clientY: touch.y });
     preview(at.col, at.target, touch.y);
@@ -202,6 +264,7 @@
     if (!card) { return; }
     if (lastPointer === "touch" || onMark) { e.preventDefault(); return; }
     dragged = card;
+    showLinks();
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", card.dataset.moves);
   });
@@ -220,6 +283,7 @@
   board.addEventListener("dragend", function () {
     dragged = null;
     clearDrops();
+    hideLinks();
   });
 
   // Coming back to the tab reloads the board and keeps the view, unless a card

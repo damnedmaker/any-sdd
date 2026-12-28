@@ -57,6 +57,79 @@ async function seedDecisions() {
     d = await addDecision({ question: `Follow-up question on level ${level}?`, options: ["yes", "no"], parent: d.id, parent_option: 1 });
   }
 }
+async function api(method, p, body) {
+  const res = await fetch(base + "/api/v1" + p, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`${method} ${p}: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+// Dragging a card shows what it needs and what needs it; a drop against a
+// dependency leaves the board as it is, flashes the card in the way and says why.
+async function dependencyDrag() {
+  const ref = {};
+  for (const name of ["dep-base", "dep-user", "dep-ready"]) ref[name] = "S-" + (await api("POST", "/specs", { name, title: name })).id;
+  await api("PATCH", "/specs/dep-ready", { status: "review" });
+  await api("POST", "/specs/dep-ready/approvals", { verdict: "approve" });
+  for (const name of ["dep-user", "dep-ready"]) await api("POST", "/edges", { from: ref[name], relation: "depends_on", to: ref["dep-base"] });
+  const sel = (name) => `.bcard[data-spec="${name}"]`;
+  const want = (what, got, exp) => { if (JSON.stringify(got) !== JSON.stringify(exp)) failures.push(`dependency drag, ${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(exp)}`); };
+  const below = `${ref["dep-user"]} depends on ${ref["dep-base"]}, so it stays below it`;
+  for (const theme of ["standard", "epaper"]) {
+    for (const kind of ["mouse", "touch"]) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const page = await ctx.newPage();
+      const posts = [];
+      page.on("request", (r) => r.method() === "POST" && posts.push(r.url()));
+      await page.goto(`${base}/?theme=${theme}`, { waitUntil: "networkidle" });
+      const look = (name) => page.locator(sel(name)).evaluate((c) => {
+        const s = getComputedStyle(c);
+        return [s.outlineStyle, getComputedStyle(c, "::after").content, c.classList.contains("flash")];
+      });
+      const pointer = (type, x, y) => page.evaluate(([type, x, y]) => {
+        document.elementFromPoint(x, y).dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "touch", clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      }, [type, x, y]);
+      // drags card name to the point at part (0 to 1) of the height of target, runs held, drops
+      const drag = async (name, target, part, held) => {
+        const from = await page.locator(sel(name)).boundingBox();
+        const to = await page.locator(target).boundingBox();
+        const [x0, y0, x1, y1] = [from.x + from.width - 8, from.y + from.height - 5, to.x + to.width / 2, to.y + to.height * part];
+        if (kind === "mouse") {
+          await page.mouse.move(x0, y0);
+          await page.mouse.down();
+          await page.mouse.move(x1, y1, { steps: 8 });
+          await held();
+          await page.mouse.up();
+        } else {
+          await pointer("pointerdown", x0, y0);
+          await page.waitForSelector(".bcard.lifted");
+          await pointer("pointermove", x1, y1);
+          await held();
+          await pointer("pointerup", x1, y1);
+        }
+      };
+      const refused = async (what, line) => {
+        want(`${what} flashes`, (await look("dep-base"))[2] || (await look("dep-user"))[2], true);
+        want(`${what} says why`, await page.locator(".bnote").textContent(), line);
+        await page.waitForTimeout(1700);
+        want(`${what} leaves no mark`, await page.locator(".bcard.flash, .bcard.needs, .bcard.needed-by").count(), 0);
+        want(`${what} sends nothing`, posts, []);
+      };
+      const at = `${theme} ${kind}`;
+      await drag("dep-user", sel("dep-base"), 0.2, async () => want(`${at} needs`, await look("dep-base"), ["solid", '"needs"', false]));
+      await refused(`${at} up`, below);
+      await drag("dep-base", sel("dep-user"), 0.8, async () => want(`${at} needed by`, await look("dep-user"), ["dashed", '"needed by"', false]));
+      await refused(`${at} down`, below);
+      await drag("dep-ready", '.col[data-status="in_progress"]', 0.5, async () => {});
+      await refused(`${at} start`, `${ref["dep-ready"]} depends on ${ref["dep-base"]}, which is not finished`);
+      const moved = page.waitForEvent("load", { timeout: 5000 });
+      await drag("dep-base", sel(spec), 0.2, async () => {});
+      await moved.catch(() => failures.push(`dependency drag, ${at}: an allowed drop did not move the card`));
+      want(`${at} allowed drop`, await page.locator('.col[data-status="draft"] .bcard').evaluateAll((cs) => cs.map((c) => c.dataset.spec)), ["dep-base", spec, "dep-user"]);
+      await api("POST", `/specs/${spec}/move`, { relative_to: "dep-base", position: "before" });
+      await ctx.close();
+    }
+  }
+}
 const pages = ["/", "/specs", "/tasks", "/history", `/specs/${spec}`, `/specs/${spec}/outline/plan`, `/specs/${spec}/outline/plan/doc`, `/specs/${spec}/graph`, `/specs/${spec}/approvals`, `/specs/${spec}/decisions/step`];
 const viewports = [[360, 800], [768, 1024], [1280, 800]];
 const maxRow = 72;
@@ -226,6 +299,7 @@ try {
   await bp.waitForURL(/approvals#decision-\d+$/);
   if (!(await bp.evaluate(() => document.querySelector(".decision:target")))) failures.push("mark: no decision is targeted");
   await mctx.close();
+  await dependencyDrag();
 } finally {
   if (browser) await browser.close();
   stop();

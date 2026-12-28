@@ -169,3 +169,16 @@ func TestBoardMovePostsRelativeMove(t *testing.T) {
 	}
 	wantAll(t, body, `class="err"`, `id="col-draft"`)
 }
+
+func TestBoardCardNamesUnfinishedDependencies(t *testing.T) {
+	f := &boardService{specs: []sdd.Spec{
+		{ID: 9, Name: "base", Title: "B", Status: sdd.SpecReview, Priority: 1},
+		{ID: 1, Name: "user", Title: "U", Status: sdd.SpecDraft, Priority: 2, Blocked: true,
+			BlockedBy: []sdd.Ref{{Type: sdd.NodeSpec, ID: 9}, {Type: sdd.NodeTask, ID: 3}}},
+	}}
+	_, body := get(t, start(t, f, local())+"/")
+	wantAll(t, body, `data-ref="S-1" data-needs="S-9 "`, `data-ref="S-9" data-needs=""`, `<p class="muted">needs <a href="/specs/S-9">S-9</a></p>`)
+	if n := strings.Count(body, ">needs "); n != 1 {
+		t.Errorf("%d needs lines, want 1", n)
+	}
+}

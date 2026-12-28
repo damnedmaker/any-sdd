@@ -86,6 +86,7 @@ func build(o Options, areas ...func(pageRegistrar)) http.Handler {
 		"refURL":     refURL,
 		"waitURL":    waitURL,
 		"attention":  attention,
+		"needs":      needs,
 		"edgeCtx":    pair,
 		"ctx":        pair,
 		"docURL":     docURL,
