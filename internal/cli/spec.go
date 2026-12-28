@@ -20,8 +20,9 @@ func newSpecCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			title, _ := cmd.Flags().GetString("title")
 			labels, _ := cmd.Flags().GetStringArray("label")
+			base := baseLOCFlag(cmd)
 			return serve(cmd, func(ctx context.Context, svc sdd.Service, p sdd.Principal) (result, error) {
-				s, err := svc.CreateSpec(ctx, p, sdd.SpecInput{Name: args[0], Title: title, Labels: labels})
+				s, err := svc.CreateSpec(ctx, p, sdd.SpecInput{Name: args[0], Title: title, Labels: labels, BaseLOC: base})
 				if err != nil {
 					return result{}, err
 				}
@@ -31,6 +32,7 @@ func newSpecCmd() *cobra.Command {
 	}
 	create.Flags().String("title", "", "spec title (required)")
 	create.Flags().StringArray("label", nil, "label; repeat for several")
+	create.Flags().Int("base-loc", 0, "lines changed against the base so far")
 	_ = create.MarkFlagRequired("title")
 
 	list := &cobra.Command{
@@ -69,10 +71,10 @@ func newSpecCmd() *cobra.Command {
 
 	update := &cobra.Command{
 		Use:   "update <spec>",
-		Short: "Change a spec's title, labels or status",
+		Short: "Change a spec's title, labels, status or base estimate",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			var patch sdd.SpecPatch
+			patch := sdd.SpecPatch{BaseLOC: baseLOCFlag(cmd)}
 			if cmd.Flags().Changed("title") {
 				t, _ := cmd.Flags().GetString("title")
 				patch.Title = &t
@@ -98,6 +100,7 @@ func newSpecCmd() *cobra.Command {
 	update.Flags().String("title", "", "new title")
 	update.Flags().StringArray("label", nil, "replace the labels; repeat for several")
 	update.Flags().String("status", "", "move the spec to this status")
+	update.Flags().Int("base-loc", 0, "lines changed against the base so far")
 
 	move := &cobra.Command{
 		Use:   "move <spec>",
@@ -129,6 +132,15 @@ func newSpecCmd() *cobra.Command {
 	return cmd
 }
 
+// baseLOCFlag is --base-loc, nil when not given.
+func baseLOCFlag(cmd *cobra.Command) *int {
+	if !cmd.Flags().Changed("base-loc") {
+		return nil
+	}
+	n, _ := cmd.Flags().GetInt("base-loc")
+	return &n
+}
+
 func writeSpecView(w io.Writer, v sdd.SpecView) error {
 	s := v.Spec
 	var docs []string
@@ -146,5 +158,8 @@ func writeSpecView(w io.Writer, v sdd.SpecView) error {
 	_, err := fmt.Fprintf(w, "%s %s [%s] %s\nlabels: %s\ndocs: %s\nprogress: %d/%d (%d%%)\nblocked by: %s\napproval: %s\n",
 		s.Ref(), s.Name, s.Status, s.Title, strings.Join(s.Labels, ","), strings.Join(docs, ", "),
 		v.Progress.Done, v.Progress.Total, v.Progress.Percent, strings.Join(blocked, ","), approval)
+	if err == nil && s.LOC != nil {
+		_, err = fmt.Fprintf(w, "estimated lines: %s\n", s.LOC)
+	}
 	return err
 }

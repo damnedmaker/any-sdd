@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"html/template"
 	"net/http"
 	"strconv"
@@ -21,6 +22,7 @@ type optionView struct {
 	Index               int
 	Text                string
 	Recommended, Chosen bool
+	LOC                 string // "+120 lines", "" without estimate
 }
 
 // decisionView is a decision as a page shows it.
@@ -56,7 +58,11 @@ func newDecisionView(d sdd.Decision, canChange bool, byID map[int64]sdd.Decision
 	v := &decisionView{ID: d.ID, Spec: d.Spec, Task: d.Task, Question: d.Question, Open: d.Open(), Locked: d.Locked, Parent: d.Parent, CanChange: canChange, Withdrawn: d.Withdrawn, ReplacedBy: d.ReplacedBy,
 		Answer: d.Answer, InfoRequest: d.InfoRequest, ChosenText: d.Answer, Note: d.Note, DecidedBy: d.DecidedBy, DecidedAt: d.DecidedAt}
 	for i, o := range d.Options {
-		v.Choices = append(v.Choices, optionView{Index: i, Text: o, Recommended: i == d.Recommended, Chosen: i == d.Chosen})
+		c := optionView{Index: i, Text: o, Recommended: i == d.Recommended, Chosen: i == d.Chosen}
+		if n := d.LOC(i); n != nil {
+			c.LOC = fmt.Sprintf("%+d lines", *n)
+		}
+		v.Choices = append(v.Choices, c)
 		if i == d.Chosen {
 			v.ChosenText = o
 		}

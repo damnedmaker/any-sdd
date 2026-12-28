@@ -378,9 +378,14 @@ func editOptions(ctx context.Context, tx *store.Tx, t sdd.TenantID, ds []sdd.Dec
 		}
 	}
 	texts := make([]string, len(edits))
+	locs := make([]*int, len(edits))
 	ids := make([]int, len(edits))
 	for i, o := range edits {
 		texts[i], ids[i] = o.Text, o.ID
+		locs[i] = o.LOC
+		if o.LOC == nil {
+			locs[i] = d.LOC(d.OptionIndex(o.ID)) // nil for a new option
+		}
 		switch {
 		case o.ID == 0:
 			next++
@@ -408,7 +413,7 @@ func editOptions(ctx context.Context, tx *store.Tx, t sdd.TenantID, ds []sdd.Dec
 		}
 		return slices.Index(ids, d.OptionIDs[i])
 	}
-	return tx.SetDecisionOptions(ctx, t, d.ID, texts, ids, index(d.Recommended), index(d.Chosen), note)
+	return tx.SetDecisionOptions(ctx, t, d.ID, texts, ids, locs, index(d.Recommended), index(d.Chosen), note)
 }
 
 func retiredState(d sdd.Decision) string {

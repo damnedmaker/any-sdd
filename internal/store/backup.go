@@ -19,12 +19,13 @@ import (
 type Kind int
 
 // Column kinds. In a row, Text is a string, Int a number and Time a UTC
-// string in BackupTimeLayout; NullTime is a Time or nil.
+// string in BackupTimeLayout; NullTime is a Time or nil, NullInt an Int or nil.
 const (
 	Text Kind = iota
 	Int
 	Time
 	NullTime
+	NullInt
 )
 
 // BackupTimeLayout is the portable timestamp: microseconds (Postgres
@@ -73,7 +74,7 @@ func backupDocTable(name string, extra ...Column) BackupTable {
 // BackupTables are every table, in restore (foreign key) order.
 var BackupTables = []BackupTable{
 	{Name: "specs", OrderBy: "id", Identity: "id", Columns: join(cols(Int, "id"),
-		cols(Text, "tenant_id", "name", "title", "status", "labels", "created_by"), cols(Time, "created_at", "updated_at"), cols(Text, "external_ref"), cols(Int, "priority"))},
+		cols(Text, "tenant_id", "name", "title", "status", "labels", "created_by"), cols(Time, "created_at", "updated_at"), cols(Text, "external_ref"), cols(Int, "priority"), cols(NullInt, "base_loc"))},
 	backupDocTable("plan_docs"),
 	backupDocTable("retro_docs"),
 	backupDocTable("research_docs", cols(Text, "topic")...),
@@ -89,7 +90,7 @@ var BackupTables = []BackupTable{
 	{Name: "comments", OrderBy: "id", Identity: "id", Columns: join(cols(Int, "id"), cols(Text, "tenant_id"), cols(Int, "spec_id", "task_id"),
 		cols(Text, "body", "created_by", "external_ref"), cols(Time, "created_at"))},
 	{Name: "decisions", OrderBy: "id", Identity: "id", Columns: join(cols(Int, "id"), cols(Text, "tenant_id"), cols(Int, "spec_id", "task_id"),
-		cols(Text, "question", "options", "option_ids"), cols(Int, "recommended", "chosen", "parent_id", "parent_option"), cols(Text, "note", "answer", "info_request", "decided_by"), cols(Int, "replaced_by", "withdrawn"), cols(NullTime, "decided_at"),
+		cols(Text, "question", "options", "option_ids", "option_loc"), cols(Int, "recommended", "chosen", "parent_id", "parent_option"), cols(Text, "note", "answer", "info_request", "decided_by"), cols(Int, "replaced_by", "withdrawn"), cols(NullTime, "decided_at"),
 		cols(Text, "created_by", "external_ref"), cols(Time, "created_at"))},
 	{Name: "edges", OrderBy: "tenant_id, from_type, from_id, relation, to_type, to_id", Columns: join(cols(Text, "tenant_id", "from_type"),
 		cols(Int, "from_id"), cols(Text, "relation", "to_type"), cols(Int, "to_id"), cols(Text, "created_by"), cols(Time, "created_at"))},
@@ -185,6 +186,12 @@ func portable(k Kind, v any) (any, error) {
 			return nil, nil
 		}
 		k = Time
+	}
+	if k == NullInt {
+		if v == nil {
+			return nil, nil
+		}
+		k = Int
 	}
 	switch x := v.(type) {
 	case int64:
@@ -342,13 +349,19 @@ func (tx *Tx) insertArgs(t BackupTable, row map[string]any) ([]any, error) {
 	return args, nil
 }
 
-// native turns a row value into an insert argument. Only NullTime takes nil.
+// native turns a row value into an insert argument. Only NullTime and NullInt take nil.
 func (tx *Tx) native(k Kind, v any) (any, error) {
 	if k == NullTime {
 		if v == nil {
 			return nil, nil
 		}
 		k = Time
+	}
+	if k == NullInt {
+		if v == nil {
+			return nil, nil
+		}
+		k = Int
 	}
 	switch x := v.(type) {
 	case json.Number:

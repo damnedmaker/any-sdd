@@ -34,6 +34,14 @@ func (d Decision) OptionText(id int) string {
 	return d.Options[i]
 }
 
+// LOC returns the estimate of the option at index i, nil when there is none.
+func (d Decision) LOC(i int) *int {
+	if i < 0 || i >= len(d.OptionLOC) {
+		return nil
+	}
+	return d.OptionLOC[i]
+}
+
 // ChosenID returns the id of the chosen option, or 0 when no option is chosen.
 func (d Decision) ChosenID() int {
 	if d.Chosen < 0 || d.Chosen >= len(d.OptionIDs) {

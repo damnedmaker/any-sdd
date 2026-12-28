@@ -165,3 +165,15 @@ func TestATreeItemIsDescribedByItsStateAndLock(t *testing.T) {
 	_, body := get(t, start(t, newTreeService(sdd.SpecReview), local())+"/specs/alpha/approvals")
 	wantAll(t, body, `aria-describedby="ds-1"`, `aria-describedby="ds-2 dl-2"`, `id="ds-2"`, `id="dl-2"`)
 }
+
+func TestEstimatesShowPerOptionAndAsTotal(t *testing.T) {
+	f := newTreeService(sdd.SpecReview)
+	n := -40
+	f.decisions[0].OptionLOC = []*int{&n, nil}
+	f.loc = &sdd.LOCRange{Min: -40, Max: 200}
+	url := start(t, f, local())
+	for _, page := range []string{"/specs/alpha/approvals", "/specs/alpha/decisions/step"} {
+		_, body := get(t, url+page)
+		wantAll(t, body, "-40 lines", "Estimated lines changed: -40 to &#43;200")
+	}
+}

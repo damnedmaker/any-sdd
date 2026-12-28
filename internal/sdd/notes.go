@@ -27,6 +27,7 @@ type Decision struct {
 	Question     string     `json:"question"`
 	Options      []string   `json:"options"`
 	OptionIDs    []int      `json:"option_ids"`
+	OptionLOC    []*int     `json:"option_loc,omitempty"` // estimated lines changed per option, nil for none
 	Parent       int64      `json:"parent,omitempty"`
 	ParentOption int        `json:"parent_option,omitempty"`
 	Recommended  int        `json:"recommended"`
@@ -60,6 +61,7 @@ func (d Decision) Retired() bool { return d.ReplacedBy != 0 || d.Withdrawn }
 type DecisionInput struct {
 	Question    string   `json:"question"`
 	Options     []string `json:"options"`
+	OptionLOC   []*int   `json:"option_loc,omitempty"` // empty, or one entry per option
 	Recommended int      `json:"recommended"`
 	Chosen      int      `json:"chosen"`
 	Note        string   `json:"note"`
@@ -92,6 +94,7 @@ type DecideInput struct {
 type OptionEdit struct {
 	ID   int    `json:"id,omitempty"`
 	Text string `json:"text"`
+	LOC  *int   `json:"loc,omitempty" jsonschema:"estimated lines changed, may be negative; absent keeps the stored estimate"`
 }
 
 // Validate checks that exactly one action is given and the note fits.
@@ -149,6 +152,9 @@ func (in DecisionInput) Validate() error {
 	}
 	if err := validOptionTexts(in.Options); err != nil {
 		return err
+	}
+	if len(in.OptionLOC) != 0 && len(in.OptionLOC) != len(in.Options) {
+		return invalid("option_loc has one entry per option")
 	}
 	if err := validChoice("recommended", in.Recommended, len(in.Options)); err != nil {
 		return err

@@ -265,6 +265,30 @@ func (l strList) Scan(v any) error {
 	return json.Unmarshal([]byte(s), l.v)
 }
 
+// locList stores the estimates of options as a JSON text column, "[]" when
+// none is set, which reads back as nil.
+type locList struct{ v *[]*int }
+
+func (l locList) Value() (driver.Value, error) {
+	if !slices.ContainsFunc(*l.v, func(n *int) bool { return n != nil }) {
+		return "[]", nil
+	}
+	b, err := json.Marshal(*l.v)
+	return string(b), err
+}
+
+func (l locList) Scan(v any) error {
+	s, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("estimate list: unexpected %T", v)
+	}
+	if s == "[]" {
+		*l.v = nil
+		return nil
+	}
+	return json.Unmarshal([]byte(s), l.v)
+}
+
 // intList stores an int list as a JSON text column ("[]" for nil).
 type intList struct{ v *[]int }
 

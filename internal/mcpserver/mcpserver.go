@@ -52,6 +52,7 @@ type (
 		Title       string   `json:"title"`
 		Labels      []string `json:"labels,omitempty"`
 		ExternalRef string   `json:"external_ref,omitempty" jsonschema:"id or URL of the spec in the system it is imported from; a spec already holding it is returned instead of a new one"`
+		BaseLOC     *int     `json:"base_loc,omitempty" jsonschema:"lines changed against the base so far; the estimated total adds the options to it"`
 	}
 
 	specPatchIn struct {
@@ -210,6 +211,7 @@ type (
 		targetIn
 		Question     string   `json:"question"`
 		Options      []string `json:"options" jsonschema:"2 to 10 options"`
+		OptionLOC    []*int   `json:"option_loc,omitempty" jsonschema:"estimated lines changed per option (code, tests, docs), may be negative; same length as options, null for none"`
 		Recommended  *int     `json:"recommended,omitempty" jsonschema:"index of the recommended option, absent for none"`
 		Chosen       *int     `json:"chosen,omitempty" jsonschema:"index of the chosen option when the decision is already taken (an import); absent leaves it open"`
 		Note         string   `json:"note,omitempty"`
@@ -501,7 +503,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		return list(v), err
 	})
 	add(s, t, rw("decision_add", "Record a decision on a spec or task: a question with options and a recommended one. It stays open until decision_decide, unless chosen is given (an imported decision). Give card to place it in a card of the same spec: it appends the line [[decision:<id>]] to the card body, and pages and RAG show the question and answer there. Do not copy rendered decisions into documents. Give parent and parent_option to make a follow-up that stays locked until that option of the parent is chosen."), func(ctx context.Context, p sdd.Principal, in decisionAddIn) (sdd.Decision, error) {
-		di := sdd.DecisionInput{Question: in.Question, Options: in.Options, Recommended: -1, Chosen: -1, Note: in.Note, Card: in.Card, Replaces: in.Replaces, Parent: in.Parent, ParentOption: in.ParentOption}
+		di := sdd.DecisionInput{Question: in.Question, Options: in.Options, OptionLOC: in.OptionLOC, Recommended: -1, Chosen: -1, Note: in.Note, Card: in.Card, Replaces: in.Replaces, Parent: in.Parent, ParentOption: in.ParentOption}
 		if in.Recommended != nil {
 			di.Recommended = *in.Recommended
 		}

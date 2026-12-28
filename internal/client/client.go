@@ -418,6 +418,9 @@ func (s *Service) ListComments(ctx context.Context, _ sdd.Principal, target stri
 func (s *Service) AddDecision(ctx context.Context, _ sdd.Principal, target string, in sdd.DecisionInput) (v sdd.Decision, err error) {
 	body := map[string]any{"target": target, "question": in.Question, "options": in.Options,
 		"recommended": in.Recommended, "chosen": in.Chosen, "note": in.Note}
+	if len(in.OptionLOC) != 0 {
+		body["option_loc"] = in.OptionLOC
+	}
 	if in.Card != 0 { // an older server rejects unknown fields
 		body["card"] = in.Card
 	}

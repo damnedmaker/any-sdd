@@ -69,6 +69,7 @@ type originDecision struct {
 	Task        string      `json:"task"`
 	Question    string      `json:"question"`
 	Options     []string    `json:"options"`
+	OptionLOC   []*int      `json:"option_loc"`
 	Recommended *int        `json:"recommended"` // absent is none
 	Chosen      *int        `json:"chosen"`      // absent is none
 	Answer      string      `json:"answer"`      // own answer, instead of chosen
@@ -343,7 +344,7 @@ func importDecision(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Sp
 		}
 		return *i
 	}
-	di := sdd.DecisionInput{Question: in.Question, Options: in.Options, Recommended: index(in.Recommended), Chosen: index(in.Chosen), Note: in.Note}
+	di := sdd.DecisionInput{Question: in.Question, Options: in.Options, OptionLOC: in.OptionLOC, Recommended: index(in.Recommended), Chosen: index(in.Chosen), Note: in.Note}
 	if err := di.Validate(); err != nil {
 		return fmt.Errorf("decision %s: %w", in.ExternalRef, err)
 	}
