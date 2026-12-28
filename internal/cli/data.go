@@ -40,6 +40,7 @@ func openService(cmd *cobra.Command) (sdd.Service, sdd.Principal, func() error, 
 		if err != nil {
 			return nil, sdd.Principal{}, nil, err
 		}
+		e.SetLogger(NewLogger(cmd.ErrOrStderr(), cfg.Log.Level, cfg.Log.Format))
 		return e, e.LocalPrincipal(), e.Close, nil
 	}
 	if deps == nil || deps.remote == nil {

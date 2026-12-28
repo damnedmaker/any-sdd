@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"slices"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
 	"github.com/szymonrychu/any-sdd/internal/store"
@@ -20,52 +21,33 @@ func (e *Engine) finishFirst(ctx context.Context, p sdd.Principal, started strin
 		if err != nil {
 			return err
 		}
-		mine, err := tx.ListTasks(ctx, p.TenantID, store.TaskQuery{Assignee: me})
-		if err != nil {
-			return err
-		}
-		assigned := map[string]bool{}
-		for _, t := range mine {
-			assigned[t.Spec] = true
-		}
 		for _, s := range specs {
 			if s.Name == started {
 				continue
-			}
-			if !assigned[s.Name] {
-				ok, err := startedTask(ctx, tx, p, s.ID)
-				if err != nil {
-					return err
-				}
-				if !ok {
-					continue
-				}
 			}
 			tr, err := loadTree(ctx, tx, p.TenantID, s)
 			if err != nil {
 				return err
 			}
-			if workable(tr) {
+			if !workable(tr) {
+				continue
+			}
+			mine := slices.ContainsFunc(tr.tasks, func(t sdd.Task) bool { return t.Assignee == me })
+			if !mine {
+				if mine, err = tx.StartedTask(ctx, p.TenantID, s.ID, p); err != nil {
+					return err
+				}
+			}
+			if mine {
 				out = append(out, s.Name)
 			}
 		}
 		return nil
 	})
-	return out, err
-}
-
-// startedTask reports whether p has moved a task of the spec to in_progress.
-func startedTask(ctx context.Context, tx *store.Tx, p sdd.Principal, id sdd.SpecID) (bool, error) {
-	evs, err := tx.Events(ctx, p.TenantID, store.EventQuery{SpecID: id, Kind: sdd.EvTaskStatus})
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	for _, e := range evs {
-		if e.Detail["to"] == string(sdd.TaskInProgress) && e.Detail["agent"] == p.Agent && (p.Agent != "" || e.Actor == p.Subject) {
-			return true, nil
-		}
-	}
-	return false, nil
+	return out, nil
 }
 
 // workable reports whether a task of tr can be worked on now: neither finished

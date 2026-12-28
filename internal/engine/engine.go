@@ -5,6 +5,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
 	"slices"
 	"sync/atomic"
@@ -23,6 +24,7 @@ type Engine struct {
 	tenant sdd.TenantID // the local tenant, "" when opened for every tenant
 	now    func() time.Time
 	feed   atomic.Pointer[[]config.TenantConfig]
+	log    *slog.Logger
 }
 
 var _ sdd.Service = (*Engine)(nil)
@@ -33,8 +35,12 @@ func New(ctx context.Context, cfg *config.Config, tenant string) (*Engine, error
 	if err != nil {
 		return nil, err
 	}
-	return &Engine{cfg: cfg, st: st, tenant: sdd.TenantID(tenant), now: time.Now}, nil
+	return &Engine{cfg: cfg, st: st, tenant: sdd.TenantID(tenant), now: time.Now, log: slog.New(slog.DiscardHandler)}, nil
 }
+
+// SetLogger sets where the engine warns; call it before serving. Without it
+// warnings are dropped.
+func (e *Engine) SetLogger(l *slog.Logger) { e.log = l }
 
 // Close closes the store.
 func (e *Engine) Close() error { return e.st.Close() }

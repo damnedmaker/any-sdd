@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
 	"github.com/szymonrychu/any-sdd/internal/store"
@@ -241,7 +240,7 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 		// after the commit, outside the rank lock; only a warning, so a failed
 		// read must not turn a done start into an error
 		if t.FinishFirst, err = e.finishFirst(ctx, p, t.Spec); err != nil {
-			slog.WarnContext(ctx, "list unfinished specs", "task", t.Ref().String(), "error", err)
+			e.log.WarnContext(ctx, "list unfinished specs", "task", t.Ref().String(), "error", err)
 		}
 	}
 	return t, nil

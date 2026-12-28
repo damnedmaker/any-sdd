@@ -1,7 +1,11 @@
 package engine_test
 
 import (
+	"bytes"
+	"database/sql"
+	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/szymonrychu/any-sdd/internal/engine"
@@ -89,6 +93,50 @@ func TestTaskStartListsUnfinishedSpecs(t *testing.T) {
 		moveTask(t, e, task.ID, sdd.TaskTodo)
 		if got := start(t, e, writer, task.ID).FinishFirst; len(got) != 0 {
 			t.Errorf("writer: finish first %v", got)
+		}
+	})
+
+	t.Run("a human is known by the subject", func(t *testing.T) {
+		e, _ := newEngine(t)
+		start(t, e, writer, startable(t, e, "old", "started").ID)
+		if got := start(t, e, writer, startable(t, e, "new", "t").ID).FinishFirst; !slices.Equal(got, []string{"old"}) {
+			t.Errorf("finish first = %v", got)
+		}
+	})
+
+	t.Run("another tenant's specs are not listed", func(t *testing.T) {
+		e, _ := newEngine(t)
+		ctx := t.Context()
+		b := who("b", "w")
+		b.Agent = agent.Agent
+		must(e.CreateSpec(ctx, b, sdd.SpecInput{Name: "theirs", Title: "T"}))
+		must(e.AddCard(ctx, b, "theirs", sdd.CardInput{Kind: sdd.DocPlan, Title: "Plan"}))
+		must(e.PublishOutline(ctx, b, "theirs", sdd.CardKey{Kind: sdd.DocPlan}, nil, ""))
+		must(e.UpdateSpec(ctx, b, "theirs", status(sdd.SpecReview)))
+		must(e.Approve(ctx, who("b", "ap"), "theirs", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+		first := must(e.CreateTask(ctx, b, sdd.TaskInput{Spec: "theirs", Title: "one", Assignee: agent.Agent}))
+		must(e.UpdateTask(ctx, b, first.ID, taskStatus(sdd.TaskInProgress)))
+		if got := start(t, e, agent, startable(t, e, "new", "t").ID).FinishFirst; len(got) != 0 {
+			t.Errorf("finish first = %v", got)
+		}
+	})
+
+	t.Run("a failed read warns on the set logger and lists nothing", func(t *testing.T) {
+		e, path := newEngine(t)
+		var logged bytes.Buffer
+		e.SetLogger(slog.New(slog.NewTextHandler(&logged, nil)))
+		for _, name := range []string{"old", "broken"} {
+			start(t, e, agent, startable(t, e, name, "started").ID)
+		}
+		task := startable(t, e, "new", "t")
+		db := must(sql.Open("sqlite", "file:"+path))
+		defer func() { _ = db.Close() }()
+		must(db.ExecContext(t.Context(), `UPDATE events SET detail = '[]' WHERE spec_id = (SELECT id FROM specs WHERE name = 'broken')`))
+		if got := start(t, e, agent, task.ID).FinishFirst; got != nil {
+			t.Errorf("finish first = %v, want nil", got)
+		}
+		if !strings.Contains(logged.String(), "list unfinished specs") {
+			t.Errorf("log = %q", logged.String())
 		}
 	})
 }
