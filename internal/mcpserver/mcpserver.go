@@ -52,6 +52,7 @@ type (
 		Title       string   `json:"title"`
 		Labels      []string `json:"labels,omitempty"`
 		ExternalRef string   `json:"external_ref,omitempty" jsonschema:"id or URL of the spec in the system it is imported from; a spec already holding it is returned instead of a new one"`
+		BaseLOC     *int     `json:"base_loc,omitempty" jsonschema:"lines changed against the base so far; the estimated total adds the options to it"`
 	}
 
 	specPatchIn struct {
@@ -210,6 +211,7 @@ type (
 		targetIn
 		Question     string   `json:"question"`
 		Options      []string `json:"options" jsonschema:"2 to 10 options"`
+		OptionLOC    []*int   `json:"option_loc,omitempty" jsonschema:"estimated lines changed per option (code, tests, docs), may be negative; same length as options, null for none"`
 		Recommended  *int     `json:"recommended,omitempty" jsonschema:"index of the recommended option, absent for none"`
 		Chosen       *int     `json:"chosen,omitempty" jsonschema:"index of the chosen option when the decision is already taken (an import); absent leaves it open"`
 		Note         string   `json:"note,omitempty"`
@@ -347,7 +349,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 	add(s, t, ro("spec_get", "Get a spec with its latest documents, progress, blockers and approval."), func(ctx context.Context, p sdd.Principal, in specIn) (sdd.SpecView, error) {
 		return svc.GetSpec(ctx, p, in.Spec)
 	})
-	add(s, t, rw("spec_update", "Change a spec's title, labels or status. Move status on the user's request or as owner of the spec's work (you started one of its tasks). Manual transitions: draft->review|archived, review->draft|archived, approved->in_progress|archived, in_progress->done|archived, done->in_progress|archived. review->approved only via approve; the first started task moves approved to in_progress. in_progress and done are refused while a spec it depends on is not done or archived."), func(ctx context.Context, p sdd.Principal, in specPatchIn) (sdd.Spec, error) {
+	add(s, t, rw("spec_update", "Change a spec's title, labels, base_loc (base of the estimated lines changed) or status. Move status on the user's request or as owner of the spec's work (you started one of its tasks). Manual transitions: draft->review|archived, review->draft|archived, approved->in_progress|archived, in_progress->done|archived, done->in_progress|archived. review->approved only via approve; the first started task moves approved to in_progress. in_progress and done are refused while a spec it depends on is not done or archived."), func(ctx context.Context, p sdd.Principal, in specPatchIn) (sdd.Spec, error) {
 		return svc.UpdateSpec(ctx, p, in.Spec, in.SpecPatch)
 	})
 	add(s, t, rw("spec_move", "Change a spec's priority: rank it directly before or after another spec. The spec list is ordered by this rank. Refused above a spec it depends on, or below one that depends on it, in the same status."), func(ctx context.Context, p sdd.Principal, in specMoveIn) (sdd.Spec, error) {
@@ -501,7 +503,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		return list(v), err
 	})
 	add(s, t, rw("decision_add", "Record a decision on a spec or task: a question with options and a recommended one. It stays open until decision_decide, unless chosen is given (an imported decision). Give card to place it in a card of the same spec: it appends the line [[decision:<id>]] to the card body, and pages and RAG show the question and answer there. Do not copy rendered decisions into documents. Give parent and parent_option to make a follow-up that stays locked until that option of the parent is chosen."), func(ctx context.Context, p sdd.Principal, in decisionAddIn) (sdd.Decision, error) {
-		di := sdd.DecisionInput{Question: in.Question, Options: in.Options, Recommended: -1, Chosen: -1, Note: in.Note, Card: in.Card, Replaces: in.Replaces, Parent: in.Parent, ParentOption: in.ParentOption}
+		di := sdd.DecisionInput{Question: in.Question, Options: in.Options, OptionLOC: in.OptionLOC, Recommended: -1, Chosen: -1, Note: in.Note, Card: in.Card, Replaces: in.Replaces, Parent: in.Parent, ParentOption: in.ParentOption}
 		if in.Recommended != nil {
 			di.Recommended = *in.Recommended
 		}
@@ -510,7 +512,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return svc.AddDecision(ctx, p, in.Target, di)
 	})
-	add(s, t, rw("decision_decide", "Choose an option of a decision (again to change it), give an own answer with answer, ask for more information with ask (the decision stays open; only an open decision takes one), or retire it with replaced_by (a newer decision of the same spec) or withdraw; give exactly one. Give options (the full new list, keeping ids) to edit the options. A replaced, withdrawn or locked decision cannot be answered, and a decided answer cannot be changed once the spec is approved. An agent answers an info_request by calling decision_add with replaces set to the asked decision, carrying the details. Update the plan if the choice differs from what it assumed. Record the user's answer; on a spec you own, choose yourself within the agreed scope and say why in note."), func(ctx context.Context, p sdd.Principal, in decideIn) (sdd.Decision, error) {
+	add(s, t, rw("decision_decide", "Choose an option of a decision (again to change it), give an own answer with answer, ask for more information with ask (the decision stays open; only an open decision takes one), or retire it with replaced_by (a newer decision of the same spec) or withdraw; give exactly one. Give options (the full new list, keeping ids) to edit the options; an edit changing only loc is also allowed on decided and frozen decisions. A replaced, withdrawn or locked decision cannot be answered, and a decided answer cannot be changed once the spec is approved. An agent answers an info_request by calling decision_add with replaces set to the asked decision, carrying the details. Update the plan if the choice differs from what it assumed. Record the user's answer; on a spec you own, choose yourself within the agreed scope and say why in note."), func(ctx context.Context, p sdd.Principal, in decideIn) (sdd.Decision, error) {
 		return svc.Decide(ctx, p, in.Decision, sdd.DecideInput{Chosen: in.Chosen, Answer: in.Answer, Ask: in.Ask, Note: in.Note, ReplacedBy: in.ReplacedBy, Withdraw: in.Withdraw, Options: in.Options})
 	})
 	add(s, t, ro("decision_list", "List the decisions of a spec and its tasks, optionally only open (not locked) or not open. Each has option_ids, parent, parent_option and state (open, decided, locked or retired)."), func(ctx context.Context, p sdd.Principal, in decisionListIn) (listOut[sdd.Decision], error) {

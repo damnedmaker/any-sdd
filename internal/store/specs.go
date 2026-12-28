@@ -7,11 +7,11 @@ import (
 	"github.com/szymonrychu/any-sdd/internal/sdd"
 )
 
-const specCols = `id, name, title, status, labels, external_ref, priority, created_by, created_at, updated_at`
+const specCols = `id, name, title, status, labels, external_ref, priority, created_by, created_at, updated_at, base_loc`
 
 func scanSpec(r scanner) (sdd.Spec, error) {
 	var s sdd.Spec
-	err := r.Scan(&s.ID, &s.Name, &s.Title, &s.Status, strList{&s.Labels}, &s.ExternalRef, &s.Priority, &s.CreatedBy, ts{&s.CreatedAt}, ts{&s.UpdatedAt})
+	err := r.Scan(&s.ID, &s.Name, &s.Title, &s.Status, strList{&s.Labels}, &s.ExternalRef, &s.Priority, &s.CreatedBy, ts{&s.CreatedAt}, ts{&s.UpdatedAt}, &s.BaseLOC)
 	return s, err
 }
 
@@ -32,9 +32,9 @@ func (tx *Tx) InsertSpec(ctx context.Context, t sdd.TenantID, in sdd.SpecInput, 
 	if err := tx.LockSpecRanks(ctx, t); err != nil {
 		return sdd.Spec{}, err
 	}
-	s, err := scanSpec(tx.row(ctx, `INSERT INTO specs (tenant_id, name, title, labels, external_ref, created_by, priority)
-		VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(priority), 0) + 1 FROM specs WHERE tenant_id = ?)) RETURNING `+specCols,
-		t, in.Name, in.Title, strList{&in.Labels}, in.ExternalRef, by, t))
+	s, err := scanSpec(tx.row(ctx, `INSERT INTO specs (tenant_id, name, title, labels, external_ref, created_by, base_loc, priority)
+		VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(priority), 0) + 1 FROM specs WHERE tenant_id = ?)) RETURNING `+specCols,
+		t, in.Name, in.Title, strList{&in.Labels}, in.ExternalRef, by, in.BaseLOC, t))
 	if isUnique(err) {
 		return sdd.Spec{}, sdd.Exists("spec %s", in.Name)
 	}
@@ -71,13 +71,16 @@ func (tx *Tx) ListSpecs(ctx context.Context, t sdd.TenantID, f sdd.SpecFilter) (
 }
 
 // UpdateSpecFields sets the non-nil fields; a missing spec is sdd.ErrNotFound.
-func (tx *Tx) UpdateSpecFields(ctx context.Context, t sdd.TenantID, id sdd.SpecID, title *string, labels *[]string) error {
+func (tx *Tx) UpdateSpecFields(ctx context.Context, t sdd.TenantID, id sdd.SpecID, title *string, labels *[]string, baseLOC *int) error {
 	q, args := `UPDATE specs SET updated_at = {now}`, []any{}
 	if title != nil {
 		q, args = q+`, title = ?`, append(args, *title)
 	}
 	if labels != nil {
 		q, args = q+`, labels = ?`, append(args, strList{labels})
+	}
+	if baseLOC != nil {
+		q, args = q+`, base_loc = ?`, append(args, *baseLOC)
 	}
 	n, err := tx.exec(ctx, q+` WHERE tenant_id = ? AND id = ?`, append(args, t, id)...)
 	if err == nil && n == 0 {

@@ -47,7 +47,7 @@ func (tx *Tx) SpecComments(ctx context.Context, t sdd.TenantID, spec sdd.SpecID)
 	return collect(ctx, tx, scanComment, commentSelect+` AND c.spec_id = ? ORDER BY c.id`, t, spec)
 }
 
-const decisionSelect = `SELECT d.id, s.name, d.task_id, d.question, d.options, d.option_ids, d.parent_id, d.parent_option, d.recommended, d.chosen, d.note,
+const decisionSelect = `SELECT d.id, s.name, d.task_id, d.question, d.options, d.option_ids, d.option_loc, d.parent_id, d.parent_option, d.recommended, d.chosen, d.note,
 	d.answer, d.info_request, d.replaced_by, d.withdrawn, d.decided_by, d.decided_at, d.created_by, d.created_at
 	FROM decisions d JOIN specs s ON s.tenant_id = d.tenant_id AND s.id = d.spec_id WHERE d.tenant_id = ?`
 
@@ -70,7 +70,7 @@ func (n nullTS) Scan(v any) error {
 func scanDecision(r scanner) (sdd.Decision, error) {
 	var d sdd.Decision
 	var task, withdrawn int64
-	err := r.Scan(&d.ID, &d.Spec, &task, &d.Question, strList{&d.Options}, intList{&d.OptionIDs}, &d.Parent, &d.ParentOption, &d.Recommended, &d.Chosen, &d.Note,
+	err := r.Scan(&d.ID, &d.Spec, &task, &d.Question, strList{&d.Options}, intList{&d.OptionIDs}, locList{&d.OptionLOC}, &d.Parent, &d.ParentOption, &d.Recommended, &d.Chosen, &d.Note,
 		&d.Answer, &d.InfoRequest, &d.ReplacedBy, &withdrawn, &d.DecidedBy, nullTS{&d.DecidedAt}, &d.CreatedBy, ts{&d.CreatedAt})
 	d.Task = taskRef(task)
 	d.Withdrawn = withdrawn != 0
@@ -113,9 +113,9 @@ func (tx *Tx) InsertDecisionUnder(ctx context.Context, t sdd.TenantID, spec sdd.
 	}
 	ids := numbered(len(in.Options))
 	var id int64
-	err := tx.row(ctx, `INSERT INTO decisions (tenant_id, spec_id, task_id, question, options, option_ids, parent_id, parent_option, recommended, chosen, note, decided_by, decided_at, created_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, `+decidedAt+`, ?) RETURNING id`,
-		t, spec, task, in.Question, strList{&in.Options}, intList{&ids}, link.Parent, link.ParentOption, in.Recommended, in.Chosen, in.Note, decidedBy, by).Scan(&id)
+	err := tx.row(ctx, `INSERT INTO decisions (tenant_id, spec_id, task_id, question, options, option_ids, option_loc, parent_id, parent_option, recommended, chosen, note, decided_by, decided_at, created_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, `+decidedAt+`, ?) RETURNING id`,
+		t, spec, task, in.Question, strList{&in.Options}, intList{&ids}, locList{&in.OptionLOC}, link.Parent, link.ParentOption, in.Recommended, in.Chosen, in.Note, decidedBy, by).Scan(&id)
 	if err != nil {
 		return sdd.Decision{}, err
 	}
@@ -151,9 +151,9 @@ func (tx *Tx) setDecided(ctx context.Context, t sdd.TenantID, id int64, chosen i
 
 // SetDecisionOptions rewrites the options, their ids and the recommended and
 // chosen indexes of decision id in one statement.
-func (tx *Tx) SetDecisionOptions(ctx context.Context, t sdd.TenantID, id int64, options []string, ids []int, recommended, chosen int, note string) error {
-	n, err := tx.exec(ctx, `UPDATE decisions SET options = ?, option_ids = ?, recommended = ?, chosen = ?, note = CASE WHEN ? = '' THEN note ELSE ? END
-		WHERE tenant_id = ? AND id = ?`, strList{&options}, intList{&ids}, recommended, chosen, note, note, t, id)
+func (tx *Tx) SetDecisionOptions(ctx context.Context, t sdd.TenantID, id int64, options []string, ids []int, locs []*int, recommended, chosen int, note string) error {
+	n, err := tx.exec(ctx, `UPDATE decisions SET options = ?, option_ids = ?, option_loc = ?, recommended = ?, chosen = ?, note = CASE WHEN ? = '' THEN note ELSE ? END
+		WHERE tenant_id = ? AND id = ?`, strList{&options}, intList{&ids}, locList{&locs}, recommended, chosen, note, note, t, id)
 	if err == nil && n == 0 {
 		return sdd.NotFound("decision %d", id)
 	}

@@ -1,6 +1,7 @@
 {{template "head" .}}
 <h1>Review of <a href="{{specURL .Spec.Name}}">{{.Spec.Name}}</a> <span class="muted">{{.Spec.Status}}</span></h1>
 {{with .Error}}<p class="err">{{.}}</p>{{end}}
+{{with .Spec.LOC}}<p class="muted">Estimated lines changed: {{.}}</p>{{end}}
 <h2>Documents</h2>
 <ul>{{range .Docs}}<li><a href="{{docURL $.Spec.Name .}}">{{.Kind}}{{with .Topic}}: {{.}}{{end}} v{{.Version}}</a></li>{{else}}<li class="muted">none published yet</li>{{end}}</ul>
 <h2>Decisions</h2>

@@ -88,6 +88,18 @@ func runesBetween(field, s string, lo, hi int) error {
 	return nil
 }
 
+// maxLOC bounds an estimate of lines changed in either direction, so that sums
+// cannot overflow.
+const maxLOC = 10_000_000
+
+// validLOC allows no estimate or one within maxLOC.
+func validLOC(field string, v *int) error {
+	if v != nil && (*v < -maxLOC || *v > maxLOC) {
+		return invalid("%s must be within %d and %d", field, -maxLOC, maxLOC)
+	}
+	return nil
+}
+
 // Validate checks the input.
 func (in SpecInput) Validate() error {
 	if err := ValidName(in.Name); err != nil {
@@ -97,6 +109,9 @@ func (in SpecInput) Validate() error {
 		return err
 	}
 	if err := validLabels(in.Labels); err != nil {
+		return err
+	}
+	if err := validLOC("base_loc", in.BaseLOC); err != nil {
 		return err
 	}
 	return validExternalRef(in.ExternalRef)

@@ -26,5 +26,5 @@ Create, list, show, update and reprioritise specs
 * [any-sdd spec get](any-sdd_spec_get.md)	 - Show a spec: status, labels, documents, progress, blockers and last approval
 * [any-sdd spec list](any-sdd_spec_list.md)	 - List specs in priority order
 * [any-sdd spec move](any-sdd_spec_move.md)	 - Change a spec's priority: rank it before or after another spec
-* [any-sdd spec update](any-sdd_spec_update.md)	 - Change a spec's title, labels or status
+* [any-sdd spec update](any-sdd_spec_update.md)	 - Change a spec's title, labels, status or base estimate
 

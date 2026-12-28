@@ -238,7 +238,9 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 			return fmt.Errorf("%w: decision %d is %s", sdd.ErrConflict, id, retiredState(d))
 		}
 		op := sdd.OpDecided
-		agentAnswer := p.Agent != "" && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0)
+		// correcting estimates changes no choice: no agent or freeze rule applies
+		estimates := locOnly(d, in)
+		agentAnswer := p.Agent != "" && !estimates && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0)
 		if agentAnswer {
 			if err := agentOwns(ctx, tx, p, s, "decides"); err != nil {
 				return err
@@ -252,8 +254,10 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 		if agentAnswer && (d.Chosen >= 0 || d.Answer != "") {
 			return fmt.Errorf("%w: decision %d is already decided", sdd.ErrConflict, id)
 		}
-		if err := frozen(s, d, in); err != nil {
-			return err
+		if !estimates {
+			if err := frozen(s, d, in); err != nil {
+				return err
+			}
 		}
 		switch {
 		case in.Chosen != nil:
@@ -364,6 +368,22 @@ func frozen(s sdd.Spec, d sdd.Decision, in sdd.DecideInput) error {
 	return nil
 }
 
+// locOnly reports whether in edits the options of d and differs in estimates
+// only: same ids, order and texts, no other note.
+func locOnly(d sdd.Decision, in sdd.DecideInput) bool {
+	if len(in.Options) != len(d.Options) || in.Note != "" && in.Note != d.Note {
+		return false
+	}
+	changed := false
+	for i, o := range in.Options {
+		if o.ID != d.OptionIDs[i] || o.Text != d.Options[i] {
+			return false
+		}
+		changed = changed || o.LOC != nil && (d.LOC(i) == nil || *d.LOC(i) != *o.LOC)
+	}
+	return changed
+}
+
 // editOptions replaces the option list of d by edits (kept ids, new ids above
 // every id in use or referenced) and remaps recommended and chosen by option id. It refuses with
 // sdd.ErrConflict to drop the chosen option or one a live follow-up of ds hangs on.
@@ -378,9 +398,14 @@ func editOptions(ctx context.Context, tx *store.Tx, t sdd.TenantID, ds []sdd.Dec
 		}
 	}
 	texts := make([]string, len(edits))
+	locs := make([]*int, len(edits))
 	ids := make([]int, len(edits))
 	for i, o := range edits {
 		texts[i], ids[i] = o.Text, o.ID
+		locs[i] = o.LOC
+		if o.LOC == nil {
+			locs[i] = d.LOC(d.OptionIndex(o.ID)) // nil for a new option
+		}
 		switch {
 		case o.ID == 0:
 			next++
@@ -408,7 +433,7 @@ func editOptions(ctx context.Context, tx *store.Tx, t sdd.TenantID, ds []sdd.Dec
 		}
 		return slices.Index(ids, d.OptionIDs[i])
 	}
-	return tx.SetDecisionOptions(ctx, t, d.ID, texts, ids, index(d.Recommended), index(d.Chosen), note)
+	return tx.SetDecisionOptions(ctx, t, d.ID, texts, ids, locs, index(d.Recommended), index(d.Chosen), note)
 }
 
 func retiredState(d sdd.Decision) string {

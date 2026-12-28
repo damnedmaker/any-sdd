@@ -169,7 +169,7 @@ func tenantScoping(t *testing.T, s *store.Store) {
 	// Writes from tenant B never reach tenant A's rows.
 	err := s.Tx(ctx, func(tx *store.Tx) error {
 		title := "hijacked"
-		if err := tx.UpdateSpecFields(ctx, tenantB, a.ID, &title, nil); !errors.Is(err, sdd.ErrNotFound) {
+		if err := tx.UpdateSpecFields(ctx, tenantB, a.ID, &title, nil, nil); !errors.Is(err, sdd.ErrNotFound) {
 			t.Errorf("UpdateSpecFields: %v", err)
 		}
 		if ok, err := tx.SetSpecStatus(ctx, tenantB, a.ID, sdd.SpecDraft, sdd.SpecReview); ok || err != nil {
@@ -222,7 +222,7 @@ func specFieldsAndFilters(t *testing.T, s *store.Store) {
 	mkSpec(t, s, tenantA, "a")
 	write(t, s, func(tx *store.Tx) error {
 		title, labels := "new", []string{"y"}
-		if err := tx.UpdateSpecFields(ctx, tenantA, b.ID, &title, &labels); err != nil {
+		if err := tx.UpdateSpecFields(ctx, tenantA, b.ID, &title, &labels, nil); err != nil {
 			return err
 		}
 		_, err := tx.SetSpecStatus(ctx, tenantA, b.ID, sdd.SpecDraft, sdd.SpecReview)

@@ -20,13 +20,14 @@ type decisionService struct {
 	decided   []string
 	status    sdd.SpecStatus
 	body      string
+	loc       *sdd.LOCRange
 }
 
 func (f *decisionService) GetSpec(_ context.Context, _ sdd.Principal, name string) (sdd.SpecView, error) {
 	if name != "alpha" && name != "S-1" {
 		return sdd.SpecView{}, sdd.ErrNotFound
 	}
-	return sdd.SpecView{Spec: sdd.Spec{ID: 1, Name: "alpha", Title: "A", Status: f.status},
+	return sdd.SpecView{Spec: sdd.Spec{ID: 1, Name: "alpha", Title: "A", Status: f.status, LOC: f.loc},
 		Docs: []sdd.DocMeta{{Spec: "alpha", Kind: sdd.DocPlan, Version: 3}}}, nil
 }
 

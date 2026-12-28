@@ -40,6 +40,6 @@ func StoreLabels(ctx context.Context, e *Engine, spec string, labels []string) e
 		if err != nil {
 			return err
 		}
-		return tx.UpdateSpecFields(ctx, "a", s.ID, nil, &labels)
+		return tx.UpdateSpecFields(ctx, "a", s.ID, nil, &labels, nil)
 	})
 }

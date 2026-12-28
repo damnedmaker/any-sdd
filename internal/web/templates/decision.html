@@ -2,7 +2,7 @@
 {{define "decisionform"}}{{$d := .Link}}<form method="post" action="{{specURL $d.Spec}}/decisions/{{$d.ID}}">
 <input type="hidden" name="csrf" value="{{.Root.CSRF}}">
 <input type="hidden" name="back" value="{{.Root.Back}}">
-{{range $d.Choices}}<p><label><input type="radio" name="chosen" value="{{.Index}}" required{{if .Chosen}} checked{{end}}> {{.Text}}{{if .Recommended}} <em>(recommended)</em>{{end}}</label></p>
+{{range $d.Choices}}<p><label><input type="radio" name="chosen" value="{{.Index}}" required{{if .Chosen}} checked{{end}}> {{.Text}}{{if .Recommended}} <em>(recommended)</em>{{end}}{{with .LOC}} <span class="muted">{{.}}</span>{{end}}</label></p>
 {{end}}<p><label><input type="radio" name="chosen" value="other" required{{if $d.Answer}} checked{{end}}> Other</label> <input type="text" name="answer" value="{{$d.Answer}}" maxlength="2000" aria-label="Own answer"></p>
 <p><label>Note<br><textarea name="note" class="note" maxlength="8000">{{$d.Note}}</textarea></label></p>
 <p><button type="submit">{{if $d.Open}}Answer{{else}}Change answer{{end}}</button></p>
@@ -22,7 +22,7 @@
 {{else if $d.Locked}}<p class="muted" id="dl-{{$d.ID}}"><b>Locked.</b> {{$d.Unlocks}}.{{if or $d.Answer $d.ChosenText}} Answer kept from earlier, not in effect: {{$d.ChosenText}}.{{end}}</p>
 {{else if $d.Open}}{{with $d.InfoRequest}}<p><span class="badge review">More info asked</span> <span class="pre">{{.}}</span></p>
 {{end}}{{template "decisionform" ctx .Root $d}}
-{{else}}<p>Answer: <b>{{$d.ChosenText}}</b>{{range $d.Choices}}{{if and .Chosen .Recommended}} <em>(recommended)</em>{{end}}{{end}}
+{{else}}<p>Answer: <b>{{$d.ChosenText}}</b>{{range $d.Choices}}{{if .Chosen}}{{if .Recommended}} <em>(recommended)</em>{{end}}{{with .LOC}} <span class="muted">{{.}}</span>{{end}}{{end}}{{end}}
 <span class="muted">by {{$d.DecidedBy}}{{with $d.DecidedAt}} on {{.Format "2006-01-02"}}{{end}}</span>{{with $d.Note}}<br>Note: <span class="pre">{{.}}</span>{{end}}</p>
 {{if $d.CanChange}}<details><summary>Change answer</summary>{{template "decisionform" ctx .Root $d}}</details>
 {{end}}{{end}}</section>{{end}}

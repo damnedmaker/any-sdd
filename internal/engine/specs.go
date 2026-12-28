@@ -170,7 +170,12 @@ func withProgress(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, specs 
 			edgesOf[specOf[e.From.ID]] = append(edgesOf[specOf[e.From.ID]], e)
 		}
 	}
+	decisionsBySpec := map[string][]sdd.Decision{}
+	for _, d := range ds {
+		decisionsBySpec[d.Spec] = append(decisionsBySpec[d.Spec], d)
+	}
 	for i, s := range specs {
+		specs[i].LOC = estimate(s.BaseLOC, decisionsBySpec[s.Name])
 		pr, _ := sdd.Rollup(tasksOf[s.Name], edgesOf[s.Name], blocked)
 		specs[i].Progress = &pr
 		specs[i].Blocked = len(blocked[s.Ref()]) > 0
@@ -200,6 +205,7 @@ func (e *Engine) GetSpec(ctx context.Context, p sdd.Principal, ref string) (v sd
 		v.Progress, _ = sdd.Rollup(tr.tasks, tr.edges, tr.blocked)
 		v.BlockedBy = tr.blocked[v.Spec.Ref()]
 		markOpen(&v.Spec, tr.decisions, tr.tasks)
+		v.Spec.LOC = estimate(v.Spec.BaseLOC, tr.decisions)
 		as, err := tx.ListApprovals(ctx, p.TenantID, v.Spec.ID)
 		if len(as) > 0 {
 			v.Approval = &as[0]
@@ -225,8 +231,8 @@ func (e *Engine) UpdateSpec(ctx context.Context, p sdd.Principal, ref string, pa
 		if s, err = spec(ctx, tx, p.TenantID, ref); err != nil {
 			return err
 		}
-		if patch.Title != nil || patch.Labels != nil {
-			in := sdd.SpecInput{Name: s.Name, Title: s.Title, Labels: s.Labels}
+		if patch.Title != nil || patch.Labels != nil || patch.BaseLOC != nil {
+			in := sdd.SpecInput{Name: s.Name, Title: s.Title, Labels: s.Labels, BaseLOC: patch.BaseLOC}
 			if patch.Title != nil {
 				in.Title = *patch.Title
 			}
@@ -239,7 +245,7 @@ func (e *Engine) UpdateSpec(ctx context.Context, p sdd.Principal, ref string, pa
 			if err := in.Validate(); err != nil {
 				return err
 			}
-			if err := tx.UpdateSpecFields(ctx, p.TenantID, s.ID, patch.Title, patch.Labels); err != nil {
+			if err := tx.UpdateSpecFields(ctx, p.TenantID, s.ID, patch.Title, patch.Labels, patch.BaseLOC); err != nil {
 				return err
 			}
 			if err := event(ctx, tx, p, s, sdd.EvSpecUpdated, nil); err != nil {

@@ -215,7 +215,25 @@ type Spec struct {
 	// OpenBlockers are the blocker tasks of the spec that are neither done nor
 	// dropped, oldest first; derived on read.
 	OpenBlockers []TaskID `json:"open_blockers,omitempty"`
-	URL          string   `json:"url,omitempty"` // page in the web UI; set on single answers only
+	BaseLOC      *int     `json:"base_loc,omitempty"` // lines changed against the base so far
+	// LOC is the estimated total, base plus options; derived, set by GetSpec and
+	// ListSpecs only, nil when nothing is estimated.
+	LOC *LOCRange `json:"loc,omitempty"`
+	URL string    `json:"url,omitempty"` // page in the web UI; set on single answers only
+}
+
+// LOCRange is an estimate of lines changed; Min equals Max once no question is open.
+type LOCRange struct {
+	Min int `json:"min"`
+	Max int `json:"max"`
+}
+
+// String renders the range with signs, e.g. "+120" or "-5 to +40".
+func (r LOCRange) String() string {
+	if r.Min == r.Max {
+		return fmt.Sprintf("%+d", r.Min)
+	}
+	return fmt.Sprintf("%+d to %+d", r.Min, r.Max)
 }
 
 // Ref returns the reference of the spec.
@@ -229,6 +247,7 @@ type SpecInput struct {
 	// ExternalRef makes the create idempotent: the spec already holding it
 	// is returned unchanged.
 	ExternalRef string `json:"external_ref,omitempty"`
+	BaseLOC     *int   `json:"base_loc,omitempty"`
 }
 
 // SpecPatch updates a spec; nil fields are unchanged.
@@ -236,6 +255,8 @@ type SpecPatch struct {
 	Title  *string     `json:"title,omitempty"`
 	Labels *[]string   `json:"labels,omitempty"`
 	Status *SpecStatus `json:"status,omitempty"`
+	// BaseLOC is the base of the estimated total.
+	BaseLOC *int `json:"base_loc,omitempty" jsonschema:"lines changed against the base so far; the estimated total adds the options to it"`
 }
 
 // SpecFilter narrows ListSpecs; zero values mean any.

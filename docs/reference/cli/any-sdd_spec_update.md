@@ -1,6 +1,6 @@
 ## any-sdd spec update
 
-Change a spec's title, labels or status
+Change a spec's title, labels, status or base estimate
 
 ```
 any-sdd spec update <spec> [flags]
@@ -9,6 +9,7 @@ any-sdd spec update <spec> [flags]
 ### Options
 
 ```
+      --base-loc int        lines changed against the base so far
   -h, --help                help for update
       --label stringArray   replace the labels; repeat for several
       --status string       move the spec to this status

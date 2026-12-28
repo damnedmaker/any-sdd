@@ -23,7 +23,7 @@ func Fill(t *testing.T, s *store.Store) {
 	for _, tenant := range []sdd.TenantID{tenantA, tenantB} {
 		var sp sdd.Spec
 		write(t, s, func(tx *store.Tx) (err error) {
-			sp, err = tx.InsertSpec(ctx, tenant, sdd.SpecInput{Name: "spec-" + string(tenant), Title: "T", Labels: []string{"x"}, ExternalRef: "ext-spec"}, "alice")
+			sp, err = tx.InsertSpec(ctx, tenant, sdd.SpecInput{Name: "spec-" + string(tenant), Title: "T", Labels: []string{"x"}, ExternalRef: "ext-spec", BaseLOC: new(-40)}, "alice")
 			return err
 		})
 		write(t, s, func(tx *store.Tx) error {
@@ -61,7 +61,7 @@ func Fill(t *testing.T, s *store.Store) {
 			if _, err := tx.InsertComment(ctx, tenant, sp.ID, a.ID, "a comment", "bob"); err != nil {
 				return err
 			}
-			if _, err := tx.InsertDecision(ctx, tenant, sp.ID, 0, sdd.DecisionInput{Question: "open?", Options: []string{"x", "y"}, Recommended: 1, Chosen: -1}, "alice"); err != nil {
+			if _, err := tx.InsertDecision(ctx, tenant, sp.ID, 0, sdd.DecisionInput{Question: "open?", Options: []string{"x", "y"}, OptionLOC: []*int{new(120), nil}, Recommended: 1, Chosen: -1}, "alice"); err != nil {
 				return err
 			}
 			chosen, err := tx.InsertDecision(ctx, tenant, sp.ID, a.ID, sdd.DecisionInput{Question: "chosen?", Options: []string{"x", "y"}, Recommended: 0, Chosen: 0, Note: "n"}, "bob")
