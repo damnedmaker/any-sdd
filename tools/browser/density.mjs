@@ -107,8 +107,9 @@ async function dependencyDrag() {
           await pointer("pointerup", x1, y1);
         }
       };
-      const refused = async (what, line) => {
-        want(`${what} flashes`, (await look("dep-base"))[2] || (await look("dep-user"))[2], true);
+      const flashing = () => page.locator(".bcard.flash").evaluateAll((cs) => cs.map((c) => c.dataset.spec));
+      const refused = async (what, line, card) => {
+        want(`${what} flashes`, await flashing(), [card]);
         want(`${what} says why`, await page.locator(".bnote").textContent(), line);
         await page.waitForTimeout(1700);
         want(`${what} leaves no mark`, await page.locator(".bcard.flash, .bcard.needs, .bcard.needed-by").count(), 0);
@@ -116,11 +117,17 @@ async function dependencyDrag() {
       };
       const at = `${theme} ${kind}`;
       await drag("dep-user", sel("dep-base"), 0.2, async () => want(`${at} needs`, await look("dep-base"), ["solid", '"needs"', false]));
-      await refused(`${at} up`, below);
+      await refused(`${at} up`, below, "dep-base");
+      // a second refusal restarts the flash: it outlives the first one's 1.5 s
+      await drag("dep-user", sel("dep-base"), 0.2, async () => {});
+      await page.waitForTimeout(1000);
+      await drag("dep-user", sel("dep-base"), 0.2, async () => {});
+      await page.waitForTimeout(800);
+      await refused(`${at} again`, below, "dep-base");
       await drag("dep-base", sel("dep-user"), 0.8, async () => want(`${at} needed by`, await look("dep-user"), ["dashed", '"needed by"', false]));
-      await refused(`${at} down`, below);
+      await refused(`${at} down`, below, "dep-user");
       await drag("dep-ready", '.col[data-status="in_progress"]', 0.5, async () => {});
-      await refused(`${at} start`, `${ref["dep-ready"]} depends on ${ref["dep-base"]}, which is not finished`);
+      await refused(`${at} start`, `${ref["dep-ready"]} depends on ${ref["dep-base"]}, which is not finished`, "dep-base");
       const moved = page.waitForEvent("load", { timeout: 5000 });
       await drag("dep-base", sel(spec), 0.2, async () => {});
       await moved.catch(() => failures.push(`dependency drag, ${at}: an allowed drop did not move the card`));

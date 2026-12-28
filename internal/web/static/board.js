@@ -74,8 +74,11 @@
   }
 
   function refuse(r) {
+    clearTimeout(r.card.flashTimer);
+    r.card.classList.remove("flash");
+    void r.card.offsetWidth; // a reflow, so that the animation starts over
     r.card.classList.add("flash");
-    setTimeout(function () { r.card.classList.remove("flash"); }, 1500);
+    r.card.flashTimer = setTimeout(function () { r.card.classList.remove("flash"); }, 1500);
     note.textContent = r.text;
     clearTimeout(noteTimer);
     noteTimer = setTimeout(function () { note.textContent = ""; }, 6000);
