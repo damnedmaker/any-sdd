@@ -68,6 +68,9 @@ type (
 		Status      sdd.SpecStatus `json:"status,omitempty"`
 		Label       string         `json:"label,omitempty"`
 		ExternalRef string         `json:"external_ref,omitempty"`
+		// IncludeArchived and Brief shape the answer, not the filter.
+		IncludeArchived bool `json:"include_archived,omitempty" jsonschema:"list archived specs too"`
+		Brief           bool `json:"brief,omitempty" jsonschema:"only id, name, title, status and labels; read one with spec_get"`
 	}
 	docPutIn struct {
 		specIn
@@ -342,9 +345,11 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 	add(s, t, rw("spec_create", "Create a spec (status draft)."), func(ctx context.Context, p sdd.Principal, in specCreateIn) (sdd.Spec, error) {
 		return svc.CreateSpec(ctx, p, sdd.SpecInput(in))
 	})
-	add(s, t, ro("spec_list", "List specs in priority order (rank 1 first), optionally by status or label."), func(ctx context.Context, p sdd.Principal, in specListIn) (listOut[sdd.Spec], error) {
-		v, err := svc.ListSpecs(ctx, p, sdd.SpecFilter(in))
-		return list(v), err
+	add(s, t, ro("spec_list", "List specs in priority order (rank 1 first), optionally by status or label. Archived specs are left out, and counted in archived_left_out, unless include_archived is set or status is archived. brief returns only id, name, title, status and labels."), func(ctx context.Context, p sdd.Principal, in specListIn) (sdd.SpecList, error) {
+		f := sdd.SpecFilter{Status: in.Status, Label: in.Label, ExternalRef: in.ExternalRef}
+		v, err := svc.ListSpecs(ctx, p, f)
+		l, _ := sdd.NewSpecList(v, f, in.IncludeArchived, in.Brief)
+		return l, err
 	})
 	add(s, t, ro("spec_get", "Get a spec with its latest documents, progress, blockers and approval."), func(ctx context.Context, p sdd.Principal, in specIn) (sdd.SpecView, error) {
 		return svc.GetSpec(ctx, p, in.Spec)

@@ -21,6 +21,7 @@ type fake struct {
 	sdd.Service // card methods are not exercised here
 	calls       []string
 	err         error
+	specs       []sdd.Spec
 }
 
 func (f *fake) rec(name string, args ...any) error {
@@ -35,7 +36,7 @@ func (f *fake) CreateSpec(_ context.Context, _ sdd.Principal, in sdd.SpecInput) 
 	return sdd.Spec{Name: in.Name}, f.rec("CreateSpec", in.Name, in.Title)
 }
 func (f *fake) ListSpecs(_ context.Context, _ sdd.Principal, fl sdd.SpecFilter) ([]sdd.Spec, error) {
-	return nil, f.rec("ListSpecs", fl.Status, "/", fl.Label)
+	return f.specs, f.rec("ListSpecs", fl.Status, "/", fl.Label)
 }
 func (f *fake) GetSpec(_ context.Context, _ sdd.Principal, s string) (sdd.SpecView, error) {
 	return sdd.SpecView{}, f.rec("GetSpec", s)
@@ -381,5 +382,20 @@ func TestCardIDIsNumericAndDeleteIs204(t *testing.T) {
 	}
 	if code, _, _ := do(t, "DELETE", ts.URL+"/api/v1/specs/a/cards/7", ""); code != 204 || len(f.calls) != 1 || f.calls[0] != "DeleteCard a/7" {
 		t.Errorf("delete = %d calls %q, want 204 and DeleteCard a/7", code, f.calls)
+	}
+}
+
+func TestSpecListArchivedParams(t *testing.T) {
+	f := &fake{specs: []sdd.Spec{{Name: "live", Status: sdd.SpecDraft}, {Name: "old", Status: sdd.SpecArchived}}}
+	url := newServer(t, f, nil).URL + "/api/v1/specs"
+	for query, want := range map[string]string{
+		"":                       `"archived_left_out":1`,
+		"?include_archived=true": `"name":"old"`,
+		"?brief=true":            `{"items":[{"id":0,"name":"live","title":"","status":"draft","labels":null}],"archived_left_out":1}`,
+		"?include_archived=yes":  "include_archived must be true or false",
+	} {
+		if _, body, _ := do(t, "GET", url+query, ""); !strings.Contains(body, want) {
+			t.Errorf("%q: body %s, want %s", query, body, want)
+		}
 	}
 }

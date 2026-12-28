@@ -230,12 +230,17 @@ func (s *Service) CreateSpec(ctx context.Context, _ sdd.Principal, in sdd.SpecIn
 }
 
 // ListSpecs implements sdd.Service.
-func (s *Service) ListSpecs(ctx context.Context, _ sdd.Principal, f sdd.SpecFilter) (v []sdd.Spec, err error) {
-	q := url.Values{}
+func (s *Service) ListSpecs(ctx context.Context, _ sdd.Principal, f sdd.SpecFilter) ([]sdd.Spec, error) {
+	// Service.ListSpecs leaves nothing out; the frontend over it does that.
+	q := url.Values{"include_archived": {"true"}}
 	setIf(q, "status", string(f.Status))
 	setIf(q, "label", f.Label)
 	setIf(q, "external_ref", f.ExternalRef)
-	return v, s.call(ctx, http.MethodGet, "/specs", q, nil, &v)
+	var l struct {
+		Items []sdd.Spec `json:"items"`
+	}
+	err := s.call(ctx, http.MethodGet, "/specs", q, nil, &l)
+	return l.Items, err
 }
 
 // GetSpec implements sdd.Service.

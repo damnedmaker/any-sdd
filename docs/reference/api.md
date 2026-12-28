@@ -9,7 +9,7 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | `GET /healthz`, `GET /readyz` | liveness, store readiness | 200 |
 | `GET /api/v1/whoami` | subject, tenant, groups, admin | 200 |
 | `GET /api/v1/tenants` | `{tenants,default}`: the tenants the caller is granted, and `tenancy.default_tenant` when granted; ignores `X-Any-Sdd-Tenant` | 200 |
-| `GET /api/v1/specs?status=&label=` | list specs in priority order (rank 1 first), each with its leaf `progress`, `blocked`, `blocked_by`, `open_decisions`, `open_blockers` and, when anything is estimated, `loc` (`{min,max}` lines changed: `base_loc` plus the chosen options, a range while questions are open) | 200 |
+| `GET /api/v1/specs?status=&label=&external_ref=&include_archived=&brief=` | `{items,archived_left_out}`: specs in priority order (rank 1 first); archived ones are left out and counted in `archived_left_out` (absent when none) unless `include_archived=true` or `status=archived`; `brief=true` keeps only `id`, `name`, `title`, `status`, `labels`; else each with its leaf `progress`, `blocked`, `blocked_by`, `open_decisions`, `open_blockers` and, when anything is estimated, `loc` (`{min,max}` lines changed: `base_loc` plus the chosen options, a range while questions are open) | 200 |
 | `POST /api/v1/specs` | create `{name,title,labels,base_loc}` | 201 |
 | `GET /api/v1/specs/{spec}` | spec with documents, progress, blockers, approval; `spec` carries `open_decisions`, `open_blockers` and `loc` | 200 |
 | `PATCH /api/v1/specs/{spec}` | change `title`, `labels`, `status`, `base_loc` | 200 |

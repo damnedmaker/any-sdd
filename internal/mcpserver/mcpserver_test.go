@@ -662,3 +662,36 @@ func TestDecisionTreeFieldsPassThrough(t *testing.T) {
 		t.Errorf("options = %+v, want %+v", svc.got.Options, want)
 	}
 }
+
+func TestSpecListArchivedAndBrief(t *testing.T) {
+	cs := connect(t, fakeSvc{listSpecs: func() ([]sdd.Spec, error) {
+		return []sdd.Spec{
+			{ID: 1, Name: "live", Title: "Live", Status: sdd.SpecDraft, Labels: []string{"x"}, Priority: 1},
+			{ID: 2, Name: "old", Title: "Old", Status: sdd.SpecArchived, Labels: []string{"x"}, Priority: 2},
+		}, nil
+	}})
+	for _, tc := range []struct {
+		name  string
+		args  map[string]any
+		items int
+		left  int
+	}{
+		{"default", nil, 1, 1},
+		{"include_archived", map[string]any{"include_archived": true}, 2, 0},
+		{"status archived", map[string]any{"status": "archived"}, 2, 0}, // the fake does not filter by status
+		{"brief", map[string]any{"brief": true}, 1, 1},
+	} {
+		res := call(t, cs, "spec_list", tc.args)
+		b, _ := json.Marshal(res.StructuredContent)
+		var out struct {
+			Items []map[string]any `json:"items"`
+			Left  int              `json:"archived_left_out"`
+		}
+		if err := json.Unmarshal(b, &out); err != nil || res.IsError || len(out.Items) != tc.items || out.Left != tc.left {
+			t.Fatalf("%s: %s %v", tc.name, b, err)
+		}
+		if _, full := out.Items[0]["priority"]; full == (tc.name == "brief") {
+			t.Errorf("%s: items = %s", tc.name, b)
+		}
+	}
+}
