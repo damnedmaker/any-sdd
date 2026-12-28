@@ -15,7 +15,7 @@
 {{define "specrows"}}<div id="specs">
 {{if .Specs}}<table>
 <tr><th>ID</th><th>Name</th><th>Title</th><th>Status</th><th>Progress</th></tr>
-{{range .Specs}}<tr><td class="mono"><a href="{{specURL .Spec.Name}}">{{.Spec.Ref}}</a>{{template "qmark" .Spec}}</td><td class="mono"><span class="si-cell">{{specIcon .Spec}}<a href="{{specURL .Spec.Name}}">{{.Spec.Name}}</a></span></td><td>{{.Spec.Title}}</td><td><span class="badge {{.Spec.Status}}">{{.Spec.Status}}</span>{{if .Blocked}} {{template "blockedbadge" (waitURL .Spec.Name .Spec.BlockedBy nil)}}{{end}}</td><td><progress max="100" value="{{.Progress.Percent}}"></progress> <span class="muted">{{.Progress.Percent}}%</span></td></tr>
+{{range .Specs}}<tr><td class="mono idcell"><a href="{{specURL .Spec.Name}}">{{.Spec.Ref}}</a>{{template "qmark" .Spec}}</td><td class="mono"><span class="si-cell">{{specIcon .Spec}}<a href="{{specURL .Spec.Name}}">{{.Spec.Name}}</a></span></td><td>{{.Spec.Title}}</td><td><span class="badge {{.Spec.Status}}">{{.Spec.Status}}</span>{{if .Blocked}} {{template "blockedbadge" (waitURL .Spec.Name .Spec.BlockedBy nil)}}{{end}}</td><td><progress max="100" value="{{.Progress.Percent}}"></progress> <span class="muted">{{.Progress.Percent}}%</span></td></tr>
 {{end}}</table>
 {{else}}<p class="muted">No specs match.</p>{{end}}
 <p class="muted">{{if .Hidden}}{{.Hidden}} spec{{if ne .Hidden 1}}s{{end}} hidden by the status filter. {{end}}{{if .Default}}Default view: active and blocked specs.{{else}}<a href="/specs?sort=id&amp;dir=desc{{with .Label}}&amp;label={{urlquery .}}{{end}}">Reset to default</a>{{end}}</p>

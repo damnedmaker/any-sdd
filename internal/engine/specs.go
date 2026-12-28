@@ -111,8 +111,8 @@ func (e *Engine) ListSpecs(ctx context.Context, p sdd.Principal, f sdd.SpecFilte
 	return out, err
 }
 
-// markOpen sets OpenDecisions and OpenBlockers of s; ds and tasks are of s or of
-// the whole tenant, both in id order.
+// markOpen sets OpenDecisions and OpenBlockers of s from tasks, those of s, and
+// ds, those of s or of the whole tenant; both in id order.
 func markOpen(s *sdd.Spec, ds []sdd.Decision, tasks []sdd.Task) {
 	for _, d := range ds {
 		if d.Spec == s.Name && d.Task == nil && d.Open() {

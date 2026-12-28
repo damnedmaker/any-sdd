@@ -222,11 +222,24 @@
     clearDrops();
   });
 
-  // Coming back to the tab reloads the board, unless a card is held or dragged.
-  // Not location.reload(): after a refused move that would post the move again.
+  // Coming back to the tab reloads the board and keeps the view, unless a card
+  // is held or dragged or a refused move's message is shown. Not
+  // location.reload(): after a refused move that would post the move again.
+  var VIEW = "board-view";
+  var archived = board.querySelector("details.col");
+  var saved = JSON.parse(sessionStorage.getItem(VIEW) || "null");
+  if (saved) {
+    sessionStorage.removeItem(VIEW);
+    if (archived) { archived.open = saved.open; }
+    board.scrollLeft = saved.left;
+    window.scrollTo(saved.x, saved.y);
+  }
+
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && !touch && !dragged) {
-      window.location.replace("/" + window.location.search);
-    }
+    if (document.visibilityState !== "visible" || touch || dragged || document.querySelector("main > .err")) { return; }
+    sessionStorage.setItem(VIEW, JSON.stringify({
+      open: !!(archived && archived.open), left: board.scrollLeft, x: window.scrollX, y: window.scrollY
+    }));
+    window.location.replace("/" + window.location.search);
   });
 })();

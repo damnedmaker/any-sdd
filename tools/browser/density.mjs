@@ -212,9 +212,16 @@ try {
   await bp.mouse.move(box.x + 300, box.y, { steps: 5 });
   await bp.mouse.up();
   if (await bp.evaluate(() => window.__dragged)) failures.push("mark: dragging it drags the card");
+  const view = () => bp.evaluate(() => [document.querySelector("details.col").open, document.querySelector(".board").scrollLeft].join(" "));
+  await bp.evaluate(() => {
+    document.querySelector("details.col").open = true;
+    document.querySelector(".board").scrollLeft = 100;
+  });
+  const before = await view();
   const reloaded = bp.waitForEvent("load", { timeout: 5000 });
   await bp.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await reloaded.catch(() => failures.push("board: no reload when the tab becomes visible"));
+  if ((await view()) !== before) failures.push(`board: the reload changed the view from ${before} to ${await view()}`);
   await mark.click();
   await bp.waitForURL(/approvals#decision-\d+$/);
   if (!(await bp.evaluate(() => document.querySelector(".decision:target")))) failures.push("mark: no decision is targeted");

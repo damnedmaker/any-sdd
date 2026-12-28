@@ -31,7 +31,7 @@ type nodeRow struct {
 	sdd.Node
 	URL string `json:"url"`
 	// Waits is where the blocked badge leads.
-	Waits string `json:"waits,omitempty"`
+	Waits string `json:"-"`
 }
 
 func nodeRows(g sdd.Graph) []nodeRow {

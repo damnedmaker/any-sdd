@@ -65,9 +65,12 @@ func TestListSpecsNamesWhatABlockedSpecWaitsFor(t *testing.T) {
 	b := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "b", Title: "T"}))
 	newDecision(t, e, "b", "open?")
 	must(e.AddEdge(ctx, writer, dependsOn(a.Ref(), b.Ref())))
-	for _, s := range must(e.ListSpecs(ctx, writer, sdd.SpecFilter{})) {
-		if s.Name == "a" && (!slices.Equal(s.BlockedBy, []sdd.Ref{b.Ref()}) || len(s.OpenDecisions) != 0) {
-			t.Errorf("a waits for %v with decisions %v, want only %v", s.BlockedBy, s.OpenDecisions, b.Ref())
-		}
+	specs := must(e.ListSpecs(ctx, writer, sdd.SpecFilter{}))
+	i := slices.IndexFunc(specs, func(s sdd.Spec) bool { return s.Name == "a" })
+	if i < 0 {
+		t.Fatalf("spec a is not listed: %+v", specs)
+	}
+	if s := specs[i]; !slices.Equal(s.BlockedBy, []sdd.Ref{b.Ref()}) || len(s.OpenDecisions) != 0 {
+		t.Errorf("a waits for %v with decisions %v, want only %v", s.BlockedBy, s.OpenDecisions, b.Ref())
 	}
 }
