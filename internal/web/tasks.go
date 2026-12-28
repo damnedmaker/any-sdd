@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -281,6 +282,12 @@ func (h *handler) edgeChange(p sdd.Principal, w http.ResponseWriter, r *http.Req
 		d, derr := h.specPageData(p, r)
 		if derr != nil {
 			return derr
+		}
+		var missing *sdd.SubjectError // a typed ref that names nothing
+		if errors.As(err, &missing) && errors.Is(err, sdd.ErrNotFound) {
+			d["Error"] = missing.Subject + " not found"
+			h.render(w, r, http.StatusNotFound, "spec.html", d)
+			return nil
 		}
 		return h.formFail(w, r, err, "spec.html", d)
 	}

@@ -62,7 +62,9 @@ func checkOrder(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Sp
 }
 
 // checkStart refuses moving s to in_progress or done while a spec it depends on
-// is unfinished.
+// is unfinished. The caller holds LockSpecRanks since before it read the status
+// of s: a concurrent AddEdge would else miss the start, and the start the edge.
+// Lock order is rank lock, then the edge lock of InsertEdge.
 func checkStart(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec, to sdd.SpecStatus) error {
 	if to != sdd.SpecInProgress && to != sdd.SpecDone {
 		return nil

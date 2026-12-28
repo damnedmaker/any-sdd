@@ -216,6 +216,12 @@ func (e *Engine) GetSpec(ctx context.Context, p sdd.Principal, ref string) (v sd
 // transition guarded on the current status.
 func (e *Engine) UpdateSpec(ctx context.Context, p sdd.Principal, ref string, patch sdd.SpecPatch) (s sdd.Spec, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
+		if to := patch.Status; to != nil && (*to == sdd.SpecInProgress || *to == sdd.SpecDone) {
+			// before the status is read and any row is written, see checkStart
+			if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
+				return err
+			}
+		}
 		if s, err = spec(ctx, tx, p.TenantID, ref); err != nil {
 			return err
 		}
