@@ -45,6 +45,7 @@ func newTaskCmd() *cobra.Command {
 			in := sdd.TaskInput{Spec: args[0]}
 			in.Title, _ = cmd.Flags().GetString("title")
 			in.Assignee, _ = cmd.Flags().GetString("assignee")
+			in.Labels, _ = cmd.Flags().GetStringSlice("label")
 			kind, _ := cmd.Flags().GetString("kind")
 			in.Kind = sdd.TaskKind(kind)
 			if file, _ := cmd.Flags().GetString("body-file"); file != "" {
@@ -75,6 +76,7 @@ func newTaskCmd() *cobra.Command {
 	create.Flags().String("kind", "", "task or blocker (default task)")
 	create.Flags().String("assignee", "", "assignee")
 	create.Flags().String("part-of", "", "parent task, T-n")
+	create.Flags().StringSlice("label", nil, "label, repeatable (research starts before approval and cannot be added later)")
 	_ = create.MarkFlagRequired("title")
 
 	get := &cobra.Command{

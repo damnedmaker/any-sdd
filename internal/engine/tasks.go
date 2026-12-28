@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
 	"github.com/szymonrychu/any-sdd/internal/store"
@@ -23,11 +24,21 @@ func (e *Engine) CreateTask(ctx context.Context, p sdd.Principal, in sdd.TaskInp
 		if err != nil {
 			return err
 		}
-		t, _, err = createTask(ctx, tx, p, s, in)
+		t, err = newTask(ctx, tx, p, s, in)
 		return err
 	})
 	if err == nil {
 		t.URL = e.pageURL(p.TenantID, t.Ref())
+	}
+	return t, err
+}
+
+// newTask is createTask for a caller's own task: one that is created already
+// under way (an import) must be allowed to start.
+func newTask(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, in sdd.TaskInput) (sdd.Task, error) {
+	t, created, err := createTask(ctx, tx, p, s, in)
+	if err == nil && created && (t.Status == sdd.TaskInProgress || t.Status == sdd.TaskReview) {
+		err = sdd.TaskStartAllowed(s, t)
 	}
 	return t, err
 }
@@ -108,7 +119,7 @@ func (e *Engine) CreateTaskTree(ctx context.Context, p sdd.Principal, ref string
 		var insert func(parent sdd.TaskID, nodes []sdd.TaskNode) error
 		insert = func(parent sdd.TaskID, nodes []sdd.TaskNode) error {
 			for _, n := range nodes {
-				t, _, err := createTask(ctx, tx, p, s, sdd.TaskInput{Spec: s.Name, Title: n.Title, Body: n.Body, Kind: n.Kind, Assignee: n.Assignee, PartOf: parent,
+				t, err := newTask(ctx, tx, p, s, sdd.TaskInput{Spec: s.Name, Title: n.Title, Body: n.Body, Kind: n.Kind, Assignee: n.Assignee, PartOf: parent,
 					Labels: n.Labels, ExternalRef: n.ExternalRef, Status: n.Status})
 				if err != nil {
 					return err
@@ -184,7 +195,9 @@ func getTask(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, id sdd.Task
 }
 
 // UpdateTask sets title, body and assignee, then moves the status through a
-// guarded transition; an archived spec is sdd.ErrConflict. The first task started moves an approved spec to in_progress.
+// guarded transition; an archived spec is sdd.ErrConflict. A task of an
+// unapproved spec starts only as sdd.TaskStartAllowed says. The first task
+// started moves an approved spec to in_progress.
 func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID, patch sdd.TaskPatch) (t sdd.Task, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
 		if patch.Status != nil && *patch.Status == sdd.TaskInProgress {
@@ -207,6 +220,10 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 			in := sdd.TaskInput{Title: t.Title, Body: t.Body}
 			if patch.Labels != nil {
 				in.Labels = *patch.Labels
+				if slices.Contains(in.Labels, sdd.LabelResearch) && !slices.Contains(t.Labels, sdd.LabelResearch) {
+					return fmt.Errorf("%w: label %s is set when a task is created and cannot be added to %s", sdd.ErrConflict, sdd.LabelResearch, t.Ref())
+				}
+				t.Labels = in.Labels // a start in the same call is judged by the new labels
 			}
 			if patch.Title != nil {
 				in.Title = *patch.Title
@@ -252,6 +269,11 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t sdd.Task, to sdd.TaskStatus) error {
 	if err := sdd.TaskTransition(t.Status, to); err != nil {
 		return err
+	}
+	if to == sdd.TaskInProgress {
+		if err := sdd.TaskStartAllowed(s, t); err != nil {
+			return err
+		}
 	}
 	ok, err := tx.SetTaskStatus(ctx, p.TenantID, t.ID, t.Status, to)
 	if err != nil {

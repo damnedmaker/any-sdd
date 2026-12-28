@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** no task of a spec in draft or review starts, for people and agents: moving it to `in_progress`, or creating it as `in_progress` or `review`, is refused. Blocker tasks and tasks labelled `research` are exempt. The `research` label can be set only when the task is created (`task create --label`, the new-task form, `labels` over MCP and API); the approval page lists those tasks. The admin import from another system keeps source statuses.
+
 ### Added
 
 - Approvals and decision answers record and show who gave them: `agent:<name>` for an agent, else the login's `preferred_username`, else the subject. API and MCP answer `by_name` on approvals and `decided_by_name` on decisions; web, CLI and the rag push name it. Older records read `unknown`, as do answers changed by an older binary after a rollback without `migrate down`. A web session started before the upgrade records the subject until it is renewed or the person logs in again. Migration 16; admin backups made by an older version do not restore into this one.

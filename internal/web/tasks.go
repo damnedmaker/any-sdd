@@ -90,6 +90,9 @@ func (h *handler) taskCreate(p sdd.Principal, w http.ResponseWriter, r *http.Req
 		Spec: r.PostFormValue("spec"), Title: r.PostFormValue("title"), Body: r.PostFormValue("body"),
 		Kind: sdd.TaskKind(r.PostFormValue("kind")), Assignee: r.PostFormValue("assignee"),
 	}
+	if r.PostFormValue("research") != "" {
+		in.Labels = []string{sdd.LabelResearch}
+	}
 	if s := r.PostFormValue("part_of"); strings.TrimSpace(s) != "" {
 		id, err := taskID(s)
 		if err != nil {
