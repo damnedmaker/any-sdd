@@ -83,6 +83,13 @@ func TestSpecPageShowsAndChangesDependencies(t *testing.T) {
 		t.Errorf("refused edge = %d, want 409", resp.StatusCode)
 	}
 	wantAll(t, body, `<p class="err">S-1 depends on S-3, so it must be ranked below it</p>`, "<h2>Depends on</h2>")
+
+	f.err = sdd.NotFound("spec S-99")
+	resp, body = post(t, base+"/edges", form("S-99"), "tok")
+	if resp.StatusCode != http.StatusNotFound {
+		t.Errorf("unknown dependency = %d, want 404", resp.StatusCode)
+	}
+	wantAll(t, body, `<p class="err">spec S-99 not found</p>`, "<h2>Depends on</h2>")
 }
 
 func TestRefusedTaskStartSaysWhy(t *testing.T) {

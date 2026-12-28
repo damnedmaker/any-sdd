@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -172,5 +173,45 @@ func TestConcurrentMoveAndDependencyKeepTheOrder(t *testing.T) {
 		} else {
 			must(e.MoveSpec(ctx, writer, "user", "base", false))
 		}
+	}
+}
+
+// A start reads the edges while an edge reads the statuses: without a common
+// lock both pass and an in_progress spec ends up ranked above the one it needs.
+func TestConcurrentStartAndDependencyKeepTheOrder(t *testing.T) {
+	routes := map[string]func(t *testing.T, e *engine.Engine, spec string) func() error{
+		"update spec": func(t *testing.T, e *engine.Engine, spec string) func() error {
+			return func() error {
+				_, err := e.UpdateSpec(t.Context(), writer, spec, status(sdd.SpecInProgress))
+				return err
+			}
+		},
+		"start task": func(t *testing.T, e *engine.Engine, spec string) func() error {
+			task := newTask(t, e, spec, "t", 0)
+			return func() error {
+				_, err := e.UpdateTask(t.Context(), writer, task.ID, taskStatus(sdd.TaskInProgress))
+				return err
+			}
+		},
+	}
+	for name, route := range routes {
+		t.Run(name, func(t *testing.T) {
+			e := newPostgresEngine(t)
+			ctx := t.Context()
+			for i := range 25 {
+				user, base := fmt.Sprintf("user%d", i), fmt.Sprintf("base%d", i)
+				r := specsIn(t, e, user, base) // user ranks above base
+				putInStatus(t, e, base, sdd.SpecInProgress)
+				putInStatus(t, e, user, sdd.SpecApproved)
+				start := route(t, e, user)
+				es, ee := race(start, func() error {
+					_, err := e.AddEdge(ctx, writer, dependsOn(r[user], r[base]))
+					return err
+				})
+				if (es == nil) == (ee == nil) {
+					t.Fatalf("round %d: start %v and edge %v; exactly one may succeed", i, es, ee)
+				}
+			}
+		})
 	}
 }

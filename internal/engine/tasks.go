@@ -187,6 +187,12 @@ func getTask(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, id sdd.Task
 // guarded transition; an archived spec is sdd.ErrConflict. The first task started moves an approved spec to in_progress.
 func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID, patch sdd.TaskPatch) (t sdd.Task, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
+		if patch.Status != nil && *patch.Status == sdd.TaskInProgress {
+			// it may start the spec: before its status is read, see checkStart
+			if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
+				return err
+			}
+		}
 		if t, err = tx.GetTask(ctx, p.TenantID, id); err != nil {
 			return err
 		}
