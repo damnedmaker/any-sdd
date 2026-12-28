@@ -162,7 +162,11 @@ func newTaskCmd() *cobra.Command {
 				if err != nil {
 					return result{}, err
 				}
-				return line(t, "updated %s [%s] %s\n", t.Ref(), t.Status, t.Title)
+				warn := ""
+				if len(t.FinishFirst) > 0 {
+					warn = "finish first: " + strings.Join(t.FinishFirst, ", ") + " (started specs with a workable task)\n"
+				}
+				return line(t, "updated %s [%s] %s\n%s", t.Ref(), t.Status, t.Title, warn)
 			})
 		},
 	}

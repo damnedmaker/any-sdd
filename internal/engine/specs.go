@@ -309,7 +309,7 @@ func agentOwns(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, v
 	if p.Agent == "" {
 		return nil
 	}
-	ok, err := tx.AgentStartedTask(ctx, p.TenantID, s.ID, p.Agent)
+	ok, err := tx.StartedTask(ctx, p.TenantID, s.ID, p)
 	if err != nil {
 		return err
 	}

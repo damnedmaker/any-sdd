@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -65,6 +66,27 @@ func (r res[T]) must(t *testing.T) T {
 		t.Fatal(r.err)
 	}
 	return r.v
+}
+
+func TestFinishFirstRoundTrip(t *testing.T) {
+	ctx, none, c := t.Context(), sdd.Principal{}, realServe(t)
+	var got []string
+	for _, name := range []string{"s", "new"} {
+		if name != "s" {
+			of(c.CreateSpec(ctx, none, sdd.SpecInput{Name: name, Title: "T"})).must(t)
+		}
+		of(c.AddCard(ctx, none, name, sdd.CardInput{Kind: sdd.DocPlan, Title: "Plan"})).must(t)
+		of(c.PublishOutline(ctx, none, name, sdd.CardKey{Kind: sdd.DocPlan}, nil, "")).must(t)
+		review := sdd.SpecReview
+		of(c.UpdateSpec(ctx, none, name, sdd.SpecPatch{Status: &review})).must(t)
+		of(c.Approve(ctx, none, name, sdd.ApprovalInput{Verdict: sdd.VerdictApprove})).must(t)
+		task := of(c.CreateTask(ctx, none, sdd.TaskInput{Spec: name, Title: "one"})).must(t)
+		start := sdd.TaskInProgress
+		got = of(c.UpdateTask(ctx, none, task.ID, sdd.TaskPatch{Status: &start})).must(t).FinishFirst
+	}
+	if !slices.Equal(got, []string{"s"}) {
+		t.Fatalf("finish first = %v, want [s]", got)
+	}
 }
 
 func TestCardEditsRoundTrip(t *testing.T) {

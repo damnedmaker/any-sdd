@@ -232,10 +232,18 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 		t, err = getTask(ctx, tx, p.TenantID, id)
 		return err
 	})
-	if err == nil {
-		t.URL = e.pageURL(p.TenantID, t.Ref())
+	if err != nil {
+		return t, err
 	}
-	return t, err
+	t.URL = e.pageURL(p.TenantID, t.Ref())
+	if patch.Status != nil && *patch.Status == sdd.TaskInProgress {
+		// after the commit, outside the rank lock; only a warning, so a failed
+		// read must not turn a done start into an error
+		if t.FinishFirst, err = e.finishFirst(ctx, p, t.Spec); err != nil {
+			e.log.WarnContext(ctx, "list unfinished specs", "task", t.Ref().String(), "error", err)
+		}
+	}
+	return t, nil
 }
 
 // setTaskStatus moves t to to with task_status; starting a task of an approved

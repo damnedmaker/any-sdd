@@ -53,14 +53,15 @@ func (tx *Tx) Events(ctx context.Context, t sdd.TenantID, q EventQuery) ([]sdd.E
 	}, stmt, args...)
 }
 
-// AgentStartedTask reports whether agent has moved a task of the spec to in_progress.
-func (tx *Tx) AgentStartedTask(ctx context.Context, t sdd.TenantID, id sdd.SpecID, agent string) (bool, error) {
-	evs, err := tx.Events(ctx, t, EventQuery{SpecID: id})
+// StartedTask reports whether p has moved a task of the spec to in_progress; an
+// agent is known by its name, anyone else by the subject.
+func (tx *Tx) StartedTask(ctx context.Context, t sdd.TenantID, id sdd.SpecID, p sdd.Principal) (bool, error) {
+	evs, err := tx.Events(ctx, t, EventQuery{SpecID: id, Kind: sdd.EvTaskStatus})
 	if err != nil {
 		return false, err
 	}
 	for _, e := range evs {
-		if e.Kind == sdd.EvTaskStatus && e.Detail["to"] == string(sdd.TaskInProgress) && e.Detail["agent"] == agent {
+		if e.Detail["to"] == string(sdd.TaskInProgress) && e.Detail["agent"] == p.Agent && (p.Agent != "" || e.Actor == p.Subject) {
 			return true, nil
 		}
 	}

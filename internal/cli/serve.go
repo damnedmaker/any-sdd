@@ -88,6 +88,7 @@ func runServe(ctx context.Context, cmd *cobra.Command, cfg *config.Config, deps 
 		return err
 	}
 	defer func() { err = errors.Join(err, e.Close()) }()
+	e.SetLogger(log)
 	swaps := []func([]config.TenantConfig){e.SetFeed}
 	o := api.Options{Log: log, Ready: e.Ping, Auth: api.Local(e.LocalPrincipal())}
 	var login *web.OIDC

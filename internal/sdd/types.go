@@ -406,6 +406,9 @@ type Task struct {
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
 	URL                string    `json:"url,omitempty"` // page in the web UI; set on single answers only
+	// FinishFirst names the caller's other in_progress specs that still have a
+	// workable task; set only on the answer to a task start, a warning.
+	FinishFirst []string `json:"finish_first,omitempty"`
 }
 
 // Ref returns the reference of the task.
