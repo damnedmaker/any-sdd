@@ -345,7 +345,9 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 	add(s, t, rw("spec_create", "Create a spec (status draft)."), func(ctx context.Context, p sdd.Principal, in specCreateIn) (sdd.Spec, error) {
 		return svc.CreateSpec(ctx, p, sdd.SpecInput(in))
 	})
-	add(s, t, ro("spec_list", "List specs in priority order (rank 1 first), optionally by status or label. Archived specs are left out, and counted in archived_left_out, unless include_archived is set or status is archived. brief returns only id, name, title, status and labels."), func(ctx context.Context, p sdd.Principal, in specListIn) (sdd.SpecList, error) {
+	specList := ro("spec_list", "List specs in priority order (rank 1 first), optionally by status or label. Archived specs are left out, and counted in archived_left_out, unless include_archived is set or status is archived. brief returns only id, name, title, status and labels.")
+	specList.OutputSchema = specListSchema()
+	add(s, t, specList, func(ctx context.Context, p sdd.Principal, in specListIn) (sdd.SpecList, error) {
 		f := sdd.SpecFilter{Status: in.Status, Label: in.Label, ExternalRef: in.ExternalRef}
 		v, err := svc.ListSpecs(ctx, p, f)
 		l, _ := sdd.NewSpecList(v, f, in.IncludeArchived, in.Brief)
@@ -665,6 +667,16 @@ func docGetSchema() *jsonschema.Schema {
 	s := schemaFor[sdd.Document](outputTypes)
 	s.Properties["sections"] = schemaFor[[]sdd.Section](outputTypes)
 	s.Required = nil
+	return s
+}
+
+// specListSchema types the items of spec_list, requiring only what a brief
+// item carries too.
+func specListSchema() *jsonschema.Schema {
+	s := schemaFor[sdd.SpecList](outputTypes)
+	item := schemaFor[sdd.Spec](outputTypes)
+	item.Required = []string{"id", "name", "title", "status", "labels"}
+	s.Properties["items"].Items = item
 	return s
 }
 
