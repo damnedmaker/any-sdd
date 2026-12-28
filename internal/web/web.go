@@ -83,6 +83,9 @@ func build(o Options, areas ...func(pageRegistrar)) http.Handler {
 	}
 	h := &handler{o: o, tmpl: template.Must(template.New("").Funcs(template.FuncMap{
 		"specURL":    specURL,
+		"refURL":     refURL,
+		"waitURL":    waitURL,
+		"attention":  attention,
 		"edgeCtx":    pair,
 		"ctx":        pair,
 		"docURL":     docURL,

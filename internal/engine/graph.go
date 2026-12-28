@@ -78,10 +78,11 @@ func withBlocked(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, ts []sd
 
 // tree is a spec with its tasks, the edges touching them and what blocks each.
 type tree struct {
-	spec    sdd.Spec
-	tasks   []sdd.Task
-	edges   []sdd.Edge
-	blocked map[sdd.Ref][]sdd.Ref
+	spec      sdd.Spec
+	tasks     []sdd.Task
+	edges     []sdd.Edge
+	blocked   map[sdd.Ref][]sdd.Ref
+	decisions []sdd.Decision
 }
 
 func loadTree(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec) (tr tree, err error) {
@@ -96,8 +97,8 @@ func loadTree(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec
 	if tr.edges, tr.blocked, err = blockers(ctx, tx, tenant, refs); err != nil {
 		return tr, err
 	}
-	ds, err := decisionsOf(ctx, tx, tenant, s)
-	markDecisionBlocked(tr.tasks, ds)
+	tr.decisions, err = decisionsOf(ctx, tx, tenant, s)
+	markDecisionBlocked(tr.tasks, tr.decisions)
 	return tr, err
 }
 

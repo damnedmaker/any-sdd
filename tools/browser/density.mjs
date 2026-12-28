@@ -199,6 +199,26 @@ try {
   const border = await mp.evaluate(() => getComputedStyle(document.querySelector(".col")).borderTopWidth);
   if (border !== "2px") failures.push(`prefers-contrast: more: .col border is ${border}, want 2px`);
   await more.close();
+  // the red "!" (the demo spec has an open question): a 44px target that never drags its card and opens the question
+  const mctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const bp = await mctx.newPage();
+  await bp.goto(base + "/", { waitUntil: "networkidle" });
+  const mark = bp.locator(".bcard .qmark");
+  const box = await mark.boundingBox();
+  if (box.width < 44 || box.height < 44) failures.push(`mark: tap target is ${box.width}x${box.height}, under 44px`);
+  await bp.evaluate(() => document.addEventListener("dragstart", (e) => { window.__dragged = !e.defaultPrevented; }));
+  await mark.hover();
+  await bp.mouse.down();
+  await bp.mouse.move(box.x + 300, box.y, { steps: 5 });
+  await bp.mouse.up();
+  if (await bp.evaluate(() => window.__dragged)) failures.push("mark: dragging it drags the card");
+  const reloaded = bp.waitForEvent("load", { timeout: 5000 });
+  await bp.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await reloaded.catch(() => failures.push("board: no reload when the tab becomes visible"));
+  await mark.click();
+  await bp.waitForURL(/approvals#decision-\d+$/);
+  if (!(await bp.evaluate(() => document.querySelector(".decision:target")))) failures.push("mark: no decision is targeted");
+  await mctx.close();
 } finally {
   if (browser) await browser.close();
   stop();

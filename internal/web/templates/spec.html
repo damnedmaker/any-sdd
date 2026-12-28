@@ -2,7 +2,7 @@
 <div class="crumbs"><a href="/specs">Specs</a> / {{$s.Name}}</div>
 {{with .Error}}<p class="err">{{.}}</p>{{end}}
 <div class="ed-head">
-<h1 class="si-cell">{{specIcon $s}}{{$s.Name}} <span class="badge {{$s.Status}}">{{$s.Status}}</span></h1>
+<h1 class="si-cell">{{specIcon $s}}{{template "qmark" $s}}{{$s.Name}} <span class="badge {{$s.Status}}">{{$s.Status}}</span></h1>
 <div class="push"><a class="btn" href="{{$o}}/graph">Graph</a> <a class="btn" href="{{$o}}/approvals">Review{{with .OpenDecisions}} ({{.}} open decision{{if ne . 1}}s{{end}}){{end}}</a> <a class="btn" href="{{$o}}/edit">Edit</a> <a class="btn primary" href="{{$o}}/outline/plan">Open editor</a></div>
 </div>
 <p>{{$s.Title}}</p>
@@ -20,7 +20,7 @@
 <progress max="100" value="{{.View.Progress.Percent}}">{{.View.Progress.Percent}}%</progress>
 <p class="muted">{{range $st, $n := .View.Progress.ByStatus}}{{$st}}: {{$n}} {{else}}no tasks{{end}}</p></section>
 <section class="panel"><h2>Blockers</h2>
-<ul>{{range .View.BlockedBy}}<li>{{.}}</li>{{else}}<li class="muted">none</li>{{end}}</ul></section>
+<ul>{{range .View.BlockedBy}}<li><a href="{{refURL .}}">{{.}}</a></li>{{else}}<li class="muted">none</li>{{end}}</ul></section>
 <section class="panel"><h2>Approval</h2>
 {{with .View.Approval}}<p><span class="badge {{.Verdict}}">{{.Verdict}}</span> by {{.By}} at {{.At.Format "2006-01-02 15:04"}}{{if .Note}}: {{.Note}}{{end}}</p>{{else}}<p class="muted">none yet</p>{{end}}</section>
 </div>

@@ -89,6 +89,7 @@
   var MAX_STEP = 14;
   var touch = null;
   var lastPointer = "";
+  var onMark = false;
 
   function touchEnd() {
     if (!touch) { return; }
@@ -155,9 +156,10 @@
 
   board.addEventListener("pointerdown", function (e) {
     lastPointer = e.pointerType;
+    onMark = !!(e.target.closest && e.target.closest(".qmark"));
     if (e.pointerType !== "touch" || touch) { return; }
     var card = e.target.closest && e.target.closest(".bcard");
-    if (!card || e.target.closest("button, input, select, textarea")) { return; }
+    if (!card || onMark || e.target.closest("button, input, select, textarea")) { return; }
     touch = { id: e.pointerId, card: card, x: e.clientX, y: e.clientY, ghost: null };
     touch.timer = setTimeout(touchStart, HOLD_MS);
   });
@@ -198,7 +200,7 @@
   board.addEventListener("dragstart", function (e) {
     var card = e.target.closest && e.target.closest(".bcard");
     if (!card) { return; }
-    if (lastPointer === "touch") { e.preventDefault(); return; }
+    if (lastPointer === "touch" || onMark) { e.preventDefault(); return; }
     dragged = card;
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", card.dataset.moves);
@@ -218,5 +220,13 @@
   board.addEventListener("dragend", function () {
     dragged = null;
     clearDrops();
+  });
+
+  // Coming back to the tab reloads the board, unless a card is held or dragged.
+  // Not location.reload(): after a refused move that would post the move again.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && !touch && !dragged) {
+      window.location.replace("/" + window.location.search);
+    }
   });
 })();

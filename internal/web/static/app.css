@@ -856,6 +856,15 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .si-in_progress { color: var(--run); }
 .si-done { color: var(--ok); }
 .si-blocked { color: var(--err); }
+/* the red "!" of a spec that waits for a person: a 44px target around a small
+   disc, pulled in by negative margins so rows and headings keep their height */
+.qmark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -12px -10px; vertical-align: middle; position: relative; }
+.qmark span { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--err); color: var(--md-sys-color-on-error); font-size: 0.875rem; font-weight: 800; line-height: 1; }
+.qmark:hover { text-decoration: none; }
+.si-cell a.qmark { min-width: 44px; overflow: visible; }
+:root[data-contrast="epaper"] a.qmark { text-decoration: none; }
+:root[data-contrast="epaper"] .decision:target { border-width: 4px; } /* no animation there */
+a.badge:hover { text-decoration: underline; }
 .si-cell { display: inline-flex; align-items: center; gap: var(--app-space-2); min-width: 0; max-width: 100%; }
 .si-cell a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 h1 .si { width: 1.125rem; height: 1.125rem; }
@@ -1005,6 +1014,8 @@ details.mermaid-src summary { cursor: pointer; font-weight: 600; }
 details.mermaid-src button { margin: var(--app-space-2) 0; }
 
 .decision { margin: var(--app-space-4) 0; }
+.decision:target { animation: flash 2.5s ease-out; scroll-margin-top: var(--app-space-4); }
+@keyframes flash { 0%, 40% { outline: 3px solid var(--err); background: var(--err-soft); } 100% { outline: 3px solid transparent; } }
 .decision details { margin-top: var(--app-space-2); }
 .pre { white-space: pre-wrap; }
 textarea.note { field-sizing: content; min-height: 3.5rem; max-height: 20rem; width: 100%; box-sizing: border-box; }

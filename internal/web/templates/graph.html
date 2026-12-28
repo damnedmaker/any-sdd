@@ -26,7 +26,7 @@
 <h2>Nodes</h2>
 <table>
 <tr><th>Node</th><th>Title</th><th>Status</th><th>Progress</th></tr>
-{{range .Rows}}<tr><td><a href="{{.URL}}">{{.Ref}}</a></td><td>{{.Title}}{{if .External}} <span class="muted">(other spec)</span>{{end}}</td><td><span class="badge {{.Status}}">{{.Status}}</span>{{if .Blocked}} <span class="badge blocked">blocked</span>{{end}}{{if eq (print .Kind) "blocker"}} <span class="badge blocker">blocker</span>{{end}}</td><td class="mono">{{if .Total}}{{.Done}}/{{.Total}}{{end}}</td></tr>
+{{range .Rows}}<tr><td><a href="{{.URL}}">{{.Ref}}</a></td><td>{{.Title}}{{if .External}} <span class="muted">(other spec)</span>{{end}}</td><td><span class="badge {{.Status}}">{{.Status}}</span>{{if .Blocked}} {{template "blockedbadge" .Waits}}{{end}}{{if eq (print .Kind) "blocker"}} <span class="badge blocker">blocker</span>{{end}}</td><td class="mono">{{if .Total}}{{.Done}}/{{.Total}}{{end}}</td></tr>
 {{else}}<tr><td colspan="4" class="muted">no nodes</td></tr>{{end}}
 </table>
 <details class="mermaid-src">

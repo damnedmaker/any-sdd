@@ -111,8 +111,24 @@ func (e *Engine) ListSpecs(ctx context.Context, p sdd.Principal, f sdd.SpecFilte
 	return out, err
 }
 
-// withProgress sets Progress and Blocked on each spec from the tenant's tasks and edges,
-// loaded once instead of one tree per spec.
+// markOpen sets OpenDecisions and OpenBlockers of s; ds and tasks are of s or of
+// the whole tenant, both in id order.
+func markOpen(s *sdd.Spec, ds []sdd.Decision, tasks []sdd.Task) {
+	for _, d := range ds {
+		if d.Spec == s.Name && d.Task == nil && d.Open() {
+			s.OpenDecisions = append(s.OpenDecisions, d.ID)
+		}
+	}
+	for _, t := range tasks {
+		if t.Kind == sdd.KindBlocker && t.Status != sdd.TaskDone && t.Status != sdd.TaskDropped {
+			s.OpenBlockers = append(s.OpenBlockers, t.ID)
+		}
+	}
+}
+
+// withProgress sets Progress, Blocked, BlockedBy and the open decisions and
+// blockers on each spec, from the tenant's tasks, edges and decisions loaded once
+// instead of one tree per spec.
 func withProgress(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, specs []sdd.Spec) error {
 	tasks, err := tx.ListTasks(ctx, tenant, store.TaskQuery{})
 	if err != nil {
@@ -154,6 +170,8 @@ func withProgress(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, specs 
 		pr, _ := sdd.Rollup(tasksOf[s.Name], edgesOf[s.Name], blocked)
 		specs[i].Progress = &pr
 		specs[i].Blocked = len(blocked[s.Ref()]) > 0
+		specs[i].BlockedBy = blocked[s.Ref()]
+		markOpen(&specs[i], ds, tasksOf[s.Name])
 	}
 	return nil
 }
@@ -177,6 +195,7 @@ func (e *Engine) GetSpec(ctx context.Context, p sdd.Principal, ref string) (v sd
 		}
 		v.Progress, _ = sdd.Rollup(tr.tasks, tr.edges, tr.blocked)
 		v.BlockedBy = tr.blocked[v.Spec.Ref()]
+		markOpen(&v.Spec, tr.decisions, tr.tasks)
 		as, err := tx.ListApprovals(ctx, p.TenantID, v.Spec.ID)
 		if len(as) > 0 {
 			v.Approval = &as[0]
