@@ -232,7 +232,7 @@ func (e *Engine) UpdateSpec(ctx context.Context, p sdd.Principal, ref string, pa
 			return err
 		}
 		if patch.Title != nil || patch.Labels != nil || patch.BaseLOC != nil {
-			in := sdd.SpecInput{Name: s.Name, Title: s.Title, Labels: s.Labels}
+			in := sdd.SpecInput{Name: s.Name, Title: s.Title, Labels: s.Labels, BaseLOC: patch.BaseLOC}
 			if patch.Title != nil {
 				in.Title = *patch.Title
 			}

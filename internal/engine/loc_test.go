@@ -55,4 +55,45 @@ func TestSpecEstimateOfLinesChanged(t *testing.T) {
 	}
 	must(e.Decide(ctx, writer, root.ID, sdd.DecideInput{Answer: "neither"}))
 	want("own answer", "+100")
+	must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "n", Title: "T"}))
+	d = must(e.AddDecision(ctx, writer, "n", sdd.DecisionInput{Question: "q?", Options: []string{"a", "b"}, OptionLOC: []*int{n(1), nil}, Recommended: -1, Chosen: -1}))
+	must(e.Decide(ctx, writer, d.ID, sdd.DecideInput{Answer: "neither"}))
+	if l := must(e.GetSpec(ctx, writer, "n")).Spec.LOC; l != nil {
+		t.Errorf("total with no reachable estimate and no base = %v", l)
+	}
+}
+
+// An agent may correct estimates without owning the spec, also on an answered
+// question of an approved spec; nothing else of the decision changes.
+func TestAgentCorrectsEstimates(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	n := func(v int) *int { return &v }
+	agent := who(tenantA, "w", "ap")
+	agent.Agent, agent.Session = "kagent/impl", "s1"
+	fix := func(id int64, loc int, text, note string) (sdd.Decision, error) {
+		return e.Decide(ctx, agent, id, sdd.DecideInput{Note: note, Options: []sdd.OptionEdit{{ID: 1, Text: text, LOC: n(loc)}, {ID: 2, Text: "b"}}})
+	}
+
+	inReview(t, e, "draft")
+	open := newDecision(t, e, "draft", "open?")
+	if d := must(fix(open.ID, 7, "a", "")); d.LOC(0) == nil || *d.LOC(0) != 7 || d.State != "open" {
+		t.Errorf("open decision after the correction = %+v", d)
+	}
+
+	approved(t, e, "s")
+	decided := newDecision(t, e, "s", "decided?")
+	before := must(choose(t, e, decided.ID, 0))
+	d := must(fix(decided.ID, 9, "a", ""))
+	if d.LOC(0) == nil || *d.LOC(0) != 9 || d.Chosen != 0 || d.DecidedBy != before.DecidedBy || d.State != before.State {
+		t.Errorf("decided decision after the correction = %+v", d)
+	}
+	if got := must(e.GetSpec(ctx, writer, "s")).Spec.Status; got != sdd.SpecApproved {
+		t.Errorf("status = %s", got)
+	}
+	for _, c := range []struct{ text, note string }{{"a2", ""}, {"a", "why"}} {
+		if _, err := fix(decided.ID, 11, c.text, c.note); err == nil {
+			t.Errorf("an edit of text %q, note %q passed as an estimate correction", c.text, c.note)
+		}
+	}
 }

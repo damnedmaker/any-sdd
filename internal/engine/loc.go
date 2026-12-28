@@ -6,7 +6,8 @@ import "github.com/szymonrychu/any-sdd/internal/sdd"
 // decisions of one spec: the chosen option of a decided question, the smallest
 // to the largest of an open one, each with the follow-ups under that option.
 // Retired questions, own answers and locked branches add nothing, nor does an
-// option without estimate. Nil when neither base nor any option is estimated.
+// option without estimate. Nil when there is no base and no reachable option is
+// estimated.
 func estimate(base *int, ds []sdd.Decision) *sdd.LOCRange {
 	estimated := base != nil
 	roots := []sdd.Decision{}
@@ -15,17 +16,11 @@ func estimate(base *int, ds []sdd.Decision) *sdd.LOCRange {
 		if d.Retired() {
 			continue
 		}
-		for i := range d.OptionLOC {
-			estimated = estimated || d.LOC(i) != nil
-		}
 		if d.Parent == 0 {
 			roots = append(roots, d)
 		} else {
 			kids[d.Parent] = append(kids[d.Parent], d)
 		}
-	}
-	if !estimated {
-		return nil
 	}
 	// follow-ups are reached from roots only, so a loop in the rows is never walked
 	var sum func([]sdd.Decision, int) sdd.LOCRange
@@ -38,7 +33,7 @@ func estimate(base *int, ds []sdd.Decision) *sdd.LOCRange {
 		}
 		n := 0
 		if v := d.LOC(i); v != nil {
-			n = *v
+			n, estimated = *v, true
 		}
 		return sum(under, n)
 	}
@@ -66,5 +61,8 @@ func estimate(base *int, ds []sdd.Decision) *sdd.LOCRange {
 		n = *base
 	}
 	total := sum(roots, n)
+	if !estimated {
+		return nil
+	}
 	return &total
 }

@@ -156,6 +156,11 @@ func (in DecisionInput) Validate() error {
 	if len(in.OptionLOC) != 0 && len(in.OptionLOC) != len(in.Options) {
 		return invalid("option_loc has one entry per option")
 	}
+	for _, v := range in.OptionLOC {
+		if err := validLOC("option_loc", v); err != nil {
+			return err
+		}
+	}
 	if err := validChoice("recommended", in.Recommended, len(in.Options)); err != nil {
 		return err
 	}
@@ -199,6 +204,9 @@ func validOptionEdits(opts []OptionEdit) error {
 			return invalid("option ids must be positive and used once")
 		}
 		seen[o.ID] = o.ID != 0
+		if err := validLOC("loc", o.LOC); err != nil {
+			return err
+		}
 	}
 	return nil
 }

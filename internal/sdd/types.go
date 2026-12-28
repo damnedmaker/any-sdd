@@ -256,7 +256,7 @@ type SpecPatch struct {
 	Labels *[]string   `json:"labels,omitempty"`
 	Status *SpecStatus `json:"status,omitempty"`
 	// BaseLOC is the base of the estimated total.
-	BaseLOC *int `json:"base_loc,omitempty"`
+	BaseLOC *int `json:"base_loc,omitempty" jsonschema:"lines changed against the base so far; the estimated total adds the options to it"`
 }
 
 // SpecFilter narrows ListSpecs; zero values mean any.

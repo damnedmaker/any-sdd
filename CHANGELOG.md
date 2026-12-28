@@ -6,7 +6,7 @@
 
 ### Added
 
-- Optional estimates of lines changed: one per decision option (`option_loc` on `decision_add`, `loc` in an options edit) and a base on the spec (`base_loc`, `--base-loc` in the CLI), over MCP, HTTP API and admin import-origin.
+- Optional estimates of lines changed: one per decision option (`option_loc` on `decision_add`, `loc` in an options edit) and a base on the spec (`base_loc`, `--base-loc` in the CLI), over MCP, HTTP API and admin import-origin, each within +/-10000000. An options edit that differs only in `loc` corrects estimates also on answered and frozen decisions, by any writer.
 - A spec answers `loc`, base plus chosen options, as a range while questions are open. The web UI shows it on the board, the spec, review and step pages, and each option's estimate with the option.
 - Admin backups carry the estimates; a backup made by an older version does not restore into this one.
 

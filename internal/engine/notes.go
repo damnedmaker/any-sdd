@@ -238,7 +238,9 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 			return fmt.Errorf("%w: decision %d is %s", sdd.ErrConflict, id, retiredState(d))
 		}
 		op := sdd.OpDecided
-		agentAnswer := p.Agent != "" && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0)
+		// correcting estimates changes no choice: no agent or freeze rule applies
+		estimates := locOnly(d, in)
+		agentAnswer := p.Agent != "" && !estimates && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0)
 		if agentAnswer {
 			if err := agentOwns(ctx, tx, p, s, "decides"); err != nil {
 				return err
@@ -252,8 +254,10 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 		if agentAnswer && (d.Chosen >= 0 || d.Answer != "") {
 			return fmt.Errorf("%w: decision %d is already decided", sdd.ErrConflict, id)
 		}
-		if err := frozen(s, d, in); err != nil {
-			return err
+		if !estimates {
+			if err := frozen(s, d, in); err != nil {
+				return err
+			}
 		}
 		switch {
 		case in.Chosen != nil:
@@ -362,6 +366,22 @@ func frozen(s sdd.Spec, d sdd.Decision, in sdd.DecideInput) error {
 		return fmt.Errorf("%w: answers are frozen once the spec is approved (decision %d is decided)", sdd.ErrConflict, d.ID)
 	}
 	return nil
+}
+
+// locOnly reports whether in edits the options of d and differs in estimates
+// only: same ids, order and texts, no other note.
+func locOnly(d sdd.Decision, in sdd.DecideInput) bool {
+	if len(in.Options) != len(d.Options) || in.Note != "" && in.Note != d.Note {
+		return false
+	}
+	changed := false
+	for i, o := range in.Options {
+		if o.ID != d.OptionIDs[i] || o.Text != d.Options[i] {
+			return false
+		}
+		changed = changed || o.LOC != nil && (d.LOC(i) == nil || *d.LOC(i) != *o.LOC)
+	}
+	return changed
 }
 
 // editOptions replaces the option list of d by edits (kept ids, new ids above
