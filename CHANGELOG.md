@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- docs: a migration guide for upgrades and for moving a local database to a shared instance.
 - docs: the Helm install command now sets the OIDC audience and the public URL the server requires, and shows how to turn on the web UI.
 - Docs: the docs indexes show a picture of the web UI.
 
