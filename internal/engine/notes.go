@@ -115,7 +115,7 @@ func (e *Engine) AddDecision(ctx context.Context, p sdd.Principal, ref string, i
 				return err
 			}
 		}
-		if d, err = tx.InsertDecisionUnder(ctx, p.TenantID, s.ID, task, in, link, p.Subject); err != nil {
+		if d, err = tx.InsertDecisionUnder(ctx, p.TenantID, s.ID, task, in, link, p.Subject, p.Who()); err != nil {
 			return err
 		}
 		if in.Card != 0 {
@@ -265,12 +265,12 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 			if err := check.Validate(); err != nil {
 				return err
 			}
-			if err := tx.SetDecision(ctx, p.TenantID, id, *in.Chosen, in.Note, p.Subject); err != nil {
+			if err := tx.SetDecision(ctx, p.TenantID, id, *in.Chosen, in.Note, p.Subject, p.Who()); err != nil {
 				return err
 			}
 		case in.Answer != "":
 			op = sdd.OpAnswered
-			if err := tx.SetDecisionAnswer(ctx, p.TenantID, id, in.Answer, in.Note, p.Subject); err != nil {
+			if err := tx.SetDecisionAnswer(ctx, p.TenantID, id, in.Answer, in.Note, p.Subject, p.Who()); err != nil {
 				return err
 			}
 		case len(in.Options) > 0:

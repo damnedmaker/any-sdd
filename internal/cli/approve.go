@@ -46,7 +46,7 @@ func newApprovalsCmd() *cobra.Command {
 					return result{}, err
 				}
 				return rows(as, func(a sdd.Approval) []any {
-					return []any{a.Verdict, a.By, a.At.Format(time.RFC3339), a.Note}
+					return []any{a.Verdict, a.ByName, a.At.Format(time.RFC3339), a.Note}
 				}), nil
 			})
 		},

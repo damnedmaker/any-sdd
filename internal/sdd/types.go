@@ -3,6 +3,7 @@
 package sdd
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
@@ -42,6 +43,7 @@ const WildcardGroup = "*"
 // Principal is the authenticated caller.
 type Principal struct {
 	Subject   string   `json:"subject"`
+	Name      string   `json:"name,omitempty"` // the login's display name
 	TenantID  TenantID `json:"tenant_id"`
 	Groups    []string `json:"groups"`
 	Admin     bool     `json:"admin"`
@@ -49,6 +51,14 @@ type Principal struct {
 	Session   string   `json:"session,omitempty"`
 	AllGroups bool     `json:"-"` // set only by the local principal loader from "*"
 }
+
+// Who names the principal on an answer or approval: the agent, else the
+// login's display name, else the subject.
+func (p Principal) Who() string { return cmp.Or(p.Agent, p.Name, p.Subject) }
+
+// UnknownWho names who answered or approved on a record written before names
+// were kept.
+const UnknownWho = "unknown"
 
 // SubjectError is a sentinel (ErrNotFound or ErrExists) naming the entity the
 // caller asked for, such as "spec S-9". The subject comes from the caller's own
@@ -430,7 +440,8 @@ type Approval struct {
 	Spec     string          `json:"spec"`
 	Verdict  Verdict         `json:"verdict"`
 	Note     string          `json:"note"`
-	By       string          `json:"by"`
+	By       string          `json:"by"`      // token subject
+	ByName   string          `json:"by_name"` // display name or agent name; "unknown" on old records
 	At       time.Time       `json:"at"`
 	Versions map[DocKind]int `json:"versions"` // latest version of each kind at approval time
 }

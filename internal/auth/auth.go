@@ -194,13 +194,15 @@ func (v *Verifier) Identify(r *http.Request) (sdd.Principal, error) {
 	return p, nil
 }
 
-// MapClaims maps verified token claims to a principal (subject and groups)
-// per auth.claims, before access.admins resolve; it is the one mapping the
+// MapClaims maps verified token claims to a principal (subject, groups per
+// auth.claims, and the display name from preferred_username or name), before access.admins resolve; it is the one mapping the
 // bearer authenticator and the web login share. Tenants come only from
 // groups: without tenancy.tenants the tenant is tenancy.default_tenant, with
 // them it is left empty and Select sets it per request.
 func (v *Verifier) MapClaims(claims map[string]any, subject string) sdd.Principal {
-	p := sdd.Principal{Subject: subject, Groups: v.groups(claims)}
+	username, _ := claims["preferred_username"].(string)
+	name, _ := claims["name"].(string)
+	p := sdd.Principal{Subject: subject, Name: cmp.Or(username, name), Groups: v.groups(claims)}
 	if ten := v.live(); len(ten.Tenants) == 0 {
 		p.TenantID = sdd.TenantID(ten.DefaultTenant)
 	}

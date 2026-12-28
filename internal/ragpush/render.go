@@ -188,7 +188,7 @@ func renderIndex(in Input) string {
 		v.Spec.Title, v.Spec.Ref(), v.Spec.Name, v.Spec.Ref(), l.Tenant, l.spec(v.Spec), v.Spec.Status, strings.Join(v.Spec.Labels, ", "))
 	fmt.Fprintf(&b, "- Progress: %d of %d tasks done (%d%%)\n", v.Progress.Done, v.Progress.Total, v.Progress.Percent)
 	if a := v.Approval; a != nil {
-		fmt.Fprintf(&b, "- Latest approval: %s by %s on %s", a.Verdict, a.By, a.At.UTC().Format("2006-01-02"))
+		fmt.Fprintf(&b, "- Latest approval: %s by %s on %s", a.Verdict, a.ByName, a.At.UTC().Format("2006-01-02"))
 		if a.Note != "" {
 			fmt.Fprintf(&b, ": %s", a.Note)
 		}

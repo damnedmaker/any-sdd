@@ -13,7 +13,7 @@ import (
 func TestMigrateCreatesDatabaseAndExits(t *testing.T) {
 	dir := t.TempDir()
 	out, _, err := run(t, "data_dir: "+dir+"\n", "--tenant", "acme", "migrate")
-	if err != nil || out != "migrated sqlite to version 15\n" {
+	if err != nil || out != "migrated sqlite to version 16\n" {
 		t.Fatalf("out %q err %v", out, err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "tenants", "acme.db")); err != nil {
@@ -29,7 +29,7 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 			Driver  string
 			Version int64
 		}
-		if err != nil || json.Unmarshal([]byte(out), &got) != nil || got.Driver != "sqlite" || got.Version != 15 {
+		if err != nil || json.Unmarshal([]byte(out), &got) != nil || got.Driver != "sqlite" || got.Version != 16 {
 			t.Fatalf("out %q err %v", out, err)
 		}
 	}
@@ -38,15 +38,15 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 func TestMigrateDown(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "x.db")
 	yaml := "database: {url: 'file:" + path + "'}\n"
-	_, _, err := run(t, yaml, "migrate", "down", "15")
+	_, _, err := run(t, yaml, "migrate", "down", "16")
 	if _, statErr := os.Stat(path); cli.ExitCode(err) != cli.ExitRuntime || !os.IsNotExist(statErr) {
 		t.Fatalf("missing database: err %v, stat %v", err, statErr)
 	}
 	if _, _, err := run(t, yaml, "migrate"); err != nil {
 		t.Fatal(err)
 	}
-	out, _, err := run(t, yaml, "migrate", "down", "15")
-	if err != nil || out != "sqlite is at version 15\n" {
+	out, _, err := run(t, yaml, "migrate", "down", "16")
+	if err != nil || out != "sqlite is at version 16\n" {
 		t.Fatalf("out %q err %v", out, err)
 	}
 	if _, _, err := run(t, yaml, "migrate", "down", "x"); cli.ExitCode(err) != cli.ExitUsage {

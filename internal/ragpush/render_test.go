@@ -42,7 +42,7 @@ func TestRenderFileSet(t *testing.T) {
 		{DocMeta: meta("adr", 3), Body: "ADR body.\n"},
 	}
 	v := sdd.SpecView{Spec: spec, Progress: sdd.Progress{Done: 1, Total: 3, Percent: 33},
-		Approval: &sdd.Approval{Verdict: sdd.VerdictApprove, By: "bob", At: at, Note: "good"}}
+		Approval: &sdd.Approval{Verdict: sdd.VerdictApprove, ByName: "bob", At: at, Note: "good"}}
 	for _, d := range docs {
 		v.Docs = append(v.Docs, d.DocMeta)
 	}

@@ -89,6 +89,8 @@ func TestUpDownUpKeepsRows(t *testing.T) {
 			for _, q := range []string{
 				`INSERT INTO specs (tenant_id, name, title, created_by) VALUES ('t', 's', 'S', 'u')`,
 				`INSERT INTO tasks (tenant_id, spec_id, title, created_by) VALUES ('t', 1, 'k', 'u')`,
+				`INSERT INTO approvals (tenant_id, spec_id, verdict, note, by_subject, by_name, versions) VALUES ('t', 1, 'approve', 'n', 'u', 'U', '{}')`,
+				`INSERT INTO decisions (tenant_id, spec_id, question, options, recommended, chosen, note, decided_by, decided_name, created_by) VALUES ('t', 1, 'q', '[]', -1, 0, '', 'u', 'U', 'u')`,
 			} {
 				if _, err := db.Exec(q); err != nil {
 					t.Fatal(err)
@@ -117,6 +119,13 @@ func TestUpDownUpKeepsRows(t *testing.T) {
 			err := db.QueryRow("SELECT k.title, s.fixture FROM tasks k JOIN specs s ON s.id = k.spec_id").Scan(&title, &fixture)
 			if err != nil || title != "k" || fixture != "" {
 				t.Errorf("rows after up, down, up: %q %q (%v)", title, fixture, err)
+			}
+			// the rows stay, their names are gone with the reverted columns
+			for _, q := range []string{`SELECT by_subject, by_name FROM approvals`, `SELECT decided_by, decided_name FROM decisions`} {
+				var by, name string
+				if err := db.QueryRow(q).Scan(&by, &name); err != nil || by != "u" || name != "" {
+					t.Errorf("%s after up, down, up: %q %q (%v)", q, by, name, err)
+				}
 			}
 		})
 	}

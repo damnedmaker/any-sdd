@@ -4,6 +4,7 @@
 
 ### Added
 
+- Approvals and decision answers record and show who gave them: the agent name, else the login's display name. API and MCP answer `by_name` on approvals and `decided_by_name` on decisions; web, CLI and the rag push name it. Older records read `unknown`. Migration 16; admin backups made by an older version do not restore into this one.
 - `any-sdd migrate down <version>` takes the local database down to a schema version. Every migration after 15 carries a Down section; earlier ones are forward-only.
 
 ## v0.39.0 - 2026-12-28

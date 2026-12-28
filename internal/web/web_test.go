@@ -42,7 +42,7 @@ func (f *fakeService) GetSpec(_ context.Context, _ sdd.Principal, name string) (
 		Docs:      []sdd.DocMeta{{Spec: "alpha", Kind: sdd.DocPlan, Version: 3, CreatedBy: "ann"}},
 		Progress:  sdd.Progress{Done: 1, Total: 4, Percent: 25, ByStatus: map[sdd.TaskStatus]int{sdd.TaskDone: 1, sdd.TaskTodo: 3}},
 		BlockedBy: []sdd.Ref{{Type: sdd.NodeSpec, ID: 9}},
-		Approval:  &sdd.Approval{Verdict: sdd.VerdictApprove, By: "bob", At: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)},
+		Approval:  &sdd.Approval{Verdict: sdd.VerdictApprove, ByName: "bob", At: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)},
 	}, nil
 }
 

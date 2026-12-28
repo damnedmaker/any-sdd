@@ -61,21 +61,21 @@ func Fill(t *testing.T, s *store.Store) {
 			if _, err := tx.InsertComment(ctx, tenant, sp.ID, a.ID, "a comment", "bob"); err != nil {
 				return err
 			}
-			if _, err := tx.InsertDecision(ctx, tenant, sp.ID, 0, sdd.DecisionInput{Question: "open?", Options: []string{"x", "y"}, OptionLOC: []*int{new(120), nil}, Recommended: 1, Chosen: -1}, "alice"); err != nil {
+			if _, err := tx.InsertDecision(ctx, tenant, sp.ID, 0, sdd.DecisionInput{Question: "open?", Options: []string{"x", "y"}, OptionLOC: []*int{new(120), nil}, Recommended: 1, Chosen: -1}, "alice", "alice"); err != nil {
 				return err
 			}
-			chosen, err := tx.InsertDecision(ctx, tenant, sp.ID, a.ID, sdd.DecisionInput{Question: "chosen?", Options: []string{"x", "y"}, Recommended: 0, Chosen: 0, Note: "n"}, "bob")
+			chosen, err := tx.InsertDecision(ctx, tenant, sp.ID, a.ID, sdd.DecisionInput{Question: "chosen?", Options: []string{"x", "y"}, Recommended: 0, Chosen: 0, Note: "n"}, "bob", "bob")
 			if err != nil {
 				return err
 			}
-			replaced, err := tx.InsertDecision(ctx, tenant, sp.ID, 0, sdd.DecisionInput{Question: "replaced?", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1}, "alice")
+			replaced, err := tx.InsertDecision(ctx, tenant, sp.ID, 0, sdd.DecisionInput{Question: "replaced?", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1}, "alice", "alice")
 			if err != nil {
 				return err
 			}
 			if err := tx.RetireDecision(ctx, tenant, replaced.ID, chosen.ID, ""); err != nil {
 				return err
 			}
-			withdrawn, err := tx.InsertDecision(ctx, tenant, sp.ID, 0, sdd.DecisionInput{Question: "withdrawn?", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1}, "alice")
+			withdrawn, err := tx.InsertDecision(ctx, tenant, sp.ID, 0, sdd.DecisionInput{Question: "withdrawn?", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1}, "alice", "alice")
 			if err != nil {
 				return err
 			}

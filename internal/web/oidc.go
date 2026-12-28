@@ -75,7 +75,7 @@ func NewOIDC(ctx context.Context, c OIDCConfig) (*OIDC, error) {
 		SigningAlgs: c.SigningAlgs, Store: c.Sessions, Log: c.Log, Now: c.Now,
 		Map: func(claims map[string]any, subject string) (json.RawMessage, error) {
 			p := c.Map(claims, subject)
-			return json.Marshal(session{Subject: p.Subject, Tenant: string(p.TenantID), Groups: p.Groups})
+			return json.Marshal(session{Subject: p.Subject, Name: p.Name, Tenant: string(p.TenantID), Groups: p.Groups})
 		},
 	})
 	if err != nil {
@@ -88,12 +88,13 @@ func NewOIDC(ctx context.Context, c OIDCConfig) (*OIDC, error) {
 // set only without tenancy.tenants).
 type session struct {
 	Subject string   `json:"s"`
+	Name    string   `json:"n,omitempty"`
 	Tenant  string   `json:"t"`
 	Groups  []string `json:"g"`
 }
 
 func (s session) principal() sdd.Principal {
-	return sdd.Principal{Subject: s.Subject, TenantID: sdd.TenantID(s.Tenant), Groups: s.Groups}
+	return sdd.Principal{Subject: s.Subject, Name: s.Name, TenantID: sdd.TenantID(s.Tenant), Groups: s.Groups}
 }
 
 func identityOf(s oidcsession.Session) (session, error) {

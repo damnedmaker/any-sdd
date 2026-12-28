@@ -94,7 +94,7 @@ func (tx *Tx) SetDecisionOrigin(ctx context.Context, t sdd.TenantID, id int64, r
 	if decided == nil {
 		return nil
 	}
-	_, err := tx.exec(ctx, `UPDATE decisions SET decided_by = ?, decided_at = ? WHERE tenant_id = ? AND id = ?`,
-		decided.By, decided.created(), t, id)
+	_, err := tx.exec(ctx, `UPDATE decisions SET decided_by = ?, decided_name = ?, decided_at = ? WHERE tenant_id = ? AND id = ?`,
+		decided.By, decided.By, decided.created(), t, id)
 	return err
 }

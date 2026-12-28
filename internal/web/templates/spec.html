@@ -28,7 +28,7 @@
 <section class="panel"><h2>Needed by</h2>
 <ul>{{range .NeededBy}}<li>{{template "node" .}}</li>{{else}}<li class="muted">none</li>{{end}}</ul></section>
 <section class="panel"><h2>Approval</h2>
-{{with .View.Approval}}<p><span class="badge {{.Verdict}}">{{.Verdict}}</span> by {{.By}} at {{.At.Format "2006-01-02 15:04"}}{{if .Note}}: {{.Note}}{{end}}</p>{{else}}<p class="muted">none yet</p>{{end}}</section>
+{{with .View.Approval}}<p><span class="badge {{.Verdict}}">{{.Verdict}}</span> by {{.ByName}} at {{.At.Format "2006-01-02 15:04"}}{{if .Note}}: {{.Note}}{{end}}</p>{{else}}<p class="muted">none yet</p>{{end}}</section>
 </div>
 <div class="cols">
 <section class="panel wide"><h2>Documents</h2>

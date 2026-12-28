@@ -74,7 +74,7 @@ func newDecisionService() *decisionService {
 		decisions: []sdd.Decision{
 			{ID: 1, Spec: "alpha", Question: "Which <b>image</b>?", Options: []string{"own", "existing"}, Recommended: 0, Chosen: -1, Note: "context note"},
 			{ID: 2, Spec: "alpha", Question: "Who answers?", Options: []string{"writers", "approvers"}, Recommended: 0, Chosen: 1,
-				Note: "kept <i>note</i>", DecidedBy: "owner", DecidedAt: &at},
+				Note: "kept <i>note</i>", DecidedName: "owner", DecidedAt: &at},
 		},
 		outlineService: outlineService{tree: []sdd.OutlineNode{node(1, "Root", "Before.\n\n[[decision:1]]")}},
 	}

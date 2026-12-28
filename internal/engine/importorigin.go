@@ -372,12 +372,12 @@ func importDecision(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Sp
 		rep.count("decisions", false)
 		return err
 	}
-	d, err := tx.InsertDecision(ctx, p.TenantID, s.ID, task, di, o.By)
+	d, err := tx.InsertDecision(ctx, p.TenantID, s.ID, task, di, o.By, o.By)
 	if err != nil {
 		return err
 	}
 	if in.Answer != "" {
-		if err := tx.SetDecisionAnswer(ctx, p.TenantID, d.ID, in.Answer, in.Note, o.By); err != nil {
+		if err := tx.SetDecisionAnswer(ctx, p.TenantID, d.ID, in.Answer, in.Note, o.By, o.By); err != nil {
 			return err
 		}
 	}
