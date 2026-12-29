@@ -42,4 +42,21 @@ func TestNoBuildTaskStartsBeforeApproval(t *testing.T) {
 	start := sdd.TaskInProgress
 	_, err = e.UpdateTask(ctx, writer, probe.ID, sdd.TaskPatch{Labels: &[]string{}, Status: &start})
 	wantErr(t, err, sdd.ErrConflict)
+
+	// once work started, the label stays: in progress, in the same call as a
+	// move back, and after it
+	moveTask(t, e, probe.ID, sdd.TaskInProgress)
+	todo := sdd.TaskTodo
+	for _, p := range []sdd.TaskPatch{{Labels: &[]string{}}, {Labels: &[]string{}, Status: &todo}} {
+		_, err = e.UpdateTask(ctx, writer, probe.ID, p)
+		wantErr(t, err, sdd.ErrConflict)
+	}
+	moveTask(t, e, probe.ID, sdd.TaskTodo)
+	_, err = e.UpdateTask(ctx, writer, probe.ID, sdd.TaskPatch{Labels: &[]string{}})
+	wantErr(t, err, sdd.ErrConflict)
+	// a never-started task may drop it
+	fresh := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "fresh", Labels: research}))
+	if got := must(e.UpdateTask(ctx, writer, fresh.ID, sdd.TaskPatch{Labels: &[]string{}})); len(got.Labels) != 0 {
+		t.Fatalf("labels = %v", got.Labels)
+	}
 }

@@ -200,8 +200,9 @@ func getTask(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, id sdd.Task
 // started moves an approved spec to in_progress.
 func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID, patch sdd.TaskPatch) (t sdd.Task, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
-		if patch.Status != nil && *patch.Status == sdd.TaskInProgress {
-			// it may start the spec: before its status is read, see checkStart
+		if patch.Status != nil && *patch.Status == sdd.TaskInProgress || patch.Labels != nil {
+			// a start may start the spec (see checkStart), and a dropped label
+			// must not slip past a start: both before the status is read
 			if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
 				return err
 			}
@@ -222,6 +223,11 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 				in.Labels = *patch.Labels
 				if slices.Contains(in.Labels, sdd.LabelResearch) && !slices.Contains(t.Labels, sdd.LabelResearch) {
 					return fmt.Errorf("%w: label %s is set when a task is created and cannot be added to %s", sdd.ErrConflict, sdd.LabelResearch, t.Ref())
+				}
+				if slices.Contains(t.Labels, sdd.LabelResearch) && !slices.Contains(in.Labels, sdd.LabelResearch) {
+					if err := researchRemovable(ctx, tx, p.TenantID, t); err != nil {
+						return err
+					}
 				}
 				t.Labels = in.Labels // a start in the same call is judged by the new labels
 			}
@@ -261,6 +267,27 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 		}
 	}
 	return t, nil
+}
+
+// researchRemovable refuses to drop the research label once t has left todo or
+// was ever started: it would hide from the approver that work began before the
+// approval.
+func researchRemovable(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, t sdd.Task) error {
+	refused := fmt.Errorf("%w: label %s cannot be removed from %s: it has left todo or was started before", sdd.ErrConflict, sdd.LabelResearch, t.Ref())
+	if t.Status != sdd.TaskTodo {
+		return refused
+	}
+	evs, err := tx.Events(ctx, tenant, store.EventQuery{Task: t.ID, Kind: sdd.EvTaskStatus})
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(evs, func(e sdd.Event) bool {
+		to := sdd.TaskStatus(e.Detail["to"])
+		return to == sdd.TaskInProgress || to == sdd.TaskReview || to == sdd.TaskDone
+	}) {
+		return refused
+	}
+	return nil
 }
 
 // setTaskStatus moves t to to with task_status; starting a task of an approved

@@ -4,7 +4,7 @@
 
 ### Changed
 
-- **Breaking:** no task of a spec in draft or review starts, for people and agents: moving it to `in_progress`, or creating it as `in_progress` or `review`, is refused. Blocker tasks and tasks labelled `research` are exempt. The `research` label can be set only when the task is created (`task create --label`, the new-task form, `labels` over MCP and API); the approval page lists those tasks. The admin import from another system keeps source statuses.
+- **Breaking:** no task of a spec in draft or review starts, for people and agents: moving it to `in_progress`, or creating it as `in_progress` or `review`, is refused. Blocker tasks and tasks labelled `research` are exempt. The `research` label can be set only when the task is created (`task create --label`, the new-task form, `labels` over MCP and API) and cannot be removed once the task has left `todo` or was ever started; the approval page lists those tasks. A build task already in `review` on an unapproved spec cannot go back to `in_progress` until the spec is approved. The admin import from another system keeps source statuses.
 
 ### Added
 
