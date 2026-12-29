@@ -58,6 +58,13 @@ type Service interface {
 	// ListComments returns the comments of target, oldest first; a spec's
 	// list holds only the comments on the spec itself.
 	ListComments(ctx context.Context, p Principal, target string) ([]Comment, error)
+	// AddLink adds a typed link to target: a spec or a task.
+	AddLink(ctx context.Context, p Principal, target string, in LinkInput) (Link, error)
+	// ListLinks returns the links of target, oldest first; a spec's list also
+	// holds the links of its tasks.
+	ListLinks(ctx context.Context, p Principal, target string) ([]Link, error)
+	// RemoveLink removes the link with id.
+	RemoveLink(ctx context.Context, p Principal, id int64) error
 	// AddDecision records a decision on target (spec or task).
 	AddDecision(ctx context.Context, p Principal, target string, in DecisionInput) (Decision, error)
 	// Decide chooses an option of decision id (again to change it), marks it

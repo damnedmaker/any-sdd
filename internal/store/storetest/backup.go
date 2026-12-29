@@ -61,6 +61,11 @@ func Fill(t *testing.T, s *store.Store) {
 			if _, err := tx.InsertComment(ctx, tenant, sp.ID, a.ID, "a comment", "bob"); err != nil {
 				return err
 			}
+			for _, task := range []sdd.TaskID{0, a.ID} {
+				if _, err := tx.InsertLink(ctx, tenant, sp.ID, task, sdd.LinkInput{Kind: sdd.LinkCommit, URL: "https://example.com/c/1"}, "bob"); err != nil {
+					return err
+				}
+			}
 			if _, err := tx.InsertDecision(ctx, tenant, sp.ID, 0, sdd.DecisionInput{Question: "open?", Options: []string{"x", "y"}, OptionLOC: []*int{new(120), nil}, Recommended: 1, Chosen: -1}, "alice", "alice"); err != nil {
 				return err
 			}

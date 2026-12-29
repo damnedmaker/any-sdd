@@ -619,6 +619,8 @@ const (
 	EvEdgeAdded   EventKind = "edge_added"
 	EvEdgeRemoved EventKind = "edge_removed"
 	EvComment     EventKind = "comment_added"
+	EvLinkAdded   EventKind = "link_added"
+	EvLinkRemoved EventKind = "link_removed"
 	EvDecision    EventKind = "decision"
 )
 

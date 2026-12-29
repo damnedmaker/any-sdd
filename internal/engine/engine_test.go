@@ -35,6 +35,7 @@ func who(tenant sdd.TenantID, groups ...string) sdd.Principal {
 
 var (
 	writer   = who(tenantA, "w")
+	reader   = who(tenantA, "r")
 	approver = who(tenantA, "ap")
 )
 

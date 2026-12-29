@@ -1,6 +1,6 @@
 # Admin backup
 
-`any-sdd admin export` writes a full copy of a local database to a `.tar.gz`, and `admin import` restores it. The archive is portable: export from SQLite and import into Postgres, or the other way round. It holds every row of every tenant: specs, every document version, approvals, tasks, cards, comments, decisions, edges, history and the any-rag push cursor, with their ids. Only an admin can run the commands, and only against a local database (no HTTP endpoint, no remote).
+`any-sdd admin export` writes a full copy of a local database to a `.tar.gz`, and `admin import` restores it. The archive is portable: export from SQLite and import into Postgres, or the other way round. It holds every row of every tenant: specs, every document version, approvals, tasks, cards, comments, decisions, edges, links, history and the any-rag push cursor, with their ids. Only an admin can run the commands, and only against a local database (no HTTP endpoint, no remote).
 
 The design follows any-rag's admin backup: one NDJSON file of raw rows per table in a tar.gz, a manifest first, portable timestamps.
 

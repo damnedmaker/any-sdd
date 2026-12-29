@@ -97,9 +97,10 @@ upgrade() { # upgrade <driver> <url>
   send POST specs/upgrade/cards '{"kind":"plan","title":"Plan","body":"Written before the upgrade."}'
   send POST decisions '{"target":"upgrade","question":"Keep the data?","options":["Yes","No"],"recommended":0}'
   send POST decisions/1/decide '{"chosen":0,"note":"kept"}'
+  # before the approval: a build task added later sends the spec back to review
+  send POST tasks '{"spec":"upgrade","title":"Survive the upgrade","body":"Body"}'
   send PATCH specs/upgrade '{"status":"review"}'
   send POST specs/upgrade/approvals '{"verdict":"approve","note":"ok"}'
-  send POST tasks '{"spec":"upgrade","title":"Survive the upgrade","body":"Body"}'
   send PATCH tasks/1 '{"status":"in_progress"}'
   send POST comments '{"target":"T-1","body":"A comment."}'
   read_all "$tmp/written.json"

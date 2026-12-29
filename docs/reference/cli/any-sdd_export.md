@@ -4,7 +4,7 @@ Write one folder per spec as Markdown; comments may hold private text
 
 ### Synopsis
 
-Write every spec of the tenant, archived ones included, to <dir>/<spec>/ as Markdown files that any editor opens: index.md (status, decisions with their options and answers, all approvals, comments), one <kind>.md per document kind, tasks.md and one file per task with its comments. Where a kind has cards, <kind>.md is the outline of the working cards in <kind>/, which may hold unpublished changes, and <kind>.published.md is the latest published version; without cards <kind>.md is the latest published version. <dir> must be empty or new. Comments, notes and answers may hold private text: check the folder before you share it. The export is one way, it cannot be imported; admin export makes a copy that can.
+Write every spec of the tenant, archived ones included, to <dir>/<spec>/ as Markdown files that any editor opens: index.md (status, decisions with their options and answers, all approvals, comments, links), one <kind>.md per document kind, tasks.md and one file per task with its comments. Where a kind has cards, <kind>.md is the outline of the working cards in <kind>/, which may hold unpublished changes, and <kind>.published.md is the latest published version; without cards <kind>.md is the latest published version. <dir> must be empty or new. Comments, notes and answers may hold private text: check the folder before you share it. The export is one way, it cannot be imported; admin export makes a copy that can.
 
 ```
 any-sdd export <dir> [flags]

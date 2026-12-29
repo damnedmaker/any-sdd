@@ -90,6 +90,10 @@ func (f *fake) History(_ context.Context, _ sdd.Principal, fl sdd.HistoryFilter)
 	return []sdd.Event{{Seq: 3, Entity: sdd.Ref{Type: sdd.NodeSpec, ID: 1}}}, f.rec("History", fl.Spec, "/", fl.Task, "/", fl.After, "/", fl.Limit)
 }
 
+func (f *fake) RemoveLink(_ context.Context, _ sdd.Principal, id int64) error {
+	return f.rec("RemoveLink", id)
+}
+
 // serve runs the real api over f and returns a client for it.
 func serve(t *testing.T, f *fake, auth api.Authenticator) *client.Service {
 	t.Helper()
@@ -186,6 +190,9 @@ func TestEveryMethodRoundTrips(t *testing.T) {
 		{"RemoveEdge", func(c *client.Service) (string, error) {
 			return "", c.RemoveEdge(ctx, none, e)
 		}, "RemoveEdge T-1depends_onT-2", ""},
+		{"RemoveLink", func(c *client.Service) (string, error) {
+			return "", c.RemoveLink(ctx, none, 7)
+		}, "RemoveLink 7", ""},
 		{"Graph", func(c *client.Service) (string, error) {
 			v, err := c.Graph(ctx, none, "a")
 			return v.Spec, err

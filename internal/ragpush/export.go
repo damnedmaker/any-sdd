@@ -54,7 +54,7 @@ const maxExportName = 200
 func Export(in Input, approvals []sdd.Approval) []File {
 	in.Names = exportNames(in)
 	files := Render(in)
-	files[0].Body += exportRecord(in.Decisions, approvals) // files[0] is index.md
+	files[0].Body += exportRecord(in.Decisions, approvals) + linkList(in.Attached) // files[0] is index.md
 	byID := sdd.DecisionsByID(in.Decisions)
 	for _, d := range in.Docs {
 		k := sdd.CardKey{Kind: d.Kind, Topic: d.Topic}
@@ -132,6 +132,23 @@ func exportRecord(decisions []sdd.Decision, approvals []sdd.Approval) string {
 		if a.Note != "" {
 			fmt.Fprintf(&b, "\n%s\n", a.Note)
 		}
+	}
+	return b.String()
+}
+
+// linkList is the ## Links section of an export's index.md.
+func linkList(ls []sdd.Link) string {
+	if len(ls) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\n## Links\n\n")
+	for _, l := range ls {
+		on := "the spec"
+		if l.Task != nil {
+			on = l.Task.String()
+		}
+		fmt.Fprintf(&b, "- %s on %s, claimed by %s: %s\n", l.Kind, on, l.CreatedBy, l.URL)
 	}
 	return b.String()
 }
