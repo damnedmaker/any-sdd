@@ -5,7 +5,7 @@ Lifecycle:
 1. `spec_create` (draft), write `plan` and `impl_plan` as card trees (one thought per card), `outline_publish` each, cut tasks with `task_tree_create`, move the spec to `review`.
 2. Only `approve` leads to `approved`; open decisions block it. Approve only on the user's go-ahead (in conversation or a standing instruction); you need the approvers group; agents are refused by default, then ask a person.
 3. After approval, a new `plan`/`impl_plan` version or a build task added, reworded, dropped or restored sends the spec back to `review`; only running tasks go on.
-4. Before approval only blockers, tasks created `research` and `auth.autonomous_agents` start; an open decision on a task blocks its start. Starting a task moves the spec to `in_progress` and makes you its owner: deliver it end to end, answer decisions within the agreed scope (say why in `note`), set it `done`, write the retro, archive it. If blocked, add a blocker or a decision, stop and tell the user.
+4. Before approval only blockers and `research` tasks start (any task, for logins in `auth.autonomous_agents`); an open decision on a task blocks its start. Starting a task moves the spec to `in_progress` and makes you its owner: deliver it fully, answer decisions within scope (say why in `note`), set it `done`, write the retro, archive it. If blocked, add a blocker or a decision, stop, tell the user.
 
 Rules:
 

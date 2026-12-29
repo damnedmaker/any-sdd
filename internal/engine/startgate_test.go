@@ -66,8 +66,8 @@ func TestAnAutonomousAgentStartsBeforeApproval(t *testing.T) {
 	ctx := t.Context()
 	auto := writer
 	auto.Agent, auto.Autonomous = "team/worker", true
-	listedNot := auto
-	listedNot.Autonomous = false
+	unlisted := auto
+	unlisted.Autonomous = false
 	must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "s", Title: "T"}))
 	lock := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "lock"}))
 	run := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "execute"}))
@@ -76,9 +76,15 @@ func TestAnAutonomousAgentStartsBeforeApproval(t *testing.T) {
 		if st == sdd.SpecReview {
 			must(e.UpdateSpec(ctx, writer, "s", sdd.SpecPatch{Status: &st}))
 		}
-		for _, p := range []sdd.Principal{writer, listedNot} {
+		for _, p := range []sdd.Principal{writer, unlisted} {
 			_, err := e.UpdateTask(ctx, p, lock.ID, taskStatus(sdd.TaskInProgress))
 			wantErr(t, err, sdd.ErrConflict)
+		}
+		started := sdd.TaskInput{Spec: "s", Title: "created " + string(st), Status: sdd.TaskInProgress}
+		_, err := e.CreateTask(ctx, unlisted, started)
+		wantErr(t, err, sdd.ErrConflict)
+		if got := must(e.CreateTask(ctx, auto, started)); got.Status != sdd.TaskInProgress {
+			t.Fatalf("%s: created = %s", st, got.Status)
 		}
 		for _, to := range []sdd.TaskStatus{sdd.TaskInProgress, sdd.TaskTodo} {
 			if got := must(e.UpdateTask(ctx, auto, lock.ID, taskStatus(to))); got.Status != to {
