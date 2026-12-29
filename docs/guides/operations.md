@@ -31,6 +31,8 @@ All state is the database. Back it up with the tools of its engine: `pg_dump` (o
 - Copies in any-rag and links that name the old tenant are not changed.
 - It needs the admin role in every tenant, like the [admin backup](admin-backup.md#who-may-run-it). On Postgres the server may keep running; its requests wait for the move.
 - On SQLite `--tenant` opens the own file of that tenant, which holds no other. Stop the server and run the command without `--tenant` on the shared database; `tenancy.default_tenant` names the tenant to move from.
+- A spec with an edge to another spec is refused, even when that spec moves too. Remove the edge, move both specs, then add the edge again. Once the spec the edge starts from is archived this is no longer possible, so do it before archiving.
+- Move a spec only when it is quiet: a wake delivered during the move can be sent twice.
 
 ## Upgrades
 
