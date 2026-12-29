@@ -5,6 +5,7 @@
 ### Added
 
 - `GET /api/v1/version` answers the version the server runs, behind the same authentication as the rest of `/api/v1`.
+- With `rag.url` set, `/metrics` on the views listener serves `any_sdd_rag_last_push_timestamp_seconds` and `any_sdd_rag_backlog_events` per tenant.
 
 ### Changed
 

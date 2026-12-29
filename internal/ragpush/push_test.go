@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"mime"
 	"mime/multipart"
@@ -17,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/szymonrychu/any-sdd/internal/config"
 	"github.com/szymonrychu/any-sdd/internal/engine"
@@ -706,5 +708,57 @@ func TestRoundTripClosesTheRepeatBodyWhenNoNewTokenCanBeHad(t *testing.T) {
 	}
 	if !repeat.closed {
 		t.Error("the repeat left its body open")
+	}
+}
+
+// keptCursor is memSource with the cursor in the database, where the metrics
+// read it.
+type keptCursor struct {
+	*memSource
+}
+
+func (k keptCursor) RAGCursor(ctx context.Context, t sdd.TenantID) (int64, error) {
+	return k.e.RAGCursor(ctx, t)
+}
+
+func (k keptCursor) SetRAGCursor(ctx context.Context, t sdd.TenantID, seq int64) error {
+	return k.e.SetRAGCursor(ctx, t, seq)
+}
+
+func TestMetricsOfAFailingPush(t *testing.T) {
+	f := newFixture(t)
+	f.push.Src = keptCursor{f.src}
+	scrape := func() string {
+		w := httptest.NewRecorder()
+		ragpush.Metrics(f.src.e, func() []sdd.TenantID { return []sdd.TenantID{tenant} }, slog.Default())(w, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+		return w.Body.String()
+	}
+	const stamp, backlog = "any_sdd_rag_last_push_timestamp_seconds{", `any_sdd_rag_backlog_events{tenant="acme"} `
+	f.spec("alpha")
+	if got := scrape(); strings.Contains(got, stamp) || !strings.Contains(got, backlog+"1\n") {
+		t.Fatalf("before the first push: %s", got)
+	}
+	if _, err := f.pushOnce(); err != nil {
+		t.Fatal(err)
+	}
+	if got := scrape(); !strings.Contains(got, stamp) || !strings.Contains(got, backlog+"0\n") {
+		t.Fatalf("after a push: %s", got)
+	}
+	pushed, _, err := f.src.e.RAGBacklog(t.Context(), tenant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.task("alpha", "first")
+	time.Sleep(10 * time.Millisecond) // the database keeps milliseconds
+	f.rag.fail = 1
+	if _, err := f.pushOnce(); err == nil {
+		t.Fatal("pass succeeded against a failing any-rag")
+	}
+	kept, waiting, err := f.src.e.RAGBacklog(t.Context(), tenant)
+	if err != nil || !kept.Equal(pushed) || waiting != 1 {
+		t.Fatalf("after a failed push: time %v (was %v), backlog %d, err %v", kept, pushed, waiting, err)
+	}
+	if got := scrape(); strings.Contains(got, "alpha") || !strings.Contains(got, backlog+"1\n") {
+		t.Fatalf("after a failed push: %s", got)
 	}
 }
