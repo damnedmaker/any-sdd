@@ -45,6 +45,7 @@ func Run(t *testing.T, open func(t *testing.T) *store.Store, postgres bool) {
 		"EventsFilters":               eventsFilters,
 		"RAGCursorUpsert":             ragCursorUpsert,
 		"RAGBacklog":                  ragBacklog,
+		"IssueState":                  issueState,
 		"CardRoundTrip":               cardRoundTrip,
 		"CardListOrdered":             cardListOrdered,
 		"CardReposition":              cardReposition,
