@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- A remote that refuses a request sent without a token (never logged in) now answers `login required: run 'any-sdd login'`, over CLI and MCP, not `unauthenticated`.
+- Docs: the MCP stdio client entry sets an absolute database path, and the zip install makes `~/.local/bin` first.
+
 ### Added
 
 - `any-sdd export <dir>` writes one folder per spec as Markdown: published documents and working cards, questions with their answers, all approvals, tasks and comments. Comments may hold private text. One way only; `admin export` makes the copy that can be imported.

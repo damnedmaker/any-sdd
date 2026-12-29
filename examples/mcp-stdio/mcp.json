@@ -1,1 +1,2 @@
-{"mcpServers": {"any-sdd": {"command": "any-sdd", "args": ["mcp", "--config", "/absolute/path/to/.any-sdd/config.yaml"]}}}
+{"mcpServers": {"any-sdd": {"command": "any-sdd", "args": ["mcp", "--config", "/absolute/path/to/examples/mcp-stdio/.any-sdd/config.yaml"],
+  "env": {"ANY_SDD_DATABASE__URL": "file:/absolute/path/to/examples/mcp-stdio/mcp.db"}}}}
