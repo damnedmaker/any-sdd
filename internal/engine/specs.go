@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strconv"
 	"unicode/utf8"
@@ -350,9 +351,6 @@ func (e *Engine) Approve(ctx context.Context, p sdd.Principal, ref string, in sd
 	if err = e.allow(p, sdd.RoleApprove); err != nil {
 		return a, err
 	}
-	if err = e.agentMayApprove(p); err != nil {
-		return a, err
-	}
 	var to sdd.SpecStatus
 	switch in.Verdict {
 	case sdd.VerdictApprove:
@@ -366,6 +364,14 @@ func (e *Engine) Approve(ctx context.Context, p sdd.Principal, ref string, in sd
 	err = e.write(ctx, p, sdd.RoleApprove, func(tx *store.Tx) error {
 		s, err := spec(ctx, tx, p.TenantID, ref)
 		if err != nil {
+			return err
+		}
+		if !p.Web && slices.Contains(e.cfg.Auth.WebOnlyApproval, string(p.TenantID)) {
+			page := e.publicURL() + "/specs/" + url.PathEscape(s.Name) + "/approvals"
+			return fmt.Errorf("%w: %s", sdd.ErrWebApproval, sdd.WithTenant(page, e.LinkTenant(p.TenantID)))
+		}
+		// after the web-only check, so that every caller it refuses gets the link
+		if err := e.agentMayApprove(p); err != nil {
 			return err
 		}
 		if s.Status != sdd.SpecReview {
