@@ -183,8 +183,8 @@ func (v *Verifier) Identify(r *http.Request) (sdd.Principal, error) {
 		return sdd.Principal{}, unauthenticated("missing subject")
 	}
 	// Keycloak types an access token "Bearer"; ID, Refresh, Logout and Offline tokens are other things.
-	// Only the explicit opt-out skips the check, so an unset value keeps it.
-	if v.typeCheck != config.TokenTypeNone && claims["typ"] != "Bearer" {
+	// Only the explicit opt-out lets a token without typ through, so an unset value keeps the check.
+	if typ, has := claims["typ"]; typ != "Bearer" && (has || v.typeCheck != config.TokenTypeNone) {
 		return sdd.Principal{}, unauthenticated("not an access token")
 	}
 	p := v.MapClaims(claims, tok.Subject)

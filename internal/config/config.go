@@ -62,7 +62,8 @@ type OIDC struct {
 	Audience string `koanf:"audience" yaml:"audience"`   // Expected token audience.
 	ClientID string `koanf:"client_id" yaml:"client_id"` // Client ID used by login and the UI.
 
-	TokenTypeCheck string `koanf:"token_type_check" yaml:"token_type_check"` // bearer requires the typ claim "Bearer" of a Keycloak access token; none skips that check, for providers that send no typ (Dex), and then an ID token with the audience is accepted as an access token. Issuer, audience, signature and times are verified either way.
+	TokenTypeCheck string   `koanf:"token_type_check" yaml:"token_type_check"` // bearer requires the typ claim "Bearer" of a Keycloak access token; none also accepts a token without typ, for providers that send none (Dex), and then an ID token without typ with the audience is accepted as an access token; any other typ value stays refused. Issuer, audience, signature and times are verified either way.
+	ExtraScopes    []string `koanf:"extra_scopes" yaml:"extra_scopes"`         // Scopes that login and the web UI request on top of their own (openid; the web UI also profile), for example groups with Dex.
 }
 
 // Values of auth.oidc.token_type_check.

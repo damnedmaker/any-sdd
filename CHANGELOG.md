@@ -1,11 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `auth.oidc.token_type_check`: `bearer` (default, as before) requires the claim `typ` to be `Bearer`; `none` also accepts a token without `typ`, for providers that send none, such as Dex, and still refuses every other value. With `none` an ID token without `typ` issued for the audience is accepted as an access token; issuer, audience, signature and times are still verified. `serve` warns when it is set together with `auth.agent_clients`.
+- `auth.oidc.extra_scopes`: scopes that `any-sdd login` and the web UI request besides their own, such as `groups` with Dex. Empty by default.
+
 ## v0.42.0 - 2026-12-29
 
 ### Added
 
 - `GET /api/v1/version` answers the version the server runs, behind the same authentication as the rest of `/api/v1`.
-- `auth.oidc.token_type_check`: `bearer` (default, as before) requires the claim `typ` to be `Bearer`; `none` skips that check for providers that send none, such as Dex. With `none` an ID token issued for the audience is accepted as an access token; issuer, audience, signature and times are still verified.
 - With `rag.url` set, `/metrics` on the views listener serves `any_sdd_rag_last_push_timestamp_seconds` and `any_sdd_rag_backlog_events` per tenant.
 
 ### Changed

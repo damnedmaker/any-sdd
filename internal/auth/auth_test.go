@@ -170,9 +170,15 @@ func TestTokenTypeCheckNoneStillVerifiesTheRest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, typ := range []any{nil, "ID", "Bearer"} {
+	for _, typ := range []any{nil, "Bearer"} {
 		if _, err := authenticate(v, "Bearer "+iss.Token(t, map[string]any{"typ": typ}), ""); err != nil {
 			t.Fatalf("typ %v: %v", typ, err)
+		}
+	}
+	for _, typ := range []any{"ID", "Logout", "Refresh", "", 1} {
+		var ue *sdd.Unauthenticated
+		if _, err := authenticate(v, "Bearer "+iss.Token(t, map[string]any{"typ": typ}), ""); !errors.As(err, &ue) || ue.Reason != "not an access token" {
+			t.Errorf("typ %v: err = %v, want the token type refused", typ, err)
 		}
 	}
 	for reason, tok := range map[string]string{

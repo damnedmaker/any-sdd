@@ -277,6 +277,15 @@ func (c Config) checkWebOnlyTenants(p *problems) {
 	}
 }
 
+// warnAgentsWithoutType names what auth.oidc.token_type_check none can cost: a
+// provider that needs it may send no azp either (Dex), and azp is how an agent
+// is recognised.
+func (c Config) warnAgentsWithoutType() {
+	if c.Auth.OIDC.TokenTypeCheck == TokenTypeNone && len(c.Auth.AgentClients) > 0 {
+		slog.Warn("auth.oidc.token_type_check is none and auth.agent_clients is set: a token without azp counts as a person, so agent approval, decision and session rules do not apply to it")
+	}
+}
+
 // ValidateServe checks what only a serving process needs, on top of Validate:
 // known roles, rag.url or notify.url for the worker, and with an issuer the audience and the
 // public URL (it names the protected resource), plus for the ui role the client
@@ -285,6 +294,7 @@ func (c Config) ValidateServe() error {
 	var p problems
 	c.validateRoles(&p)
 	c.checkWebOnlyTenants(&p)
+	c.warnAgentsWithoutType()
 	if _, _, err := net.SplitHostPort(c.Views.Listen); err != nil {
 		p.add("views.listen: %q must be host:port", c.Views.Listen)
 	}
