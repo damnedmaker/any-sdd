@@ -4,7 +4,7 @@
 
 ### Added
 
-- Typed links (`pull_request`, `commit`, `ci_run`, `release`, `issue`) on a spec or a task, shown as the writer's claim: `POST`, `GET /api/v1/links` and `DELETE /api/v1/links/{id}`. A URL with a login, or a token, key, password or signature parameter in its query or fragment, is refused. Whoever may write may add and remove them; none is required, and a link does not send an approved spec back to review. A spec's list holds its tasks' links too. `export` writes them into `index.md`; `admin export`, `import` and `move-spec` carry them. Database migration 17; `migrate down 16` reverts it and drops the links.
+- Typed links (`pull_request`, `commit`, `ci_run`, `release`, `issue`) on a spec or a task, shown as the writer's claim: `POST`, `GET /api/v1/links` and `DELETE /api/v1/links/{id}`. A URL with a login, or a query or fragment parameter named `password`, `key`, `api_key`, `apikey` or `sig` or ending in `token`, `secret`, `signature` or `credential`, is refused. Whoever may write may add and remove them; none is required, and a link does not send an approved spec back to review. A spec's list holds its tasks' links too. `export` writes them into `index.md`; `admin export`, `import` and `move-spec` carry them. Database migration 17; `migrate down 16` reverts it and drops the links.
 
 ## v0.43.0 - 2026-12-29
 
