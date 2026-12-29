@@ -20,6 +20,7 @@ type editService struct {
 	approved   sdd.ApprovalInput
 	updateErr  error
 	approveErr error
+	approver   sdd.Principal
 }
 
 func (f *editService) CreateSpec(_ context.Context, _ sdd.Principal, in sdd.SpecInput) (sdd.Spec, error) {
@@ -36,8 +37,8 @@ func (f *editService) UpdateSpec(_ context.Context, _ sdd.Principal, name string
 	return sdd.Spec{Name: name}, f.updateErr
 }
 
-func (f *editService) Approve(_ context.Context, _ sdd.Principal, _ string, in sdd.ApprovalInput) (sdd.Approval, error) {
-	f.approved = in
+func (f *editService) Approve(_ context.Context, p sdd.Principal, _ string, in sdd.ApprovalInput) (sdd.Approval, error) {
+	f.approved, f.approver = in, p
 	return sdd.Approval{}, f.approveErr
 }
 
@@ -250,5 +251,29 @@ func TestRefusedMoveFromSpecPageShowsSpecPage(t *testing.T) {
 				t.Errorf("edit form rendered instead of the spec page:\n%s", body)
 			}
 		})
+	}
+}
+
+// Only a form sent without a bearer token counts as the web page: a token
+// client that posts the form is not one.
+func TestApprovalIsMarkedAsFromTheWebPageWithoutABearerToken(t *testing.T) {
+	for auth, want := range map[string]bool{"": true, "Bearer x": false} {
+		f := &editService{status: sdd.SpecReview}
+		base := start(t, f, local())
+		form := url.Values{"verdict": {"approve"}, "csrf": {"tok"}}
+		req, _ := http.NewRequest(http.MethodPost, base+"/specs/alpha/approvals", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(&http.Cookie{Name: "anysdd_csrf", Value: "tok"})
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		resp, err := http.DefaultTransport.RoundTrip(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusSeeOther || f.approver.Web != want {
+			t.Errorf("Authorization %q: status %d, web %v, want 303 and %v", auth, resp.StatusCode, f.approver.Web, want)
+		}
 	}
 }

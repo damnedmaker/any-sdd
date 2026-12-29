@@ -47,6 +47,7 @@ type Principal struct {
 	TenantID  TenantID `json:"tenant_id"`
 	Groups    []string `json:"groups"`
 	Admin     bool     `json:"admin"`
+	Web       bool     `json:"-"` // the request is a form of the web page, see auth.web_only_approval
 	Agent     string   `json:"agent,omitempty"`
 	Session   string   `json:"session,omitempty"`
 	AllGroups bool     `json:"-"` // set only by the local principal loader from "*"
@@ -108,6 +109,11 @@ var (
 // reject on its own. Frontends show its text, so return it as it is and keep it
 // free of request data.
 var ErrAgentApproval = fmt.Errorf("%w: an agent approves or rejects a spec only when its login is in the group named by auth.agent_approval_group; the setting is empty or this login is not in that group, so a person has to do it", ErrForbidden)
+
+// ErrWebApproval is the ErrForbidden of an approval or rejection sent past the
+// web page of a tenant in auth.web_only_approval. The engine wraps it with the
+// link to the page; frontends show the whole text.
+var ErrWebApproval = fmt.Errorf("%w: this project approves or rejects a spec only in the web page", ErrForbidden)
 
 // Unauthenticated is an ErrUnauthenticated carrying a reason.
 type Unauthenticated struct{ Reason string }

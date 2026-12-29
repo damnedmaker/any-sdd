@@ -59,6 +59,13 @@
           "type": "string",
           "description": "Token group (after auth.claims mapping) whose agents may approve or reject a spec, on top of the approve role; empty means no agent may. Only clients listed in auth.agent_clients count as agents, any other login as a person, so it requires that list."
         },
+        "web_only_approval": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Tenants whose specs are approved or rejected only in the web page; API, MCP and CLI are refused with a link to it."
+        },
         "agent_session_header": {
           "type": "string",
           "description": "Name of the header that carries the calling session of an agent client; empty means X-Any-Sdd-Session."
