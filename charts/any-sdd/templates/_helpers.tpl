@@ -59,6 +59,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
       name: {{ .Values.secretEnv.databaseUrl.secretName }}
       key: {{ .Values.secretEnv.databaseUrl.key }}
 {{- end }}
+{{- if .Values.database.unsafeAllowNewerSchema }}
+- name: ANY_SDD_DATABASE__UNSAFE_ALLOW_NEWER_SCHEMA
+  value: "true"
+{{- end }}
 {{- with .Values.secretEnv.uiSessionKey.secretName }}
 - name: ANY_SDD_UI_SESSION_KEY
   valueFrom:

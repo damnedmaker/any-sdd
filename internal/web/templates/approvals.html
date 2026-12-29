@@ -4,6 +4,9 @@
 {{with .Spec.LOC}}<p class="muted">Estimated lines changed: {{.}}</p>{{end}}
 <h2>Documents</h2>
 <ul>{{range .Docs}}<li><a href="{{docURL $.Spec.Name .}}">{{.Kind}}{{with .Topic}}: {{.}}{{end}} v{{.Version}}</a></li>{{else}}<li class="muted">none published yet</li>{{end}}</ul>
+{{with .Research}}<h2>Research tasks</h2>
+<p class="muted">Labelled research: these may start before approval.</p>
+<ul>{{range .}}<li><a href="/tasks/{{.ID}}">T-{{.ID}}</a> {{.Title}} <span class="muted">{{.Status}}</span></li>{{end}}</ul>{{end}}
 <h2>Decisions</h2>
 <p class="muted dcount">{{.Open}} open decision{{if ne .Open 1}}s{{end}}; approving is refused while one is open.</p>
 {{if .Open}}<p class="stepin"><a class="btn primary" href="{{specURL .Spec.Name}}/decisions/step">Step through ({{.Open}} open)</a></p>{{end}}

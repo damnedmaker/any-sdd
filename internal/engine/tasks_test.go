@@ -16,13 +16,15 @@ import (
 
 func taskStatus(s sdd.TaskStatus) sdd.TaskPatch { return sdd.TaskPatch{Status: &s} }
 
-// newTask creates a task in spec, creating the spec when missing.
+// newTask creates a task in spec, creating the spec when missing. It is
+// labelled research so that it starts whatever the spec's status is; the
+// approval gate has its own tests (startgate_test.go).
 func newTask(t *testing.T, e *engine.Engine, spec, title string, partOf sdd.TaskID) sdd.Task {
 	t.Helper()
 	if _, err := e.GetSpec(t.Context(), writer, spec); err != nil {
 		must(e.CreateSpec(t.Context(), writer, sdd.SpecInput{Name: spec, Title: "T"}))
 	}
-	return must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: spec, Title: title, PartOf: partOf}))
+	return must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: spec, Title: title, PartOf: partOf, Labels: []string{sdd.LabelResearch}}))
 }
 
 // moveTask walks a task through the given statuses.
@@ -469,7 +471,7 @@ func TestImportIsIdempotentByExternalRef(t *testing.T) {
 		t.Errorf("second create = %+v, want spec %d", again, first.ID)
 	}
 	tree := []sdd.TaskNode{
-		{Key: "p", Title: "Phase", ExternalRef: "lab:T-1", Labels: []string{"k8s"}, Status: sdd.TaskInProgress, Children: []sdd.TaskNode{
+		{Key: "p", Title: "Phase", ExternalRef: "lab:T-1", Labels: []string{"k8s", sdd.LabelResearch}, Status: sdd.TaskInProgress, Children: []sdd.TaskNode{
 			{Title: "Step", ExternalRef: "lab:T-2", Status: sdd.TaskDone},
 		}},
 		{Title: "Later", ExternalRef: "lab:T-3", DependsOn: []string{"p"}},
@@ -482,7 +484,7 @@ func TestImportIsIdempotentByExternalRef(t *testing.T) {
 	if n := len(must(e.ListTasks(ctx, writer, sdd.TaskFilter{Spec: "s"}))); n != 3 {
 		t.Errorf("tasks = %d, want 3", n)
 	}
-	if one[0].Status != sdd.TaskInProgress || one[1].Status != sdd.TaskDone || !slices.Equal(one[0].Labels, []string{"k8s"}) {
+	if one[0].Status != sdd.TaskInProgress || one[1].Status != sdd.TaskDone || !slices.Equal(one[0].Labels, []string{"k8s", sdd.LabelResearch}) {
 		t.Errorf("imported = %+v", one[:2])
 	}
 	hist := must(e.History(ctx, writer, sdd.HistoryFilter{Task: one[1].ID}))

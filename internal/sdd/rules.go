@@ -71,6 +71,19 @@ func WorkStarted(now TaskStatus, evs []Event) bool {
 	})
 }
 
+// LabelResearch marks a task that may start before its spec is approved. It is
+// set when the task is created and cannot be added later.
+const LabelResearch = "research"
+
+// TaskStartAllowed refuses work on a task of a spec nobody approved yet (draft
+// or review), except on blocker tasks and tasks labelled research.
+func TaskStartAllowed(s Spec, t Task) error {
+	if (s.Status != SpecDraft && s.Status != SpecReview) || t.Kind == KindBlocker || slices.Contains(t.Labels, LabelResearch) {
+		return nil
+	}
+	return conflict("task %q cannot start: spec %s is %s, not approved; get the spec approved first (only blocker tasks and tasks labelled %s at creation start before approval)", t.Title, s.Name, s.Status, LabelResearch)
+}
+
 // joinStatuses lists the next statuses of a transition table row.
 func joinStatuses[S ~string](next []S) string {
 	if len(next) == 0 {

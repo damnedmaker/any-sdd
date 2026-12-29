@@ -35,6 +35,10 @@ func (f *decisionService) GetDoc(_ context.Context, _ sdd.Principal, spec string
 	return sdd.Document{DocMeta: sdd.DocMeta{Spec: spec, Kind: kind, Version: 3}, Body: f.body}, nil
 }
 
+func (f *decisionService) ListTasks(context.Context, sdd.Principal, sdd.TaskFilter) ([]sdd.Task, error) {
+	return nil, nil
+}
+
 func (f *decisionService) ListApprovals(context.Context, sdd.Principal, string) ([]sdd.Approval, error) {
 	return nil, nil
 }

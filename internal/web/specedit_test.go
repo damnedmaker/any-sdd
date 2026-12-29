@@ -41,6 +41,13 @@ func (f *editService) Approve(_ context.Context, _ sdd.Principal, _ string, in s
 	return sdd.Approval{}, f.approveErr
 }
 
+func (f *editService) ListTasks(_ context.Context, _ sdd.Principal, flt sdd.TaskFilter) ([]sdd.Task, error) {
+	if flt.Label != sdd.LabelResearch {
+		return nil, nil
+	}
+	return []sdd.Task{{ID: 7, Title: "Probe the thing", Status: sdd.TaskTodo}}, nil
+}
+
 func (f *editService) ListApprovals(context.Context, sdd.Principal, string) ([]sdd.Approval, error) {
 	return []sdd.Approval{{Verdict: sdd.VerdictReject, ByName: "bob", Note: "<i>no</i>"}}, nil
 }
@@ -122,6 +129,7 @@ func TestApproveFormCallsApprove(t *testing.T) {
 	f := &editService{status: sdd.SpecReview}
 	base := start(t, f, local())
 	_, body := get(t, base+"/specs/alpha/approvals")
+	wantAll(t, body, "Research tasks", `<a href="/tasks/7">T-7</a> Probe the thing`)
 	wantAll(t, body, `name="verdict"`, "reject by bob", "&lt;i&gt;no&lt;/i&gt;")
 	resp, _ := post(t, base+"/specs/alpha/approvals", url.Values{"verdict": {"approve"}, "note": {"ok"}}, "tok")
 	if resp.StatusCode != http.StatusSeeOther || f.approved.Verdict != sdd.VerdictApprove || f.approved.Note != "ok" {

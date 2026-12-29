@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
@@ -24,11 +25,21 @@ func (e *Engine) CreateTask(ctx context.Context, p sdd.Principal, in sdd.TaskInp
 		if err != nil {
 			return err
 		}
-		t, _, err = createTask(ctx, tx, p, s, in)
+		t, err = newTask(ctx, tx, p, s, in)
 		return err
 	})
 	if err == nil {
 		t.URL = e.pageURL(p.TenantID, t.Ref())
+	}
+	return t, err
+}
+
+// newTask is createTask for a caller's own task: one that is created already
+// under way (an import) must be allowed to start.
+func newTask(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, in sdd.TaskInput) (sdd.Task, error) {
+	t, created, err := createTask(ctx, tx, p, s, in)
+	if err == nil && created && (t.Status == sdd.TaskInProgress || t.Status == sdd.TaskReview) {
+		err = sdd.TaskStartAllowed(s, t)
 	}
 	return t, err
 }
@@ -109,7 +120,7 @@ func (e *Engine) CreateTaskTree(ctx context.Context, p sdd.Principal, ref string
 		var insert func(parent sdd.TaskID, nodes []sdd.TaskNode) error
 		insert = func(parent sdd.TaskID, nodes []sdd.TaskNode) error {
 			for _, n := range nodes {
-				t, _, err := createTask(ctx, tx, p, s, sdd.TaskInput{Spec: s.Name, Title: n.Title, Body: n.Body, Kind: n.Kind, Assignee: n.Assignee, PartOf: parent,
+				t, err := newTask(ctx, tx, p, s, sdd.TaskInput{Spec: s.Name, Title: n.Title, Body: n.Body, Kind: n.Kind, Assignee: n.Assignee, PartOf: parent,
 					Labels: n.Labels, ExternalRef: n.ExternalRef, Status: n.Status})
 				if err != nil {
 					return err
@@ -186,13 +197,15 @@ func getTask(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, id sdd.Task
 
 // UpdateTask sets title, body and assignee, then moves the status through a
 // guarded transition; an archived spec is sdd.ErrConflict. Title and body are
-// fixed once work on the task has started. The first task started moves an
-// approved spec to in_progress.
+// fixed once work on the task has started. A task of an unapproved spec starts
+// only as sdd.TaskStartAllowed says. The first task started moves an approved
+// spec to in_progress.
 func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID, patch sdd.TaskPatch) (t sdd.Task, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
-		if patch.Status != nil && *patch.Status == sdd.TaskInProgress || patch.Title != nil || patch.Body != nil {
-			// a start may start the spec (see checkStart), and a text change
-			// must not slip past a start: both before the status is read
+		if patch.Status != nil && *patch.Status == sdd.TaskInProgress || patch.Labels != nil || patch.Title != nil || patch.Body != nil {
+			// a start may start the spec (see checkStart), and a dropped label
+			// or a text change must not slip past a start: all before the
+			// status is read
 			if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
 				return err
 			}
@@ -214,6 +227,15 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 			in := sdd.TaskInput{Title: t.Title, Body: t.Body}
 			if patch.Labels != nil {
 				in.Labels = *patch.Labels
+				if slices.Contains(in.Labels, sdd.LabelResearch) && !slices.Contains(t.Labels, sdd.LabelResearch) {
+					return fmt.Errorf("%w: label %s is set when a task is created and cannot be added to %s", sdd.ErrConflict, sdd.LabelResearch, t.Ref())
+				}
+				if slices.Contains(t.Labels, sdd.LabelResearch) && !slices.Contains(in.Labels, sdd.LabelResearch) {
+					if err := researchRemovable(ctx, tx, p.TenantID, t); err != nil {
+						return err
+					}
+				}
+				t.Labels = in.Labels // a start in the same call is judged by the new labels
 			}
 			if patch.Title != nil {
 				in.Title = *patch.Title
@@ -253,6 +275,20 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 	return t, nil
 }
 
+// researchRemovable refuses to drop the research label once t has left todo or
+// was ever started: it would hide from the approver that work began before the
+// approval.
+func researchRemovable(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, t sdd.Task) error {
+	evs, err := tx.Events(ctx, tenant, store.EventQuery{Task: t.ID, Kind: sdd.EvTaskStatus})
+	if err != nil {
+		return err
+	}
+	if t.Status != sdd.TaskTodo || sdd.WorkStarted(t.Status, evs) {
+		return fmt.Errorf("%w: label %s cannot be removed from %s: it has left todo or was started before", sdd.ErrConflict, sdd.LabelResearch, t.Ref())
+	}
+	return nil
+}
+
 // lockedText refuses a new title or body once work on t has started, that is
 // once it was ever in_progress, review or done, so moving it back does not
 // unlock it. A text sent unchanged is dropped from the patch: forms send all
@@ -282,6 +318,11 @@ func lockedText(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, t sdd.Ta
 func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t sdd.Task, to sdd.TaskStatus) error {
 	if err := sdd.TaskTransition(t.Status, to); err != nil {
 		return err
+	}
+	if to == sdd.TaskInProgress {
+		if err := sdd.TaskStartAllowed(s, t); err != nil {
+			return err
+		}
 	}
 	ok, err := tx.SetTaskStatus(ctx, p.TenantID, t.ID, t.Status, to)
 	if err != nil {
