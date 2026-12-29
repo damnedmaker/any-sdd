@@ -68,7 +68,7 @@ Turn it on per tenant and name every repository that may be written to; a link t
 ```yaml
 issues:
   tenants: [default]
-  repositories: [github.com/example/project]
+  repositories: [github.com/damnedmaker/any-sdd]
   github:
     token_file: /run/secrets/github-token
 ```
