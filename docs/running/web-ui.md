@@ -27,7 +27,7 @@ The `ui` role (on by default: `server.roles` is `api,mcp,ui`) serves a server-re
 | `/specs/{name}/decisions/step` | the step-through page for phones: one open decision at a time in tree order (`?d=<id>` shows one, `?after=<id>` the next open one after it, so an answer leads to the follow-up it unlocked), with the answers above it as a breadcrumb, its answer form, Back, Next and Skip, a count of locked questions and a Whole tree link. It works at every width; the review page shows its entry as a large button on narrow screens |
 | `/`, `/specs`, `/specs/{name}` | a red "!" marks a spec in draft, review, approved or in progress with an open question of its own or an open blocker task (a spec that only depends on such a spec is not marked); the tooltip counts them, and it leads to the oldest open question on the approvals page, else to the oldest open blocker |
 | `/specs/{name}/graph` | deliverable graph, blocked nodes marked, with the Mermaid text |
-| `/tasks`, `/tasks/{id}` | tasks filtered by spec, status, assignee, blocked; create, edit, status, edges |
+| `/tasks`, `/tasks/{id}` | tasks filtered by spec, status, assignee, blocked; create, edit, status, edges; once work on a task has started the edit form shows title and body read-only |
 | `/history` | the event log, filtered by spec or task |
 
 The pictures on this page come from a demo of a small web shop with invented data.

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
@@ -262,18 +261,12 @@ func lockedText(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, t sdd.Ta
 	if patch.Title == nil && patch.Body == nil {
 		return nil
 	}
-	started := func(st string) bool {
-		s := sdd.TaskStatus(st)
-		return s == sdd.TaskInProgress || s == sdd.TaskReview || s == sdd.TaskDone
+	evs, err := tx.Events(ctx, tenant, store.EventQuery{Task: t.ID, Kind: sdd.EvTaskStatus})
+	if err != nil {
+		return err
 	}
-	if !started(string(t.Status)) {
-		evs, err := tx.Events(ctx, tenant, store.EventQuery{Task: t.ID, Kind: sdd.EvTaskStatus})
-		if err != nil {
-			return err
-		}
-		if !slices.ContainsFunc(evs, func(e sdd.Event) bool { return started(e.Detail["to"]) }) {
-			return nil
-		}
+	if !sdd.WorkStarted(t.Status, evs) {
+		return nil
 	}
 	lf := func(s string) string { return strings.ReplaceAll(s, "\r\n", "\n") }
 	if patch.Title != nil && *patch.Title != t.Title || patch.Body != nil && lf(*patch.Body) != lf(t.Body) {

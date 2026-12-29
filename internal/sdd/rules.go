@@ -61,6 +61,16 @@ func TaskTransition(from, to TaskStatus) error {
 	return conflict("task cannot go from %s to %s; allowed from %s: %s", from, to, from, joinStatuses(taskAllowed[from]))
 }
 
+// WorkStarted reports whether work on a task has started: it is, or by its
+// status events evs ever was, in_progress, review or done. Its title and body
+// are locked then.
+func WorkStarted(now TaskStatus, evs []Event) bool {
+	started := func(s TaskStatus) bool { return s == TaskInProgress || s == TaskReview || s == TaskDone }
+	return started(now) || slices.ContainsFunc(evs, func(e Event) bool {
+		return e.Kind == EvTaskStatus && started(TaskStatus(e.Detail["to"]))
+	})
+}
+
 // joinStatuses lists the next statuses of a transition table row.
 func joinStatuses[S ~string](next []S) string {
 	if len(next) == 0 {

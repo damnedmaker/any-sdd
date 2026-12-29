@@ -5,9 +5,12 @@
 {{if .New}}<p><label>Spec <input type="text" name="spec" value="{{.Task.Spec}}" required></label></p>
 <p><label>Kind <select name="kind"><option value="task">task</option><option value="blocker">blocker</option></select></label>
 <label>Part of (task id) <input type="text" name="part_of" value="{{.PartOf}}"></label></p>{{end}}
-<p><label>Title <input type="text" name="title" value="{{.Task.Title}}" required></label></p>
+{{if .Locked}}<p class="muted">Work on this task has started, so its title and body are locked. Add a comment instead.</p>
+<p>{{.Task.Title}}</p>
+<p>{{.Task.Body}}</p>
+{{else}}<p><label>Title <input type="text" name="title" value="{{.Task.Title}}" required></label></p>{{end}}
 <p><label>Assignee <input type="text" name="assignee" value="{{.Task.Assignee}}"></label></p>
-<p><label>Body<br><textarea name="body" rows="8" cols="60">{{.Task.Body}}</textarea></label></p>
+{{if not .Locked}}<p><label>Body<br><textarea name="body" rows="8" cols="60">{{.Task.Body}}</textarea></label></p>{{end}}
 <button type="submit">Save</button>
 </form>
 {{template "foot" .}}

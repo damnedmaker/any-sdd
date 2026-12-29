@@ -210,9 +210,14 @@ func (h *handler) taskEdit(p sdd.Principal, w http.ResponseWriter, r *http.Reque
 	if err != nil {
 		return err
 	}
+	// the first 1000 events of the task; the engine refuses a change anyway
+	evs, err := h.o.Service.History(r.Context(), p, sdd.HistoryFilter{Task: id, Limit: 1000})
+	if err != nil {
+		return err
+	}
 	h.render(w, r, http.StatusOK, "taskform.html", map[string]any{
 		"Title": "Edit T-" + strconv.FormatInt(int64(t.ID), 10), "Subject": p.Subject,
-		"Action": taskURL(t.ID), "Task": t,
+		"Action": taskURL(t.ID), "Task": t, "Locked": sdd.WorkStarted(t.Status, evs),
 	})
 	return nil
 }
@@ -222,8 +227,18 @@ func (h *handler) taskUpdate(p sdd.Principal, w http.ResponseWriter, r *http.Req
 	if err != nil {
 		return err
 	}
-	title, body, assignee := r.PostFormValue("title"), r.PostFormValue("body"), r.PostFormValue("assignee")
-	if _, err := h.o.Service.UpdateTask(r.Context(), p, id, sdd.TaskPatch{Title: &title, Body: &body, Assignee: &assignee}); err != nil {
+	assignee := r.PostFormValue("assignee")
+	patch := sdd.TaskPatch{Assignee: &assignee}
+	// the form of a locked task has no title and body fields
+	if r.PostForm.Has("title") {
+		title := r.PostForm.Get("title")
+		patch.Title = &title
+	}
+	if r.PostForm.Has("body") {
+		body := r.PostForm.Get("body")
+		patch.Body = &body
+	}
+	if _, err := h.o.Service.UpdateTask(r.Context(), p, id, patch); err != nil {
 		return err
 	}
 	http.Redirect(w, r, taskURL(id), http.StatusSeeOther)
