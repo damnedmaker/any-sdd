@@ -43,3 +43,16 @@ func StoreLabels(ctx context.Context, e *Engine, spec string, labels []string) e
 		return tx.UpdateSpecFields(ctx, "a", s.ID, nil, &labels, nil)
 	})
 }
+
+// StoreDoc stores a document version on spec of tenant a without the approval
+// rule, as an older version could have done.
+func StoreDoc(ctx context.Context, e *Engine, spec string, in sdd.DocInput) error {
+	return e.st.Tx(ctx, func(tx *store.Tx) error {
+		s, err := tx.SpecByName(ctx, "a", spec)
+		if err != nil {
+			return err
+		}
+		_, err = putDoc(ctx, tx, sdd.Principal{Subject: "old", TenantID: "a"}, s, in)
+		return err
+	})
+}

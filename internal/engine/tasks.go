@@ -25,7 +25,7 @@ func (e *Engine) CreateTask(ctx context.Context, p sdd.Principal, in sdd.TaskInp
 		if err != nil {
 			return err
 		}
-		t, err = newTask(ctx, tx, p, s, in)
+		t, err = newTask(ctx, tx, p, &s, in)
 		return err
 	})
 	if err == nil {
@@ -34,12 +34,22 @@ func (e *Engine) CreateTask(ctx context.Context, p sdd.Principal, in sdd.TaskInp
 	return t, err
 }
 
-// newTask is createTask for a caller's own task: one that is created already
-// under way (an import) must be allowed to start.
-func newTask(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, in sdd.TaskInput) (sdd.Task, error) {
-	t, created, err := createTask(ctx, tx, p, s, in)
-	if err == nil && created && (t.Status == sdd.TaskInProgress || t.Status == sdd.TaskReview) {
-		err = sdd.TaskStartAllowed(s, t)
+// newTask is createTask for a caller's own task: a build task sends an approved
+// spec back to review, and one that is created already under way (an import)
+// must be allowed to start.
+func newTask(ctx context.Context, tx *store.Tx, p sdd.Principal, s *sdd.Spec, in sdd.TaskInput) (sdd.Task, error) {
+	t, created, err := createTask(ctx, tx, p, *s, in)
+	if err != nil || !created {
+		return t, err
+	}
+	before := s.Status
+	if t.Builds() {
+		if err := sendBack(ctx, tx, p, s); err != nil {
+			return t, err
+		}
+	}
+	if t.Status == sdd.TaskInProgress || t.Status == sdd.TaskReview {
+		err = startNow(*s, before, t)
 	}
 	return t, err
 }
@@ -120,7 +130,7 @@ func (e *Engine) CreateTaskTree(ctx context.Context, p sdd.Principal, ref string
 		var insert func(parent sdd.TaskID, nodes []sdd.TaskNode) error
 		insert = func(parent sdd.TaskID, nodes []sdd.TaskNode) error {
 			for _, n := range nodes {
-				t, err := newTask(ctx, tx, p, s, sdd.TaskInput{Spec: s.Name, Title: n.Title, Body: n.Body, Kind: n.Kind, Assignee: n.Assignee, PartOf: parent,
+				t, err := newTask(ctx, tx, p, &s, sdd.TaskInput{Spec: s.Name, Title: n.Title, Body: n.Body, Kind: n.Kind, Assignee: n.Assignee, PartOf: parent,
 					Labels: n.Labels, ExternalRef: n.ExternalRef, Status: n.Status})
 				if err != nil {
 					return err
@@ -199,13 +209,14 @@ func getTask(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, id sdd.Task
 // guarded transition; an archived spec is sdd.ErrConflict. Title and body are
 // fixed once work on the task has started. A task of an unapproved spec starts
 // only as sdd.TaskStartAllowed says. The first task started moves an approved
-// spec to in_progress.
+// spec to in_progress. New text of a build task, dropping or restoring one and
+// making a research task one send an approved spec back to review.
 func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID, patch sdd.TaskPatch) (t sdd.Task, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
-		if patch.Status != nil && *patch.Status == sdd.TaskInProgress || patch.Labels != nil || patch.Title != nil || patch.Body != nil {
-			// a start may start the spec (see checkStart), and a dropped label
-			// or a text change must not slip past a start: all before the
-			// status is read
+		if patch.Status != nil || patch.Labels != nil || patch.Title != nil || patch.Body != nil {
+			// a start may start the spec (see checkStart), and a dropped label,
+			// a text change or a dropped task must not slip past a start: all
+			// before the status is read
 			if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
 				return err
 			}
@@ -223,6 +234,16 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 		if err := lockedText(ctx, tx, p.TenantID, t, &patch); err != nil {
 			return err
 		}
+		edited, counts := buildChange(t, patch)
+		if counts { // under the spec lock, so an approval cannot slip in between
+			if err := tx.LockSpec(ctx, p.TenantID, s.ID); err != nil {
+				return err
+			}
+			if s, err = lockedSpec(ctx, tx, p.TenantID, s); err != nil {
+				return err
+			}
+		}
+		before := s.Status
 		if patch.Title != nil || patch.Body != nil || patch.Assignee != nil || patch.Labels != nil {
 			in := sdd.TaskInput{Title: t.Title, Body: t.Body}
 			if patch.Labels != nil {
@@ -249,11 +270,23 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 			if err := tx.UpdateTaskFields(ctx, p.TenantID, id, patch.Title, patch.Body, patch.Assignee, patch.Labels); err != nil {
 				return err
 			}
-			if err := record(ctx, tx, p, s.ID, t.Ref(), sdd.EvTaskUpdated, nil); err != nil {
+			var detail map[string]string
+			if edited {
+				detail = map[string]string{sdd.DetailChanged: "true"}
+			}
+			if err := record(ctx, tx, p, s.ID, t.Ref(), sdd.EvTaskUpdated, detail); err != nil {
+				return err
+			}
+		}
+		if counts {
+			if err := sendBack(ctx, tx, p, &s); err != nil {
 				return err
 			}
 		}
 		if patch.Status != nil {
+			if *patch.Status == sdd.TaskInProgress && s.Status != before {
+				return startNow(s, before, t)
+			}
 			if err := setTaskStatus(ctx, tx, p, s, t, *patch.Status); err != nil {
 				return err
 			}
@@ -304,24 +337,37 @@ func lockedText(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, t sdd.Ta
 	if !sdd.WorkStarted(t.Status, evs) {
 		return nil
 	}
-	lf := func(s string) string { return strings.ReplaceAll(s, "\r\n", "\n") }
-	if patch.Title != nil && *patch.Title != t.Title || patch.Body != nil && lf(*patch.Body) != lf(t.Body) {
+	if textDiffers(t, *patch) {
 		return fmt.Errorf("%w: work on %s has started, its title and body are locked; add a comment instead", sdd.ErrConflict, t.Ref())
 	}
 	patch.Title, patch.Body = nil, nil
 	return nil
 }
 
+// textDiffers reports whether patch gives t another title or body.
+func textDiffers(t sdd.Task, patch sdd.TaskPatch) bool {
+	lf := func(s string) string { return strings.ReplaceAll(s, "\r\n", "\n") }
+	return patch.Title != nil && *patch.Title != t.Title || patch.Body != nil && lf(*patch.Body) != lf(t.Body)
+}
+
 // setTaskStatus moves t to to with task_status; starting a task of an approved
 // spec also moves the spec to in_progress, where a lost race is not an error
-// and an unfinished dependency of the spec refuses the start.
+// and an unfinished dependency of the spec refuses the start. A task in review
+// goes back to in_progress also while a spec approved before waits for its next
+// approval: running tasks may finish.
 func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t sdd.Task, to sdd.TaskStatus) error {
 	if err := sdd.TaskTransition(t.Status, to); err != nil {
 		return err
 	}
 	if to == sdd.TaskInProgress {
 		if err := sdd.TaskStartAllowed(s, t); err != nil {
-			return err
+			as, aerr := tx.ListApprovals(ctx, p.TenantID, s.ID)
+			if aerr != nil {
+				return aerr
+			}
+			if t.Status != sdd.TaskReview || lastApproval(as) == nil {
+				return err
+			}
 		}
 	}
 	ok, err := tx.SetTaskStatus(ctx, p.TenantID, t.ID, t.Status, to)

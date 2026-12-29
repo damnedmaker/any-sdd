@@ -84,7 +84,7 @@ func TestTaskStartListsUnfinishedSpecs(t *testing.T) {
 		e, _ := newEngine(t)
 		first := startable(t, e, "old", "started")
 		start(t, e, other, first.ID)
-		must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: "old", Title: "mine", Assignee: agent.Agent}))
+		must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: "old", Title: "mine", Assignee: agent.Agent, Labels: []string{sdd.LabelResearch}}))
 		task := startable(t, e, "new", "t")
 		if got := start(t, e, agent, task.ID).FinishFirst; !slices.Equal(got, []string{"old"}) {
 			t.Errorf("finish first = %v", got)
@@ -113,8 +113,8 @@ func TestTaskStartListsUnfinishedSpecs(t *testing.T) {
 		must(e.AddCard(ctx, b, "theirs", sdd.CardInput{Kind: sdd.DocPlan, Title: "Plan"}))
 		must(e.PublishOutline(ctx, b, "theirs", sdd.CardKey{Kind: sdd.DocPlan}, nil, ""))
 		must(e.UpdateSpec(ctx, b, "theirs", status(sdd.SpecReview)))
-		must(e.Approve(ctx, who("b", "ap"), "theirs", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
 		first := must(e.CreateTask(ctx, b, sdd.TaskInput{Spec: "theirs", Title: "one", Assignee: agent.Agent}))
+		must(e.Approve(ctx, who("b", "ap"), "theirs", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
 		must(e.UpdateTask(ctx, b, first.ID, taskStatus(sdd.TaskInProgress)))
 		if got := start(t, e, agent, startable(t, e, "new", "t").ID).FinishFirst; len(got) != 0 {
 			t.Errorf("finish first = %v", got)

@@ -24,8 +24,10 @@ func (e *Engine) PutDoc(ctx context.Context, p sdd.Principal, ref string, in sdd
 		if err != nil {
 			return err
 		}
-		d, err = putDocTree(ctx, tx, p, s, in)
-		return err
+		if d, err = putDocTree(ctx, tx, p, s, in); err != nil {
+			return err
+		}
+		return docChanged(ctx, tx, p, s, in.Kind)
 	})
 	return d, err
 }

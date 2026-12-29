@@ -75,10 +75,16 @@ func WorkStarted(now TaskStatus, evs []Event) bool {
 // set when the task is created and cannot be added later.
 const LabelResearch = "research"
 
+// Builds reports whether t is a task that builds something: neither a blocker
+// nor research. Only these need the approval of their spec.
+func (t Task) Builds() bool {
+	return t.Kind != KindBlocker && !slices.Contains(t.Labels, LabelResearch)
+}
+
 // TaskStartAllowed refuses work on a task of a spec nobody approved yet (draft
 // or review), except on blocker tasks and tasks labelled research.
 func TaskStartAllowed(s Spec, t Task) error {
-	if (s.Status != SpecDraft && s.Status != SpecReview) || t.Kind == KindBlocker || slices.Contains(t.Labels, LabelResearch) {
+	if s.Status != SpecDraft && s.Status != SpecReview || !t.Builds() {
 		return nil
 	}
 	return conflict("task %q cannot start: spec %s is %s, not approved; get the spec approved first (only blocker tasks and tasks labelled %s at creation start before approval)", t.Title, s.Name, s.Status, LabelResearch)

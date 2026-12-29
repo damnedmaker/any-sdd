@@ -40,6 +40,7 @@ func TestAnAgentIsWokenOnApprovalAndOncePerReadyState(t *testing.T) {
 	r.toReview("alpha")
 	d := must(r.e.AddDecision(ctx, owner, "alpha", sdd.DecisionInput{Question: "which store?", Options: []string{"sqlite", "postgres"}, Recommended: -1, Chosen: -1}))
 	must(r.e.Decide(ctx, owner, d.ID, sdd.DecideInput{Answer: "use sqlite for now"}))
+	task := must(r.e.CreateTask(ctx, owner, sdd.TaskInput{Spec: "alpha", Title: "build it"}))
 	r.subscribe("alpha", implementor, sdd.LevelWork) // after the answer: the first wake still lists it
 	r.pass()
 	if got := r.wakeTexts(); len(got) != 0 {
@@ -56,7 +57,6 @@ func TestAnAgentIsWokenOnApprovalAndOncePerReadyState(t *testing.T) {
 	wantIn(t, texts[0], `name="S-1"`, `reason="approved"`, "https://sdd.example.com/p/alpha", "which store?", "use sqlite for now", "<answered>")
 
 	// the agent starts a task, asks a task-scoped question; the owner answers it
-	task := must(r.e.CreateTask(ctx, owner, sdd.TaskInput{Spec: "alpha", Title: "build it"}))
 	progress := sdd.TaskInProgress
 	me := agent(implementor, "s1")
 	must(r.e.UpdateTask(ctx, me, task.ID, sdd.TaskPatch{Status: &progress}))

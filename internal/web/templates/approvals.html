@@ -2,6 +2,8 @@
 <h1>Review of <a href="{{specURL .Spec.Name}}">{{.Spec.Name}}</a> <span class="muted">{{.Spec.Status}}</span></h1>
 {{with .Error}}<p class="err">{{.}}</p>{{end}}
 {{with .Spec.LOC}}<p class="muted">Estimated lines changed: {{.}}</p>{{end}}
+{{with .Changes}}<h2>Changed since the last approval</h2>
+<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
 <h2>Documents</h2>
 <ul>{{range .Docs}}<li><a href="{{docURL $.Spec.Name .}}">{{.Kind}}{{with .Topic}}: {{.}}{{end}} v{{.Version}}</a></li>{{else}}<li class="muted">none published yet</li>{{end}}</ul>
 {{with .Research}}<h2>Research tasks</h2>
@@ -22,5 +24,5 @@
 <p><button type="submit">Decide</button></p>
 </form>
 {{else}}<p class="muted">decisions are possible while the spec is in review</p>{{end}}
-<ul>{{range .Approvals}}<li>{{.Verdict}} by {{.ByName}} at {{.At.Format "2006-01-02 15:04"}}{{if .Note}}: {{.Note}}{{end}}</li>{{else}}<li class="muted">none yet</li>{{end}}</ul>
+<ul>{{range .Approvals}}<li>{{.Verdict}} by {{.ByName}} at {{.At.Format "2006-01-02 15:04"}}{{if .Note}}: {{.Note}}{{end}}{{range $k, $v := .Versions}} <span class="muted">{{$k}} v{{$v}}</span>{{end}}</li>{{else}}<li class="muted">none yet</li>{{end}}</ul>
 {{template "foot" .}}

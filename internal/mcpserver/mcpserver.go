@@ -353,7 +353,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		l, _ := sdd.NewSpecList(v, f, in.IncludeArchived, in.Brief)
 		return l, err
 	})
-	add(s, t, ro("spec_get", "Get a spec with its latest documents, progress, blockers and approval."), func(ctx context.Context, p sdd.Principal, in specIn) (sdd.SpecView, error) {
+	add(s, t, ro("spec_get", "Get a spec with its latest documents, progress, blockers and approval; changes_since_approval lists what sent an approved spec back to review."), func(ctx context.Context, p sdd.Principal, in specIn) (sdd.SpecView, error) {
 		return svc.GetSpec(ctx, p, in.Spec)
 	})
 	add(s, t, rw("spec_update", "Change a spec's title, labels, base_loc (base of the estimated lines changed) or status. Move status on the user's request or as owner of the spec's work (you started one of its tasks). Manual transitions: draft->review|archived, review->draft|archived, approved->in_progress|archived, in_progress->done|archived, done->in_progress|archived. review->approved only via approve; the first started task moves approved to in_progress. in_progress and done are refused while a spec it depends on is not done or archived."), func(ctx context.Context, p sdd.Principal, in specPatchIn) (sdd.Spec, error) {
@@ -365,7 +365,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return svc.MoveSpec(ctx, p, in.Spec, in.RelativeTo, in.Position == "before")
 	})
-	add(s, t, rw("doc_put", "Store a new version of a spec document of any kind: plan, research (topic), impl_plan (impl_plan header required), retro or a custom kind. The body is split at its headings into the kind's card tree, replacing the tree, and the stored version is that tree compiled; edit it afterwards with the card tools and outline_publish."), func(ctx context.Context, p sdd.Principal, in docPutIn) (sdd.Document, error) {
+	add(s, t, rw("doc_put", "Store a new version of a spec document of any kind: plan, research (topic), impl_plan (impl_plan header required), retro or a custom kind. The body is split at its headings into the kind's card tree, replacing the tree, and the stored version is that tree compiled; edit it afterwards with the card tools and outline_publish. A plan or impl_plan version of an approved spec sends it back to review."), func(ctx context.Context, p sdd.Principal, in docPutIn) (sdd.Document, error) {
 		di := sdd.DocInput{Kind: in.Kind, Topic: in.Topic, Body: in.Body, Note: in.Note, SplitLevel: in.SplitLevel}
 		if ip := in.ImplPlan; ip != nil {
 			di.ImplPlan = &sdd.ImplPlan{Goal: ip.Goal, Architecture: ip.Architecture, TechStack: ip.TechStack, Constraints: ip.Constraints, ReviewFocus: ip.ReviewFocus}
@@ -388,7 +388,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 	add(s, t, rw("approve", "Approve or reject a spec in review (needs the approvers group; an agent login also the group the server names in auth.agent_approval_group). Approve only when the user has given their go-ahead for that spec, in the conversation or as a standing instruction. Approve is refused while the spec has open decisions: the error lists them with links; answer or withdraw them first (reject is not gated)."), func(ctx context.Context, p sdd.Principal, in approveIn) (sdd.Approval, error) {
 		return svc.Approve(ctx, p, in.Spec, sdd.ApprovalInput{Verdict: in.Verdict, Note: in.Note})
 	})
-	add(s, t, rw("task_create", "Create a task or blocker in a spec. Label it research only if it is research: such a task, like a blocker, may start before the spec is approved, and the label can be set only here."), func(ctx context.Context, p sdd.Principal, in taskCreateIn) (sdd.Task, error) {
+	add(s, t, rw("task_create", "Create a task or blocker in a spec. Label it research only if it is research: such a task, like a blocker, may start before the spec is approved, and the label can be set only here. Any other task added to an approved spec sends it back to review, so cut all tasks before approval."), func(ctx context.Context, p sdd.Principal, in taskCreateIn) (sdd.Task, error) {
 		ti := sdd.TaskInput{Spec: in.Spec, Title: in.Title, Body: in.Body, Kind: in.Kind, Assignee: in.Assignee,
 			Labels: in.Labels, ExternalRef: in.ExternalRef, Status: in.Status}
 		if in.PartOf != "" {
@@ -407,7 +407,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return svc.GetTask(ctx, p, id)
 	})
-	add(s, t, rw("task_update", "Change a task's title, body, assignee or status (title and body are locked once work on the task has started; use comment_add then), one step at a time: todo->in_progress|dropped, in_progress->review|todo|dropped, review->done|in_progress, dropped->todo. Read the status first; an illegal move is a conflict naming the allowed next statuses. A task of a spec not yet approved (draft or review) starts only when it is a blocker or labelled research; the research label cannot be added here. Starting a task of an approved spec is refused while a spec that spec depends on is not done or archived. A start may answer finish_first: your other started specs with a workable task; finish those first."), func(ctx context.Context, p sdd.Principal, in taskPatchIn) (sdd.Task, error) {
+	add(s, t, rw("task_update", "Change a task's title, body, assignee or status (title and body are locked once work on the task has started; use comment_add then), one step at a time: todo->in_progress|dropped, in_progress->review|todo|dropped, review->done|in_progress, dropped->todo. Read the status first; an illegal move is a conflict naming the allowed next statuses. A task of a spec not yet approved (draft or review) starts only when it is a blocker or labelled research; the research label cannot be added here. Starting a task of an approved spec is refused while a spec that spec depends on is not done or archived. A start may answer finish_first: your other started specs with a workable task; finish those first. On an approved spec, new text for a build task (not a blocker or research), dropping one or restoring one sends the spec back to review: running tasks may finish, others wait for the next approval."), func(ctx context.Context, p sdd.Principal, in taskPatchIn) (sdd.Task, error) {
 		id, err := taskID(in.Task)
 		if err != nil {
 			return sdd.Task{}, err
@@ -423,7 +423,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return list(v), err
 	})
-	treeCreate := rw("task_tree_create", "Create nested tasks in one call, all or nothing: children are part_of their parent, depends_on names a key of this call or an existing T-<id> / S-<id>. Use it to cut an impl_plan into tasks. The research label (start before approval) can be set only at creation.")
+	treeCreate := rw("task_tree_create", "Create nested tasks in one call, all or nothing: children are part_of their parent, depends_on names a key of this call or an existing T-<id> / S-<id>. Use it to cut an impl_plan into tasks. The research label (start before approval) can be set only at creation. Cut the tasks before approval: build tasks added to an approved spec send it back to review.")
 	treeCreate.InputSchema = taskTreeSchema
 	add(s, t, treeCreate, func(ctx context.Context, p sdd.Principal, in taskTreeIn) (listOut[sdd.Task], error) {
 		var parent sdd.TaskID
@@ -557,7 +557,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		v, err := svc.Outline(ctx, p, in.Spec, sdd.CardKey{Kind: in.Kind, Topic: in.Topic})
 		return list(v), err
 	})
-	add(s, t, rw("outline_publish", "Compile a card tree into the next version of its document."), func(ctx context.Context, p sdd.Principal, in outlinePublishIn) (sdd.Document, error) {
+	add(s, t, rw("outline_publish", "Compile a card tree into the next version of its document. A plan or impl_plan version of an approved spec sends it back to review."), func(ctx context.Context, p sdd.Principal, in outlinePublishIn) (sdd.Document, error) {
 		var hdr *sdd.ImplPlan
 		if ip := in.ImplPlan; ip != nil {
 			hdr = &sdd.ImplPlan{Goal: ip.Goal, Architecture: ip.Architecture, TechStack: ip.TechStack, Constraints: ip.Constraints, ReviewFocus: ip.ReviewFocus}

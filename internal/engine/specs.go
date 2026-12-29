@@ -208,9 +208,13 @@ func (e *Engine) GetSpec(ctx context.Context, p sdd.Principal, ref string) (v sd
 		markOpen(&v.Spec, tr.decisions, tr.tasks)
 		v.Spec.LOC = estimate(v.Spec.BaseLOC, tr.decisions)
 		as, err := tx.ListApprovals(ctx, p.TenantID, v.Spec.ID)
+		if err != nil {
+			return err
+		}
 		if len(as) > 0 {
 			v.Approval = &as[0]
 		}
+		v.Changes, err = changesSince(ctx, tx, p.TenantID, v, as, tr.tasks)
 		return err
 	})
 	if err == nil {

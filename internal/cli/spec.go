@@ -174,5 +174,8 @@ func writeSpecView(w io.Writer, v sdd.SpecView) error {
 	if err == nil && s.LOC != nil {
 		_, err = fmt.Fprintf(w, "estimated lines: %s\n", s.LOC)
 	}
+	if err == nil && len(v.Changes) > 0 {
+		_, err = fmt.Fprintf(w, "changed since approval:\n  %s\n", strings.Join(v.Changes, "\n  "))
+	}
 	return err
 }

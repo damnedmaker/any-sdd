@@ -28,7 +28,7 @@ func (f *editService) CreateSpec(_ context.Context, _ sdd.Principal, in sdd.Spec
 }
 
 func (f *editService) GetSpec(_ context.Context, _ sdd.Principal, name string) (sdd.SpecView, error) {
-	return sdd.SpecView{Spec: sdd.Spec{Name: name, Title: "T", Status: f.status, Labels: []string{"a"}}}, nil
+	return sdd.SpecView{Spec: sdd.Spec{Name: name, Title: "T", Status: f.status, Labels: []string{"a"}}, Changes: []string{"plan version 2, approved version 1 <b>"}}, nil
 }
 
 func (f *editService) UpdateSpec(_ context.Context, _ sdd.Principal, name string, p sdd.SpecPatch) (sdd.Spec, error) {
@@ -49,7 +49,7 @@ func (f *editService) ListTasks(_ context.Context, _ sdd.Principal, flt sdd.Task
 }
 
 func (f *editService) ListApprovals(context.Context, sdd.Principal, string) ([]sdd.Approval, error) {
-	return []sdd.Approval{{Verdict: sdd.VerdictReject, ByName: "bob", Note: "<i>no</i>"}}, nil
+	return []sdd.Approval{{Verdict: sdd.VerdictReject, ByName: "bob", Note: "<i>no</i>", Versions: map[sdd.DocKind]int{sdd.DocPlan: 1}}}, nil
 }
 
 // post sends a same-origin form with a matching CSRF cookie and field unless
@@ -130,6 +130,7 @@ func TestApproveFormCallsApprove(t *testing.T) {
 	base := start(t, f, local())
 	_, body := get(t, base+"/specs/alpha/approvals")
 	wantAll(t, body, "Research tasks", `<a href="/tasks/7">T-7</a> Probe the thing`)
+	wantAll(t, body, "Changed since the last approval", "plan version 2, approved version 1 &lt;b&gt;", "plan v1")
 	wantAll(t, body, `name="verdict"`, "reject by bob", "&lt;i&gt;no&lt;/i&gt;")
 	resp, _ := post(t, base+"/specs/alpha/approvals", url.Values{"verdict": {"approve"}, "note": {"ok"}}, "tok")
 	if resp.StatusCode != http.StatusSeeOther || f.approved.Verdict != sdd.VerdictApprove || f.approved.Note != "ok" {

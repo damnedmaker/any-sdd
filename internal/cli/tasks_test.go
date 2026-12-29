@@ -49,10 +49,9 @@ func TestTaskStartNamesUnfinishedSpecs(t *testing.T) {
 		s.mustRun("card", "add", name, "plan", "--title", "Plan")
 		s.mustRun("outline", "publish", name, "plan")
 		s.mustRun("spec", "update", name, "--status", "review")
-		s.mustRun("approve", name, "--verdict", "approve")
 		s.mustRun("task", "create", name, "--title", "one")
+		s.mustRun("approve", name, "--verdict", "approve")
 	}
-	s.mustRun("task", "create", "old", "--title", "two")
 	s.mustRun("task", "update", "T-1", "--status", "in_progress")
 	if out := s.mustRun("task", "update", "T-2", "--status", "in_progress"); !strings.Contains(out, "finish first: old") {
 		t.Fatalf("start answer %q", out)
