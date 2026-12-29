@@ -52,9 +52,10 @@ func TestTaskStatusFlowAndConflict(t *testing.T) {
 	_, err = e.UpdateTask(ctx, writer, task.ID, taskStatus(sdd.TaskInProgress))
 	wantErr(t, err, sdd.ErrConflict)
 	moveTask(t, e, task.ID, sdd.TaskReview, sdd.TaskDone)
-	title := "renamed"
-	got := must(e.UpdateTask(ctx, writer, task.ID, sdd.TaskPatch{Title: &title}))
-	if got.Status != sdd.TaskDone || got.Title != title {
+	// the title is locked by now (tasklock_test.go), the assignee is not
+	title, assignee := "renamed", "bob"
+	got := must(e.UpdateTask(ctx, writer, task.ID, sdd.TaskPatch{Assignee: &assignee}))
+	if got.Status != sdd.TaskDone || got.Assignee != assignee {
 		t.Fatalf("task = %+v", got)
 	}
 	_, err = e.UpdateTask(ctx, who(tenantA, "r"), task.ID, sdd.TaskPatch{Title: &title})

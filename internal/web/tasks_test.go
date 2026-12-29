@@ -46,6 +46,10 @@ func (f *taskService) UpdateTask(_ context.Context, _ sdd.Principal, id sdd.Task
 	return sdd.Task{ID: id}, f.err
 }
 
+func (f *taskService) History(context.Context, sdd.Principal, sdd.HistoryFilter) ([]sdd.Event, error) {
+	return nil, nil
+}
+
 func (f *taskService) Graph(context.Context, sdd.Principal, string) (sdd.Graph, error) {
 	t7, t9 := sdd.Ref{Type: sdd.NodeTask, ID: 7}, sdd.Ref{Type: sdd.NodeTask, ID: 9}
 	return sdd.Graph{

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
 	"github.com/szymonrychu/any-sdd/internal/store"
@@ -195,14 +196,16 @@ func getTask(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, id sdd.Task
 }
 
 // UpdateTask sets title, body and assignee, then moves the status through a
-// guarded transition; an archived spec is sdd.ErrConflict. A task of an
-// unapproved spec starts only as sdd.TaskStartAllowed says. The first task
-// started moves an approved spec to in_progress.
+// guarded transition; an archived spec is sdd.ErrConflict. Title and body are
+// fixed once work on the task has started. A task of an unapproved spec starts
+// only as sdd.TaskStartAllowed says. The first task started moves an approved
+// spec to in_progress.
 func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID, patch sdd.TaskPatch) (t sdd.Task, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
-		if patch.Status != nil && *patch.Status == sdd.TaskInProgress || patch.Labels != nil {
+		if patch.Status != nil && *patch.Status == sdd.TaskInProgress || patch.Labels != nil || patch.Title != nil || patch.Body != nil {
 			// a start may start the spec (see checkStart), and a dropped label
-			// must not slip past a start: both before the status is read
+			// or a text change must not slip past a start: all before the
+			// status is read
 			if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
 				return err
 			}
@@ -215,6 +218,9 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 			return err
 		}
 		if err := writable(s); err != nil {
+			return err
+		}
+		if err := lockedText(ctx, tx, p.TenantID, t, &patch); err != nil {
 			return err
 		}
 		if patch.Title != nil || patch.Body != nil || patch.Assignee != nil || patch.Labels != nil {
@@ -273,20 +279,36 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 // was ever started: it would hide from the approver that work began before the
 // approval.
 func researchRemovable(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, t sdd.Task) error {
-	refused := fmt.Errorf("%w: label %s cannot be removed from %s: it has left todo or was started before", sdd.ErrConflict, sdd.LabelResearch, t.Ref())
-	if t.Status != sdd.TaskTodo {
-		return refused
+	evs, err := tx.Events(ctx, tenant, store.EventQuery{Task: t.ID, Kind: sdd.EvTaskStatus})
+	if err != nil {
+		return err
+	}
+	if t.Status != sdd.TaskTodo || sdd.WorkStarted(t.Status, evs) {
+		return fmt.Errorf("%w: label %s cannot be removed from %s: it has left todo or was started before", sdd.ErrConflict, sdd.LabelResearch, t.Ref())
+	}
+	return nil
+}
+
+// lockedText refuses a new title or body once work on t has started, that is
+// once it was ever in_progress, review or done, so moving it back does not
+// unlock it. A text sent unchanged is dropped from the patch: forms send all
+// fields, with CRLF line ends.
+func lockedText(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, t sdd.Task, patch *sdd.TaskPatch) error {
+	if patch.Title == nil && patch.Body == nil {
+		return nil
 	}
 	evs, err := tx.Events(ctx, tenant, store.EventQuery{Task: t.ID, Kind: sdd.EvTaskStatus})
 	if err != nil {
 		return err
 	}
-	if slices.ContainsFunc(evs, func(e sdd.Event) bool {
-		to := sdd.TaskStatus(e.Detail["to"])
-		return to == sdd.TaskInProgress || to == sdd.TaskReview || to == sdd.TaskDone
-	}) {
-		return refused
+	if !sdd.WorkStarted(t.Status, evs) {
+		return nil
 	}
+	lf := func(s string) string { return strings.ReplaceAll(s, "\r\n", "\n") }
+	if patch.Title != nil && *patch.Title != t.Title || patch.Body != nil && lf(*patch.Body) != lf(t.Body) {
+		return fmt.Errorf("%w: work on %s has started, its title and body are locked; add a comment instead", sdd.ErrConflict, t.Ref())
+	}
+	patch.Title, patch.Body = nil, nil
 	return nil
 }
 
