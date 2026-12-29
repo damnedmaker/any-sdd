@@ -15,7 +15,7 @@ public='www.apache.org|json-schema.org|www.w3.org|api.github.com' # w3.org: the 
 # The README lists the other any projects, one line each, so their public
 # repositories may be linked. Links only: the module check below still holds.
 siblings='any-rag|any-skills|any-secrets|any-agents-session-operator|any-agents-matrix-connector'
-allowed_paths='github\.com/((damnedmaker|szymonrychu)/(any-sdd|'"$siblings"')|gitleaks/gitleaks|google/go-licenses|segmentio/asm)|ghcr\.io/szymonrychu/(any-sdd|charts)|ghcr\.io/damnedmaker/(any-sdd|any-rag|charts)|gitlab\.com/(example|damnedmaker|szymonrychu)/|ghcr\.io/dexidp/dex|docker\.io/example/|gcr\.io/distroless/'
+allowed_paths='github\.com/((damnedmaker|szymonrychu)/(any-sdd|'"$siblings"')|gitleaks/gitleaks|google/go-licenses|segmentio/asm)|ghcr\.io/szymonrychu/(any-sdd|charts)|ghcr\.io/damnedmaker/(any-sdd|any-rag|charts)|gitlab\.com/example/|ghcr\.io/dexidp/dex|docker\.io/example/|gcr\.io/distroless/'
 # Vendored minified assets (htmx, cytoscape) and the vendored font licenses
 # embed third-party URLs we do not control.
 scan() { git ls-files -z -- . ':!*_test.go' ':!internal/web/static/*.min.js' ':!tools/browser/package-lock.json' ':!internal/web/static/fonts/*' ':!docs/demo/static/fonts/*' "$@" | xargs -0 grep -IhoE "$pat" | sort -u; }
