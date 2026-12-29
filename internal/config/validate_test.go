@@ -1,6 +1,8 @@
 package config_test
 
 import (
+	"bytes"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -160,6 +162,25 @@ func TestValidateServe(t *testing.T) {
 	c.UI.SessionKey, c.Auth.OIDC.ClientID = "", ""
 	if err := c.ValidateServe(); err != nil {
 		t.Errorf("session key and client id are ui-only: %v", err)
+	}
+}
+
+func TestServeWarnsAboutAgentsWithoutTokenTypeCheck(t *testing.T) {
+	var logs bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(old) })
+	c := config.Default()
+	c.Auth.AgentClients = map[string]string{"bot": "Bot"}
+	for check, warns := range map[string]bool{config.TokenTypeBearer: false, config.TokenTypeNone: true} {
+		logs.Reset()
+		c.Auth.OIDC.TokenTypeCheck = check
+		if err := c.ValidateServe(); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(logs.String(), "counts as a person"); got != warns {
+			t.Errorf("%s: logged %q", check, logs.String())
+		}
 	}
 }
 

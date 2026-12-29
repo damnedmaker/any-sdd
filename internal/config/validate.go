@@ -71,6 +71,7 @@ func (c Config) Validate() error {
 	}
 	p.oneOf("log.level", c.Log.Level, "debug", "info", "warn", "error")
 	p.oneOf("log.format", c.Log.Format, "text", "json")
+	p.oneOf("auth.oidc.token_type_check", c.Auth.OIDC.TokenTypeCheck, TokenTypeBearer, TokenTypeNone)
 	if iss := c.Auth.OIDC.Issuer; iss != "" {
 		if u, err := url.Parse(iss); err != nil || u.Host == "" || u.Scheme != "https" && (u.Scheme != "http" || !Loopback(u.Hostname())) {
 			p.add("auth.oidc.issuer: %q must be an https URL (http only on a loopback host)", iss)
@@ -276,6 +277,15 @@ func (c Config) checkWebOnlyTenants(p *problems) {
 	}
 }
 
+// warnAgentsWithoutType names what auth.oidc.token_type_check none can cost: a
+// provider that needs it may send no azp either (Dex), and azp is how an agent
+// is recognised.
+func (c Config) warnAgentsWithoutType() {
+	if c.Auth.OIDC.TokenTypeCheck == TokenTypeNone && len(c.Auth.AgentClients) > 0 {
+		slog.Warn("auth.oidc.token_type_check is none and auth.agent_clients is set: a token without azp counts as a person, so agent approval, decision and session rules do not apply to it")
+	}
+}
+
 // ValidateServe checks what only a serving process needs, on top of Validate:
 // known roles, rag.url or notify.url for the worker, and with an issuer the audience and the
 // public URL (it names the protected resource), plus for the ui role the client
@@ -284,6 +294,7 @@ func (c Config) ValidateServe() error {
 	var p problems
 	c.validateRoles(&p)
 	c.checkWebOnlyTenants(&p)
+	c.warnAgentsWithoutType()
 	if _, _, err := net.SplitHostPort(c.Views.Listen); err != nil {
 		p.add("views.listen: %q must be host:port", c.Views.Listen)
 	}
