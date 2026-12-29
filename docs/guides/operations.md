@@ -28,7 +28,9 @@ All state is the database. Back it up with the tools of its engine: `pg_dump` (o
 - `--dry-run` makes the same checks, prints the rows per table and changes nothing.
 - It refuses when the new tenant has a spec of that name or an item with the same `external_ref`, and when an edge joins the spec or one of its tasks to a spec that stays behind; remove such an edge first.
 - A tenant that comes from the feed needs `--allow-undeclared-tenant`.
-- Copies in any-rag and links that name the old tenant are not changed.
+- The move is a `spec_moved` event with `from_tenant` in the history of the new tenant, so its readers see the name of the old one. Subscriptions of level 1 wake on it.
+- The next push to any-rag for the new tenant (the worker role, or `rag push`) uploads the copies there and deletes those of the old tenant. The push needs write access to both areas; until the deletion succeeds it is retried and the new tenant's cursor stays. A spec moved with v0.41.0 has no such event: run `rag push --all` for the new tenant and delete the old copies by hand.
+- An old web link (`?tenant=<old>`) of the spec or one of its tasks leads to the tenant that has it now, when the login is granted that tenant; else it answers as before. A link by spec name does so only when one other granted tenant has the name. API and MCP requests, and the CLI, must name the new tenant.
 - It needs the admin role in every tenant, like the [admin backup](admin-backup.md#who-may-run-it). On Postgres the server may keep running; its requests wait for the move.
 - On SQLite `--tenant` opens the own file of that tenant, which holds no other. Stop the server and run the command without `--tenant` on the shared database; `tenancy.default_tenant` names the tenant to move from.
 - A spec with an edge to another spec is refused, even when that spec moves too. Remove the edge, move both specs, then add the edge again. Once the spec the edge starts from is archived this is no longer possible, so do it before archiving.

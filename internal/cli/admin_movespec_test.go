@@ -1,8 +1,10 @@
 package cli_test
 
 import (
+	"encoding/json"
 	"errors"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -13,13 +15,19 @@ import (
 func TestAdminMoveSpecDryRunThenMove(t *testing.T) {
 	src := seeded(t)
 	read := func(s *session) string {
-		return s.mustRun("spec", "get", "alpha", "-o", "json") + s.mustRun("task", "list", "-o", "json") + s.mustRun("history", "-o", "json")
+		return s.mustRun("spec", "get", "alpha", "-o", "json") + s.mustRun("task", "list", "-o", "json")
 	}
-	before := read(src)
+	history := func(s *session) (evs []sdd.Event) {
+		if err := json.Unmarshal([]byte(s.mustRun("history", "-o", "json")), &evs); err != nil {
+			t.Fatal(err)
+		}
+		return evs
+	}
+	before, events := read(src), history(src)
 	if out := src.mustRun("admin", "move-spec", "S-1", "--to", "acme", "--dry-run"); !strings.Contains(out, "dry run, would move S-1 alpha from tenant default to acme") || !strings.Contains(out, "tasks            1\n") {
 		t.Fatalf("dry run printed %q", out)
 	}
-	if after := read(src); after != before {
+	if after := read(src); after != before || !reflect.DeepEqual(history(src), events) {
 		t.Fatalf("the dry run changed\n%s\nto\n%s", before, after)
 	}
 	if out := src.mustRun("admin", "move-spec", "alpha", "--to", "acme"); !strings.Contains(out, "\nmoved S-1 alpha") {
@@ -31,6 +39,11 @@ func TestAdminMoveSpecDryRunThenMove(t *testing.T) {
 	dst := &session{t: t, yaml: src.yaml + "tenancy: {default_tenant: acme}\n"}
 	if after := read(dst); after != before {
 		t.Fatalf("moved spec reads\n%s\nwas\n%s", after, before)
+	}
+	evs := history(dst)
+	last := evs[len(evs)-1]
+	if !reflect.DeepEqual(evs[:len(evs)-1], events) || last.Kind != sdd.EvSpecMoved || last.Detail[sdd.DetailFromTenant] != "default" {
+		t.Fatalf("history %v, want %v and the move", evs, events)
 	}
 }
 

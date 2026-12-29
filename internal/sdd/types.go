@@ -622,6 +622,10 @@ const (
 	EvDecision    EventKind = "decision"
 )
 
+// DetailFromTenant is the detail key of a spec_moved event that names the
+// tenant admin move-spec took the spec from; a change of rank has none.
+const DetailFromTenant = "from_tenant"
+
 // Event is one history entry.
 type Event struct {
 	Seq    int64             `json:"seq"`

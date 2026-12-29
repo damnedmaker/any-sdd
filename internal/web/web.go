@@ -163,6 +163,7 @@ func secure(next http.Handler) http.Handler {
 // guard authenticates, bounds the body, checks CSRF on POST and maps errors.
 func (h *handler) guard(f pageFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		plain := w // a Location written here keeps the tenant it names
 		p, err := h.o.Auth(r)
 		if err != nil && h.sessionEnded(w, r, err) {
 			return
@@ -194,6 +195,12 @@ func (h *handler) guard(f pageFunc) http.HandlerFunc {
 		}
 		if err == nil {
 			err = f(h, p, w, r)
+		}
+		if errors.Is(err, sdd.ErrNotFound) || errors.Is(err, sdd.ErrForbidden) {
+			if to := h.movedTo(r); to != "" {
+				http.Redirect(plain, r, to, http.StatusSeeOther)
+				return
+			}
 		}
 		if err != nil {
 			h.fail(w, r, err)

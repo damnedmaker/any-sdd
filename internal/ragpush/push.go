@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -157,6 +158,9 @@ func (p *Pusher) Push(ctx context.Context, principal sdd.Principal) (Report, err
 			rep.Specs++
 			rep.Files += n
 		}
+		if err = p.pruneMoved(ctx, evs); err != nil {
+			break
+		}
 		rep.Cursor = evs[len(evs)-1].Seq
 		err = p.Src.SetRAGCursor(ctx, t, rep.Cursor)
 	}
@@ -172,6 +176,7 @@ func (p *Pusher) PushAll(ctx context.Context, principal sdd.Principal) (Report, 
 	if err != nil {
 		return Report{}, err
 	}
+	var moves []sdd.Event
 	for {
 		evs, err := p.Src.PendingEvents(ctx, t, cursor, pageSize)
 		if err != nil {
@@ -181,6 +186,7 @@ func (p *Pusher) PushAll(ctx context.Context, principal sdd.Principal) (Report, 
 			break
 		}
 		cursor = evs[len(evs)-1].Seq
+		moves = append(moves, slices.DeleteFunc(evs, func(e sdd.Event) bool { return e.Kind != sdd.EvSpecMoved })...)
 	}
 	rep := Report{Cursor: cursor}
 	specs, err := p.Svc.ListSpecs(ctx, principal, sdd.SpecFilter{})
@@ -195,7 +201,30 @@ func (p *Pusher) PushAll(ctx context.Context, principal sdd.Principal) (Report, 
 		rep.Specs++
 		rep.Files += n
 	}
+	if err := p.pruneMoved(ctx, moves); err != nil {
+		return rep, err
+	}
 	return rep, p.Src.SetRAGCursor(ctx, t, cursor)
+}
+
+// pruneMoved deletes the copies of the specs that evs moved to this tenant from
+// the area of the tenant they came from. Where that tenant has a spec of the
+// name (a new one, or it moved back), its own push keeps the copies right.
+func (p *Pusher) pruneMoved(ctx context.Context, evs []sdd.Event) error {
+	for _, e := range evs {
+		from := sdd.TenantID(e.Detail[sdd.DetailFromTenant])
+		if e.Kind != sdd.EvSpecMoved || from == "" {
+			continue
+		}
+		_, err := p.Src.RAGComments(ctx, from, e.Spec)
+		if errors.Is(err, sdd.ErrNotFound) {
+			err = p.prune(ctx, from, e.Spec, nil)
+		}
+		if err != nil {
+			return fmt.Errorf("delete copies of spec %s in tenant %s: %w", e.Spec, from, err)
+		}
+	}
+	return nil
 }
 
 func (p *Pusher) pushSpec(ctx context.Context, pr sdd.Principal, name string) (int, error) {

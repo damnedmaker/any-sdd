@@ -37,6 +37,21 @@ type principalService struct {
 	fakeService
 	mu  sync.Mutex
 	got sdd.Principal
+	in  sdd.TenantID // the one tenant that has S-1 and T-1
+}
+
+func (s *principalService) GetSpec(ctx context.Context, p sdd.Principal, ref string) (sdd.SpecView, error) {
+	if ref == "S-1" && p.TenantID == s.in {
+		ref = "alpha"
+	}
+	return s.fakeService.GetSpec(ctx, p, ref)
+}
+
+func (s *principalService) GetTask(_ context.Context, p sdd.Principal, id sdd.TaskID) (sdd.Task, error) {
+	if id != 1 || p.TenantID != s.in {
+		return sdd.Task{}, sdd.ErrNotFound
+	}
+	return sdd.Task{ID: id, Spec: "alpha"}, nil
 }
 
 func (s *principalService) ListSpecs(ctx context.Context, p sdd.Principal, f sdd.SpecFilter) ([]sdd.Spec, error) {

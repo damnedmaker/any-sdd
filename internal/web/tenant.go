@@ -48,6 +48,47 @@ func (o *OIDC) remember(w http.ResponseWriter, s session, t string) error {
 	return nil
 }
 
+// movedTo is the address of a spec or task page in the tenant that has the item
+// when the link names another one (admin move-spec), else "". It looks only in
+// tenants granted to the login, with its rights there, so an item elsewhere
+// stays indistinguishable from one that does not exist. Spec names, unlike ids,
+// can repeat across tenants: several matches lead nowhere.
+func (h *handler) movedTo(r *http.Request) string {
+	o, named := h.o.OIDC, r.URL.Query().Get(tenantParam)
+	if o == nil || named == "" || r.Method != http.MethodGet || isHTMX(r) || r.Header.Get("Authorization") != "" || r.Header.Get(sdd.TenantHeader) != "" {
+		return ""
+	}
+	s, err := o.session(r)
+	if err != nil {
+		return ""
+	}
+	to := ""
+	for _, t := range o.c.Tenants(s.Groups) {
+		p, err := o.c.Select(s.principal(), string(t))
+		if err != nil || !h.has(r, o.c.Resolve(p)) {
+			continue
+		}
+		if to != "" || string(t) == named { // named has it: something else is missing
+			return ""
+		}
+		to = sdd.WithTenant(r.URL.RequestURI(), t)
+	}
+	return to
+}
+
+// has reports whether p can read the spec or task that the path of r names.
+func (h *handler) has(r *http.Request, p sdd.Principal) bool {
+	if name := r.PathValue("spec"); name != "" {
+		_, err := h.o.Service.GetSpec(r.Context(), p, name)
+		return err == nil
+	}
+	id, err := taskID(r.PathValue("id"))
+	if err == nil {
+		_, err = h.o.Service.GetTask(r.Context(), p, id)
+	}
+	return err == nil
+}
+
 var siteAttr = regexp.MustCompile(`\b(href|action|data-src|data-approvals)="(/[^"]*)"`)
 
 // sitePath reports whether v is a path of this site that is shown per tenant.

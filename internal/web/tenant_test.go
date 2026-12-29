@@ -127,3 +127,37 @@ func TestAFormWithoutATenantIsNotOfferedForResendAfterSessionEnd(t *testing.T) {
 	}
 	wantAll(t, body, "Nothing was saved", "<textarea readonly", "line &lt;two&gt;")
 }
+
+func TestALinkToAMovedItemLeadsToItsTenant(t *testing.T) {
+	for name, tc := range map[string]struct {
+		in   sdd.TenantID
+		path string
+		code int
+		to   string
+	}{
+		"spec":                    {"gamma", "/specs/S-1?tenant=beta", http.StatusSeeOther, "/specs/S-1?tenant=gamma"},
+		"page of a spec":          {"gamma", "/specs/S-1/approvals?from=mail&tenant=beta", http.StatusSeeOther, "/specs/S-1/approvals?from=mail&tenant=gamma"},
+		"task":                    {"gamma", "/tasks/T-1?tenant=beta", http.StatusSeeOther, "/tasks/T-1?tenant=gamma"},
+		"old tenant not granted":  {"gamma", "/specs/S-1?tenant=acme", http.StatusSeeOther, "/specs/S-1?tenant=gamma"},
+		"name in several tenants": {"gamma", "/specs/alpha?tenant=acme", http.StatusForbidden, ""},
+		"other thing not found":   {"gamma", "/specs/alpha/docs/No/edit?tenant=beta", http.StatusNotFound, ""},
+		"new tenant not granted":  {"acme", "/specs/S-1?tenant=beta", http.StatusNotFound, ""},
+		"task in one not granted": {"acme", "/tasks/T-1?tenant=beta", http.StatusNotFound, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := betaGamma(t, "beta")
+			e.svc.in = tc.in
+			resp, body := e.get(t, e.base+tc.path)
+			if resp.StatusCode != tc.code || resp.Header.Get("Location") != tc.to {
+				t.Errorf("GET %s = %d %q, want %d %q", tc.path, resp.StatusCode, resp.Header.Get("Location"), tc.code, tc.to)
+			}
+			if tc.to != "" {
+				return
+			}
+			_, none := e.get(t, e.base+strings.Replace(tc.path, "-1", "-9", 1))
+			if strings.ReplaceAll(none, "-9", "-1") != body {
+				t.Errorf("the answer differs from the one for an unknown id")
+			}
+		})
+	}
+}
