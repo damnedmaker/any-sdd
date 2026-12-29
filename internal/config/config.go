@@ -61,7 +61,15 @@ type OIDC struct {
 	Issuer   string `koanf:"issuer" yaml:"issuer"`       // OIDC issuer URL (https, or http on a loopback host); empty disables token authentication.
 	Audience string `koanf:"audience" yaml:"audience"`   // Expected token audience.
 	ClientID string `koanf:"client_id" yaml:"client_id"` // Client ID used by login and the UI.
+
+	TokenTypeCheck string `koanf:"token_type_check" yaml:"token_type_check"` // bearer requires the typ claim "Bearer" of a Keycloak access token; none skips that check, for providers that send no typ (Dex), and then an ID token with the audience is accepted as an access token. Issuer, audience, signature and times are verified either way.
 }
+
+// Values of auth.oidc.token_type_check.
+const (
+	TokenTypeBearer = "bearer"
+	TokenTypeNone   = "none"
+)
 
 // Claims names the token claim that carries groups and how they are renamed.
 type Claims struct {
@@ -169,7 +177,7 @@ func Default() Config {
 		DataDir:  defaultDataDir(),
 		Database: Database{Driver: "sqlite"},
 		Log:      Log{Level: "info", Format: "text"},
-		Auth:     Auth{Claims: Claims{Groups: "groups"}},
+		Auth:     Auth{OIDC: OIDC{TokenTypeCheck: TokenTypeBearer}, Claims: Claims{Groups: "groups"}},
 		Tenancy:  Tenancy{DefaultTenant: "default", Feed: TenancyFeed{Every: 30 * time.Second, Stale: 5 * time.Minute}},
 		Local:    Local{Principal: Principal{Subject: "local", Groups: []string{"*"}}},
 		Server:   Server{Listen: "127.0.0.1:8080", Roles: []string{string(RoleAPI), string(RoleMCP), string(RoleUI)}},

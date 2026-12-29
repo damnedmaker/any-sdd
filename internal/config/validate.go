@@ -71,6 +71,7 @@ func (c Config) Validate() error {
 	}
 	p.oneOf("log.level", c.Log.Level, "debug", "info", "warn", "error")
 	p.oneOf("log.format", c.Log.Format, "text", "json")
+	p.oneOf("auth.oidc.token_type_check", c.Auth.OIDC.TokenTypeCheck, TokenTypeBearer, TokenTypeNone)
 	if iss := c.Auth.OIDC.Issuer; iss != "" {
 		if u, err := url.Parse(iss); err != nil || u.Host == "" || u.Scheme != "https" && (u.Scheme != "http" || !Loopback(u.Hostname())) {
 			p.add("auth.oidc.issuer: %q must be an https URL (http only on a loopback host)", iss)

@@ -5,6 +5,9 @@ Set `auth.oidc.issuer` and the server verifies bearer tokens. Without it every c
 ## Token checks
 
 - `auth.oidc.issuer`: https, or http on a loopback host. `audience` is required to serve, and so is `server.public_url`, which names the protected resource (RFC 9728 metadata at `/.well-known/oauth-protected-resource`). With the `ui` role (a default role) `auth.oidc.client_id` and `ui.session_key` (at least 32 characters) are required too. How long a web login lasts is decided by the identity provider (its SSO session and idle times): any-sdd has no session lifetime setting, keeps the refresh token in its database and renews on use; see [the web UI](../running/web-ui.md).
+- A bearer token must be signed by the issuer, name `audience`, be within its `exp` and `nbf`, and carry the claim `typ` with the value `Bearer`, as a Keycloak access token does. A provider whose access tokens carry no such claim, such as Dex, needs `auth.oidc.token_type_check: none`. The other checks stay, but any-sdd then cannot tell an ID token from an access token: an ID token issued for `audience` is accepted too. Keep the default with a provider that sends the claim.
+- Agents are recognised by the `azp` claim (`auth.agent_clients`). Dex sends none on a token with one audience, so such a caller counts as a person: do not give an agent a login that is in an approvers group.
+- `any-sdd login` and the web UI do not ask for the `groups` scope, which Dex needs before it puts groups in a token: with Dex, run without `tenancy.tenants`.
 - Groups come from `auth.claims.groups` (a top-level claim, else a dotted path such as `realm_access.roles`). `groups_prefix` is stripped first, then `groups_map` renames (`eng-leads: sdd-approvers`).
 
 ## Tenants

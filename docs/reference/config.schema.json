@@ -266,6 +266,10 @@
         "client_id": {
           "type": "string",
           "description": "Client ID used by login and the UI."
+        },
+        "token_type_check": {
+          "type": "string",
+          "description": "bearer requires the typ claim \"Bearer\" of a Keycloak access token; none skips that check, for providers that send no typ (Dex), and then an ID token with the audience is accepted as an access token. Issuer, audience, signature and times are verified either way."
         }
       },
       "additionalProperties": false,

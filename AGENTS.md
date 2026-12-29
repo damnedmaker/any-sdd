@@ -31,6 +31,7 @@ Dependency direction: `cli`, `api`, `mcpserver` and `web` depend on `sdd` (plus 
     mise install          # toolchain and modules
     mise run test         # go test ./...
     mise run test:critical
+    mise run test:dex     # sign-in through a real Dex (needs Docker; CI runs it as part of smoke:compose)
     mise run test:upgrade # previous release tag -> this tree -> previous release, when a migration was added or changed
     mise run test:race    # concurrency-sensitive packages under -race (cgo on, needs a C compiler)
     mise run lint         # golangci-lint

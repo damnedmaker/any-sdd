@@ -5,6 +5,7 @@
 ### Added
 
 - `GET /api/v1/version` answers the version the server runs, behind the same authentication as the rest of `/api/v1`.
+- `auth.oidc.token_type_check`: `bearer` (default, as before) requires the claim `typ` to be `Bearer`; `none` skips that check for providers that send none, such as Dex. With `none` an ID token issued for the audience is accepted as an access token; issuer, audience, signature and times are still verified.
 - With `rag.url` set, `/metrics` on the views listener serves `any_sdd_rag_last_push_timestamp_seconds` and `any_sdd_rag_backlog_events` per tenant.
 
 ### Changed
