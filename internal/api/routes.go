@@ -419,8 +419,8 @@ func intParam(r *http.Request, name string) (int, error) {
 	return n, nil
 }
 
-// fail maps err to a status and a JSON error body. Only 400s, conflicts
-// and sdd.ErrAgentApproval carry their text (authored by any-sdd); other
+// fail maps err to a status and a JSON error body. Only 400s, conflicts,
+// sdd.ErrAgentApproval and sdd.ErrWebApproval carry their text (authored by any-sdd); other
 // statuses carry a fixed message: store errors wrap ids and SQL text that must
 // not reach clients, so the detail is only logged. The 409 bodies stay
 // distinct, the remote client tells them apart.
@@ -439,6 +439,8 @@ func (s *Server) failFor(w http.ResponseWriter, r *http.Request, err error, res 
 		code, msg = http.StatusUnauthorized, "unauthenticated"
 	case errors.Is(err, sdd.ErrAgentApproval):
 		code, msg = http.StatusForbidden, sdd.ErrAgentApproval.Error()
+	case errors.Is(err, sdd.ErrWebApproval):
+		code, msg = http.StatusForbidden, err.Error()
 	case errors.Is(err, sdd.ErrForbidden):
 		code, msg = http.StatusForbidden, "forbidden"
 	case errors.Is(err, sdd.ErrNotFound):

@@ -110,6 +110,7 @@ func TestValidateServe(t *testing.T) {
 		mutate func(*config.Config)
 		want   string
 	}{
+		{"web only tenant that does not exist", func(c *config.Config) { c.Auth.WebOnlyApproval = []string{"typo"} }, "auth.web_only_approval"},
 		{"unknown role", func(c *config.Config) { c.Server.Roles = []string{"web"} }, "server.roles"},
 		{"worker without rag url", func(c *config.Config) { c.RAG.URL = ""; c.Server.Roles = []string{"api", "worker"} }, "rag.url"},
 		{"auth without public url", func(c *config.Config) { c.Server.PublicURL = "" }, "server.public_url"},
@@ -131,6 +132,18 @@ func TestValidateServe(t *testing.T) {
 	}
 	if err := config.Default().ValidateServe(); err != nil {
 		t.Errorf("no auth, no worker: nothing more is required: %v", err)
+	}
+	listed := okAuth()
+	listed.Tenancy.Tenants = []config.TenantConfig{{Name: "a", Groups: []string{"g"}}}
+	listed.Auth.WebOnlyApproval = []string{"a", listed.Tenancy.DefaultTenant}
+	if err := listed.ValidateServe(); err != nil {
+		t.Errorf("web only for a declared and the default tenant: %v", err)
+	}
+	// the feed adds tenants at run time, so an unknown name only warns
+	listed.Tenancy.Feed.URL = "https://projects.example.com/projects"
+	listed.Auth.WebOnlyApproval = []string{"from-feed"}
+	if err := listed.ValidateServe(); err != nil {
+		t.Errorf("web only for a tenant the feed may add: %v", err)
 	}
 	c := okAuth()
 	c.Server.Roles = []string{"api"}
