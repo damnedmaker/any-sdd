@@ -31,7 +31,7 @@ Dependency direction: `cli`, `api`, `mcpserver` and `web` depend on `sdd` (plus 
     mise install          # toolchain and modules
     mise run test         # go test ./...
     mise run test:critical
-    mise run test:upgrade # previous release tag -> this tree -> previous release, when a migration was added
+    mise run test:upgrade # previous release tag -> this tree -> previous release, when a migration was added or changed
     mise run test:race    # concurrency-sensitive packages under -race (cgo on, needs a C compiler)
     mise run lint         # golangci-lint
     mise run fmt

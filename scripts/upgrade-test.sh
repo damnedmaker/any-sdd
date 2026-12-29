@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Upgrade test (mise run test:upgrade), for changes that add a migration since the
-# newest released tag: that release writes data, this tree reads it, then the
-# release starts on the migrated database again, as a rollback after a failed
-# upgrade would, and keeps serving reads and writes.
+# Upgrade test (mise run test:upgrade), for changes that add or change a migration
+# since the newest released tag HEAD contains: that release writes data, this
+# tree reads it, then the release starts on the migrated database again, as a
+# rollback after a failed upgrade would, and keeps serving reads and writes.
 # A release that refuses newer data is first checked to refuse, then started with
 # database.unsafe_allow_newer_schema; older ones start without it.
 # SQLite always runs; PostgreSQL too when ANY_SDD_TEST_POSTGRES_URL names an
@@ -16,7 +16,7 @@ pg=${ANY_SDD_TEST_POSTGRES_URL:-}
 die() { echo "upgrade test: $*" >&2; exit 1; }
 
 # Tags on HEAD are left out: that is the release under test, not the previous one.
-tags=$(git tag --list 'v*' --no-contains HEAD --sort=-v:refname)
+tags=$(git tag --list 'v*' --merged HEAD --no-contains HEAD --sort=-v:refname)
 tag=$(grep -m1 -xE 'v[0-9]+\.[0-9]+\.[0-9]+' <<<"$tags") ||
   die "no release tag found; fetch the tags and the full history"
 
@@ -36,11 +36,9 @@ trap cleanup EXIT
 
 mkdir "$tmp/src"
 git archive "$tag" | tar -x -C "$tmp/src"
-migrations() { (cd "$1/internal/migrations" && ls sqlite/*.sql postgres/*.sql); }
-before=$(migrations "$tmp/src")
-after=$(migrations "$repo")
-if [ "$before" = "$after" ]; then
-  echo "upgrade test: skipped, no migration added since $tag"
+same() { diff -rq "$tmp/src/internal/migrations/$1" "$repo/internal/migrations/$1" >/dev/null; }
+if same sqlite && same postgres; then
+  echo "upgrade test: skipped, no migration added or changed since $tag"
   exit 0
 fi
 
@@ -78,7 +76,7 @@ keeps() { # keeps <written.json> <read.json>
       if ($a | type) == "object" then ($b | type) == "object" and all($a | keys[]; . as $k | keeps($a[$k]; $b[$k]))
       elif ($a | type) == "array" then ($b | type) == "array" and ($a | length) == ($b | length) and all(range($a | length); . as $i | keeps($a[$i]; $b[$i]))
       else $a == $b end;
-    keeps($a[0]; $b[0])' >/dev/null || { diff <(jq -S . "$1") <(jq -S . "$2") >&2; die "data changed: $3"; }
+    keeps($a[0]; $b[0])' >/dev/null || { diff <(jq -S . "$1") <(jq -S . "$2") >&2 || true; die "data changed: $3"; }
 }
 
 upgrade() { # upgrade <driver> <url>
