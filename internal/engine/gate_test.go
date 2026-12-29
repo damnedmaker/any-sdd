@@ -166,7 +166,9 @@ func TestWebOnlyApprovalAcceptsOnlyTheWebPage(t *testing.T) {
 	inReview(t, e, "s")
 	agent := who(tenantA, "w", "ap", "solo")
 	agent.Agent = "kagent/impl"
-	for _, p := range []sdd.Principal{approver, agent} {
+	outside := who(tenantA, "w", "ap")
+	outside.Agent = "kagent/other"
+	for _, p := range []sdd.Principal{approver, agent, outside} {
 		for _, v := range []sdd.Verdict{sdd.VerdictApprove, sdd.VerdictReject} {
 			_, err := e.Approve(t.Context(), p, "S-1", sdd.ApprovalInput{Verdict: v})
 			wantErr(t, err, sdd.ErrWebApproval)

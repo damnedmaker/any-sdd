@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"net"
 	"net/url"
@@ -254,6 +255,22 @@ func Loopback(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// checkWebOnlyTenants catches a mistyped name in auth.web_only_approval, which
+// would leave approvals open. The feed adds tenants at run time, so with one an
+// unknown name is only logged.
+func (c Config) checkWebOnlyTenants(p *problems) {
+	for _, name := range c.Auth.WebOnlyApproval {
+		if name == c.Tenancy.DefaultTenant || slices.ContainsFunc(c.Tenancy.Tenants, func(t TenantConfig) bool { return t.Name == name }) {
+			continue
+		}
+		if c.Tenancy.Feed.URL == "" {
+			p.add("auth.web_only_approval: tenant %q is neither declared nor the default tenant", name)
+		} else {
+			slog.Warn("auth.web_only_approval names a tenant that is neither declared nor the default; the feed must add it, else the entry has no effect", "tenant", name)
+		}
+	}
+}
+
 // ValidateServe checks what only a serving process needs, on top of Validate:
 // known roles, rag.url or notify.url for the worker, and with an issuer the audience and the
 // public URL (it names the protected resource), plus for the ui role the client
@@ -261,6 +278,7 @@ func Loopback(host string) bool {
 func (c Config) ValidateServe() error {
 	var p problems
 	c.validateRoles(&p)
+	c.checkWebOnlyTenants(&p)
 	if _, _, err := net.SplitHostPort(c.Views.Listen); err != nil {
 		p.add("views.listen: %q must be host:port", c.Views.Listen)
 	}

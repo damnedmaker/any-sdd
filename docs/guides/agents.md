@@ -57,7 +57,7 @@ auth:
   web_only_approval: [example-project]
 ```
 
-Over the API, MCP and the CLI, local mode included, approving or rejecting is then refused with a link to the approvals page, for people and agents, also for agents in `auth.agent_approval_group`. It needs the `ui` role and `server.public_url` for a full link.
+Over the API, MCP and the CLI, approving or rejecting is then refused with a link to the approvals page, for people and agents, also for agents in `auth.agent_approval_group`. It needs the `ui` role and `server.public_url` for a full link. In local CLI mode the caller's own config decides. `serve` refuses a listed name that is neither declared nor the default tenant; with `tenancy.feed.url` it only logs a warning.
 
 This does not prove that a person approved: an agent that holds a person's web login or drives their browser still can, and without `auth.oidc` the page needs no login at all. `any-sdd admin import-origin` and `admin import`, which need the database itself, are not affected.
 
