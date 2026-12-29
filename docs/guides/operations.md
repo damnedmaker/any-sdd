@@ -18,6 +18,22 @@ ANY_SDD_DATABASE__URL="file:$PWD/ops.db" any-sdd migrate -o json
 
 All state is the database. Back it up with the tools of its engine: `pg_dump` (or your platform snapshots) for Postgres, a copy of the SQLite file taken while the server is stopped, or `sqlite3 <file> ".backup <copy>"`. The any-rag push cursor is a table of the same database, so a restore resumes where it left off. To move between SQLite and Postgres, or to keep an engine-neutral copy, use [admin export and import](admin-backup.md). Back up the OIDC and UI secrets with your secret manager; any-sdd holds no other secrets.
 
+## Move a spec to another tenant
+
+`any-sdd admin move-spec` moves a spec with its documents, cards, tasks, comments, decisions, approvals, history, edges and subscriptions to another tenant of the same database, in one transaction. `S-` and `T-` numbers, decision ids, dates and authors stay; the spec gets the lowest rank of the new tenant.
+
+    any-sdd --tenant team-a admin move-spec S-12 --to team-b --dry-run
+    any-sdd --tenant team-a admin move-spec S-12 --to team-b
+
+- `--dry-run` makes the same checks, prints the rows per table and changes nothing.
+- It refuses when the new tenant has a spec of that name or an item with the same `external_ref`, and when an edge joins the spec or one of its tasks to a spec that stays behind; remove such an edge first.
+- A tenant that comes from the feed needs `--allow-undeclared-tenant`.
+- Copies in any-rag and links that name the old tenant are not changed.
+- It needs the admin role in every tenant, like the [admin backup](admin-backup.md#who-may-run-it). On Postgres the server may keep running; its requests wait for the move.
+- On SQLite `--tenant` opens the own file of that tenant, which holds no other. Stop the server and run the command without `--tenant` on the shared database; `tenancy.default_tenant` names the tenant to move from.
+- A spec with an edge to another spec is refused, even when that spec moves too. Remove the edge, move both specs, then add the edge again. Once the spec the edge starts from is archived this is no longer possible, so do it before archiving.
+- Move a spec only when it is quiet: a wake delivered during the move can be sent twice.
+
 ## Upgrades
 
 Back up first: see the [migration guide](migration.md).

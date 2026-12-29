@@ -22,11 +22,11 @@ import (
 func newAdminCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "admin",
-		Short: "Administer the local database (backup export and import, origin import)",
+		Short: "Administer the local database (backup, origin import, moving a spec between tenants)",
 		Long: `Commands for the operator of a local database. They open the database directly,
 never a remote, and need a local principal with the admin role in every tenant.`,
 	}
-	cmd.AddCommand(newAdminExportCmd(), newAdminImportCmd(), newAdminImportOriginCmd())
+	cmd.AddCommand(newAdminExportCmd(), newAdminImportCmd(), newAdminImportOriginCmd(), newAdminMoveSpecCmd())
 	return cmd
 }
 
@@ -78,16 +78,24 @@ func adminRun(cmd *cobra.Command, f func(ctx context.Context, e *engine.Engine, 
 		return err
 	}
 	return printResult(cmd, rep, func(w io.Writer) error {
-		var total int64
-		for _, t := range slices.Sorted(maps.Keys(rep.Rows)) {
-			total += rep.Rows[t]
-			if _, err := fmt.Fprintf(w, "%-16s %d\n", t, rep.Rows[t]); err != nil {
-				return err
-			}
+		total, err := printRows(w, rep.Rows)
+		if err != nil {
+			return err
 		}
-		_, err := fmt.Fprintf(w, "%d tables, %d rows (%s, schema %d)\n", len(rep.Rows), total, rep.Dialect, rep.SchemaVersion)
+		_, err = fmt.Fprintf(w, "%d tables, %d rows (%s, schema %d)\n", len(rep.Rows), total, rep.Dialect, rep.SchemaVersion)
 		return err
 	})
+}
+
+// printRows prints the row count of each table and returns their sum.
+func printRows(w io.Writer, rows map[string]int64) (total int64, err error) {
+	for _, t := range slices.Sorted(maps.Keys(rows)) {
+		total += rows[t]
+		if _, err := fmt.Fprintf(w, "%-16s %d\n", t, rows[t]); err != nil {
+			return total, err
+		}
+	}
+	return total, nil
 }
 
 func newAdminExportCmd() *cobra.Command {
@@ -157,14 +165,14 @@ Admin only. Stop the server first.`,
 	return cmd
 }
 
-// declaredTenant refuses a --tenant that tenancy.tenants does not list, so a
-// typo cannot import into a tenant nobody sees.
-func declaredTenant(cmd *cobra.Command) error {
-	cfg, err := loadConfig(cmd)
-	if err != nil {
-		return err
+// declaredTenant refuses a tenant that tenancy.tenants does not list, so a
+// typo cannot put specs into a tenant nobody sees; --allow-undeclared-tenant
+// skips the check.
+func declaredTenant(cmd *cobra.Command, tenant string) error {
+	if allow, _ := cmd.Flags().GetBool("allow-undeclared-tenant"); allow {
+		return nil
 	}
-	tenant, err := localTenant(cmd)
+	cfg, err := loadConfig(cmd)
 	if err != nil {
 		return err
 	}
@@ -188,13 +196,15 @@ left as it is, so a rerun adds only what is missing. Admin only; the server may
 keep running on Postgres.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if allow, _ := cmd.Flags().GetBool("allow-undeclared-tenant"); !allow {
-				if err := declaredTenant(cmd); err != nil {
-					return err
-				}
+			tenant, err := localTenant(cmd)
+			if err != nil {
+				return err
+			}
+			if err := declaredTenant(cmd, tenant); err != nil {
+				return err
 			}
 			var rep engine.OriginReport
-			err := adminOpen(cmd, func(ctx context.Context, e *engine.Engine, p sdd.Principal) (err error) {
+			err = adminOpen(cmd, func(ctx context.Context, e *engine.Engine, p sdd.Principal) (err error) {
 				in := cmd.InOrStdin()
 				if args[0] != "-" {
 					f, err := os.Open(args[0])
@@ -222,5 +232,62 @@ keep running on Postgres.`,
 		},
 	}
 	cmd.Flags().Bool("allow-undeclared-tenant", false, "import into a --tenant that tenancy.tenants does not list (a tenant of the feed)")
+	return cmd
+}
+
+func newAdminMoveSpecCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "move-spec <spec> --to <tenant> [--dry-run]",
+		Short: "Move a spec and everything belonging to it to another tenant",
+		Long: `Move a spec from the tenant of --tenant (else tenancy.default_tenant) to another
+tenant of the same database, in one transaction: documents with their versions,
+cards, tasks, comments, decisions, approvals, history, edges and subscriptions.
+Ids, dates and authors stay; the spec gets the lowest rank of the new tenant.
+
+It refuses when the new tenant has a spec of that name or an item with the same
+external_ref, and when an edge joins the spec or one of its tasks to a spec that
+stays behind. --dry-run makes the same checks and prints what would move.
+
+Copies in any-rag and links that name the old tenant are not changed. Admin
+only; the server may keep running on Postgres, where other requests wait for the
+move. A SQLite file of one tenant (--tenant) is refused: it holds no other.`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			to, _ := cmd.Flags().GetString("to")
+			dryRun, _ := cmd.Flags().GetBool("dry-run")
+			if to == "" {
+				return usagef("--to is required")
+			}
+			if err := config.CheckTenant(to); err != nil {
+				return usagef("--to: %w", err)
+			}
+			if err := declaredTenant(cmd, to); err != nil {
+				return err
+			}
+			var rep engine.MoveReport
+			err := adminOpen(cmd, func(ctx context.Context, e *engine.Engine, p sdd.Principal) (err error) {
+				rep, err = e.AdminMoveSpec(ctx, p, args[0], sdd.TenantID(to), dryRun)
+				return err
+			})
+			if err != nil {
+				return err
+			}
+			return printResult(cmd, rep, func(w io.Writer) error {
+				total, err := printRows(w, rep.Rows)
+				if err != nil {
+					return err
+				}
+				verb := "moved"
+				if rep.DryRun {
+					verb = "dry run, would move"
+				}
+				_, err = fmt.Fprintf(w, "%s S-%d %s from tenant %s to %s, %d rows\n", verb, rep.ID, rep.Name, rep.From, rep.To, total)
+				return err
+			})
+		},
+	}
+	cmd.Flags().String("to", "", "tenant to move the spec to (required)")
+	cmd.Flags().Bool("dry-run", false, "print what would move and change nothing")
+	cmd.Flags().Bool("allow-undeclared-tenant", false, "move to a tenant that tenancy.tenants does not list (a tenant of the feed)")
 	return cmd
 }

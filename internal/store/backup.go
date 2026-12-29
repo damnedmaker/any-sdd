@@ -221,13 +221,8 @@ func portable(k Kind, v any) (any, error) {
 // otherwise, so check and wipe are atomic.
 func (s *Store) ImportBackup(ctx context.Context, replace bool, next func() (string, map[string]any, error)) error {
 	return s.Tx(ctx, func(tx *Tx) error {
-		names := strings.Join(BackupTableNames(), ", ")
-		if tx.pg {
-			// One statement locks every table in one order, so a writer cannot
-			// deadlock with the wipe and a pending commit is seen by the check.
-			if _, err := tx.exec(ctx, "LOCK TABLE "+names+" IN ACCESS EXCLUSIVE MODE"); err != nil {
-				return err
-			}
+		if err := tx.LockTables(ctx); err != nil {
+			return err
 		}
 		if !replace {
 			var n int
@@ -238,7 +233,7 @@ func (s *Store) ImportBackup(ctx context.Context, replace bool, next func() (str
 				return fmt.Errorf("the database holds specs; replace wipes every tenant first: %w", sdd.ErrExists)
 			}
 		}
-		if err := tx.wipe(ctx, names); err != nil {
+		if err := tx.wipe(ctx); err != nil {
 			return err
 		}
 		if err := tx.importRows(ctx, next); err != nil {
@@ -260,9 +255,20 @@ func (s *Store) ImportBackup(ctx context.Context, replace bool, next func() (str
 	})
 }
 
-func (tx *Tx) wipe(ctx context.Context, names string) error {
+// LockTables keeps every other transaction out of BackupTables until this one
+// ends. On Postgres one statement locks them in one order, so a pending commit
+// is seen by the reads that follow; SQLite already has a single writer.
+func (tx *Tx) LockTables(ctx context.Context) error {
+	if !tx.pg {
+		return nil
+	}
+	_, err := tx.exec(ctx, "LOCK TABLE "+strings.Join(BackupTableNames(), ", ")+" IN ACCESS EXCLUSIVE MODE")
+	return err
+}
+
+func (tx *Tx) wipe(ctx context.Context) error {
 	if tx.pg {
-		_, err := tx.exec(ctx, "TRUNCATE "+names+" RESTART IDENTITY")
+		_, err := tx.exec(ctx, "TRUNCATE "+strings.Join(BackupTableNames(), ", ")+" RESTART IDENTITY")
 		return err
 	}
 	for _, t := range slices.Backward(BackupTables) {

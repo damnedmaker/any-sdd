@@ -24,8 +24,8 @@ type BackupReport struct {
 }
 
 // RequireAdmin returns the local principal of tenant when it holds the admin
-// role in the top-level access block and in every declared tenant, since a
-// backup spans every tenant. It reads config only, so a refused run never
+// role in the top-level access block and in every declared tenant, since an
+// admin command reaches every tenant. It reads config only, so a refused run never
 // opens (or creates) the database.
 func RequireAdmin(cfg *config.Config, tenant string) (sdd.Principal, error) {
 	e := &Engine{cfg: cfg, tenant: sdd.TenantID(tenant)}
@@ -38,7 +38,7 @@ func RequireAdmin(cfg *config.Config, tenant string) (sdd.Principal, error) {
 	}
 	for _, a := range blocks {
 		if !a.Allows(p, sdd.RoleAdmin) {
-			return p, fmt.Errorf("%w: a backup spans every tenant, so %s needs the admin role in access and in every tenant's own access block", sdd.ErrForbidden, p.Subject)
+			return p, fmt.Errorf("%w: admin commands reach every tenant, so %s needs the admin role in access and in every tenant's own access block", sdd.ErrForbidden, p.Subject)
 		}
 	}
 	p.Admin = true
