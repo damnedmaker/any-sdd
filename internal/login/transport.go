@@ -35,7 +35,12 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 		return fail(err)
 	}
 	if tok == "" {
-		return base.RoundTrip(req)
+		resp, err := base.RoundTrip(req)
+		if err != nil || resp.StatusCode != http.StatusUnauthorized {
+			return resp, err
+		}
+		_ = resp.Body.Close()
+		return nil, ErrLoginRequired // the remote wants a token and there is none
 	}
 	if req.URL.Scheme == "http" && !config.Loopback(req.URL.Hostname()) {
 		return fail(fmt.Errorf("refusing to send a token over cleartext http to %s, use https: %w", req.URL.Hostname(), config.ErrInvalid))

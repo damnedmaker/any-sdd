@@ -12,6 +12,7 @@ curl -fsSLO "$base/any-sdd_${version}_${platform}.zip"
 curl -fsSLO "$base/checksums.txt"
 sha256sum --check --ignore-missing checksums.txt   # shasum -a 256 --check --ignore-missing on macOS
 unzip "any-sdd_${version}_${platform}.zip" -d any-sdd-$version
+mkdir -p ~/.local/bin
 install -m 0755 any-sdd-$version/any-sdd ~/.local/bin/any-sdd
 any-sdd version
 ```

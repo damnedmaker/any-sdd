@@ -38,7 +38,7 @@ Register it in an MCP client as a command with the database URL in its environme
   "env": {"ANY_SDD_DATABASE__URL": "file:/home/me/sdd.db"}}}}
 ```
 
-Install the skill for Claude Code with `any-sdd skills install` (writes `.claude/skills/any-sdd/SKILL.md`, `--dir` picks another skills directory; `skills show` prints it). [`examples/mcp-stdio`](../../examples/mcp-stdio) holds a config file and a client entry that passes it with `--config`.
+Install the skill for Claude Code with `any-sdd skills install` (writes `.claude/skills/any-sdd/SKILL.md`, `--dir` picks another skills directory; `skills show` prints it). [`examples/mcp-stdio`](../../examples/mcp-stdio) holds a config file and a client entry that passes it with `--config`; set both absolute paths. The config's `file:./mcp.db` is relative to the folder the client starts the server in, so without the entry's `ANY_SDD_DATABASE__URL` another folder gets a new, empty database.
 
 With `remote.url` set the same command proxies every tool call to the remote. It then starts even without a valid login: each tool call answers `login required: run 'any-sdd login'`, and after a new login the next call works without restarting the MCP client. See [remote client](remote-client.md).
 
