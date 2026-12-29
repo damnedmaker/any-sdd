@@ -103,17 +103,33 @@ func TestTheOldReasonStaysReadable(t *testing.T) {
 	}
 }
 
-// The web form sends the stored note back, with CRLF line ends.
-func TestAResentNoteIsNotRepeated(t *testing.T) {
+func TestAgentCannotRemoveALockedQuestion(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	inReview(t, e, "s")
+	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "t", Labels: []string{sdd.LabelResearch}}))
+	agent := agentOf("kagent/impl", "s1")
+	must(e.UpdateTask(ctx, agent, task.ID, taskStatus(sdd.TaskInProgress)))
+	root, other := newDecision(t, e, "s", "root?"), newDecision(t, e, "s", "other?")
+	child := must(addUnder(t, e, "s", root.ID, 1))
+	_, err := e.Decide(ctx, agent, child.ID, sdd.DecideInput{Withdraw: true})
+	wantErr(t, err, sdd.ErrConflict)
+	_, err = e.Decide(ctx, agent, child.ID, sdd.DecideInput{ReplacedBy: other.ID})
+	wantErr(t, err, sdd.ErrConflict)
+	_, err = e.AddDecision(ctx, agent, "s", sdd.DecisionInput{Question: "new?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1, Replaces: child.ID})
+	wantErr(t, err, sdd.ErrConflict)
+	must(e.Decide(ctx, writer, child.ID, sdd.DecideInput{Withdraw: true}))
+}
+
+func TestTheStoredNoteIsNeverOverwritten(t *testing.T) {
 	e, _ := newEngine(t)
 	newTask(t, e, "s", "t", 0)
 	d := newDecision(t, e, "s", "q?")
 	for _, step := range []struct{ send, want string }{
-		{"why\nit matters", "why\nit matters"},
-		{"why\r\nit matters", "why\nit matters"},
-		{"because", "why\nit matters\n\nbecause"},
-		{"because", "why\nit matters\n\nbecause"},
-		{"why\r\nit matters\r\n\r\nbecause, and more", "why\nit matters\n\nbecause, and more"},
+		{"MVP", "MVP"},
+		{"MVP", "MVP"},
+		{"not the MVPs at all", "MVP\n\nnot the MVPs at all"},
+		{"", "MVP\n\nnot the MVPs at all"},
 	} {
 		got := must(e.Decide(t.Context(), writer, d.ID, sdd.DecideInput{Answer: "x", Note: step.send}))
 		if got.Note != step.want {
@@ -122,4 +138,26 @@ func TestAResentNoteIsNotRepeated(t *testing.T) {
 	}
 	_, err := e.Decide(t.Context(), writer, d.ID, sdd.DecideInput{Answer: "x", Note: strings.Repeat("n", 8000)})
 	wantErr(t, err, sdd.ErrInvalid)
+}
+
+func TestANoteSentWithAskIsAdded(t *testing.T) {
+	e, _ := newEngine(t)
+	newTask(t, e, "s", "t", 0)
+	d := newDecision(t, e, "s", "q?")
+	must(e.Decide(t.Context(), writer, d.ID, sdd.DecideInput{Ask: "cost?", Note: "why"}))
+	if got := must(e.Decide(t.Context(), writer, d.ID, sdd.DecideInput{Ask: "time?"})); got.Note != "why" {
+		t.Errorf("note = %q", got.Note)
+	}
+}
+
+func TestAReplacedQuestionKeepsItsNote(t *testing.T) {
+	e, _ := newEngine(t)
+	newTask(t, e, "s", "t", 0)
+	old := must(e.AddDecision(t.Context(), writer, "s", sdd.DecisionInput{Question: "q?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1, Note: "why it was asked"}))
+	next := must(e.AddDecision(t.Context(), writer, "s", sdd.DecisionInput{Question: "q2?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1, Note: "new reason", Replaces: old.ID}))
+	for _, d := range must(e.ListDecisions(t.Context(), writer, sdd.DecisionFilter{Spec: "s"})) {
+		if want := map[int64]string{old.ID: "why it was asked", next.ID: "new reason"}[d.ID]; d.Note != want {
+			t.Errorf("note of decision %d = %q, want %q", d.ID, d.Note, want)
+		}
+	}
 }

@@ -88,7 +88,7 @@ func TestPublishedDocShowsDecisionsAtTheirMarkers(t *testing.T) {
 	f := newDecisionService()
 	_, body := get(t, start(t, f, local())+"/specs/alpha/outline/plan/doc?version=2")
 	wantAll(t, body, "<strong>text</strong>", "Decision 1", "Which &lt;b&gt;image&lt;/b&gt;?", `name="chosen" value="0"`, `name="chosen" value="1"`,
-		`action="/specs/alpha/decisions/1"`, `>context note</textarea>`, "recommended",
+		`action="/specs/alpha/decisions/1"`, `<span class="pre">context note</span>`, "recommended",
 		"Decision 2", "approvers", "kept &lt;i&gt;note&lt;/i&gt;", "owner", "2026-12-14", "Change answer", "[[decision:99]]")
 	if strings.Contains(body, "[[decision:1]]") || strings.Contains(body, "<b>image</b>") {
 		t.Errorf("marker left in or question not escaped:\n%s", body)
@@ -223,7 +223,8 @@ func TestTheFormRecordsAnOwnAnswer(t *testing.T) {
 	f := newDecisionService()
 	base := start(t, f, local())
 	_, body := get(t, base+"/specs/S-1/approvals")
-	wantAll(t, body, `<textarea name="note" class="note" maxlength="8000">`, `name="chosen" value="other"`, `name="answer"`, `/static/note.js?v=`)
+	// the stored note is shown; the field adds to it, so it starts empty
+	wantAll(t, body, `<span class="pre">context note</span>`, `<textarea name="note" class="note" maxlength="8000"></textarea>`, `name="chosen" value="other"`, `name="answer"`, `/static/note.js?v=`)
 	resp, _ := post(t, base+"/specs/alpha/decisions/1", url.Values{"chosen": {"other"}, "answer": {"neither"}, "note": {"line one\nline two"}}, "tok")
 	if resp.StatusCode != http.StatusSeeOther || len(f.decided) != 1 || f.decided[0] != "1|a:neither|line one\nline two" {
 		t.Errorf("status %d, Decide calls %q", resp.StatusCode, f.decided)

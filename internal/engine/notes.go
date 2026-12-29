@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
-	"strings"
 	"unicode/utf8"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
@@ -106,6 +105,12 @@ func (e *Engine) AddDecision(ctx context.Context, p sdd.Principal, ref string, i
 			}
 			if err = replaceable(old, s); err != nil {
 				return err
+			}
+			if old, err = pick(before, old.ID); err != nil { // with Locked filled in
+				return err
+			}
+			if p.Agent != "" && old.Locked {
+				return lockedErr(before, old)
 			}
 			if err = agentMayAnswer(ctx, tx, p, s, old, "replaces a question of"); err != nil {
 				return err
@@ -249,9 +254,8 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 		removes := in.ReplacedBy != 0 || in.Withdraw
 		agentAnswer := p.Agent != "" && !estimates && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0 || removes)
 		answering := in.Chosen != nil || in.Answer != "" || in.Ask != ""
-		if d.Locked && answering {
-			parent, _ := pick(ds, d.Parent)
-			return fmt.Errorf("%w: decision %d is locked until decision %d has option %d chosen", sdd.ErrConflict, id, parent.ID, d.ParentOption)
+		if d.Locked && (answering || removes && p.Agent != "") {
+			return lockedErr(ds, d)
 		}
 		if agentAnswer {
 			if err := agentMayAnswer(ctx, tx, p, s, d, "decides"); err != nil {
@@ -290,7 +294,7 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 				return fmt.Errorf("%w: decision %d is already answered", sdd.ErrConflict, id)
 			}
 			op = sdd.OpInfoRequested
-			if err := tx.SetInfoRequest(ctx, p.TenantID, id, in.Ask); err != nil {
+			if err := tx.SetInfoRequest(ctx, p.TenantID, id, in.Ask, in.Note); err != nil {
 				return err
 			}
 		case in.ReplacedBy != 0:
@@ -334,6 +338,12 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 	return d, err
 }
 
+// lockedErr is the conflict for the locked decision d of ds.
+func lockedErr(ds []sdd.Decision, d sdd.Decision) error {
+	parent, _ := pick(ds, d.Parent)
+	return fmt.Errorf("%w: decision %d is locked until decision %d has option %d chosen", sdd.ErrConflict, d.ID, parent.ID, d.ParentOption)
+}
+
 // agentMayAnswer refuses an agent principal that may not answer d, a decision
 // of s: it has started no task of s, or d is already decided.
 func agentMayAnswer(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, d sdd.Decision, verb string) error {
@@ -350,18 +360,16 @@ func agentMayAnswer(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Sp
 }
 
 // keepNote returns the note to store when an action on a decision with note
-// old sends note added: the old reason is never overwritten. A sender that
-// sends the old text back (the web form does) does not repeat it.
+// old sends added: old is never overwritten, added goes below it unless it is
+// exactly old.
 func keepNote(old, added string) (string, error) {
-	lf := func(s string) string { return strings.ReplaceAll(s, "\r\n", "\n") }
-	was, add := lf(old), lf(added)
 	switch {
-	case add == "" || add == was || strings.HasSuffix(was, "\n\n"+add):
+	case added == "" || added == old:
 		return old, nil
-	case strings.Contains(add, was): // also when there was no note
-		return add, nil
+	case old == "":
+		return added, nil
 	}
-	note := was + "\n\n" + add
+	note := old + "\n\n" + added
 	if utf8.RuneCountInString(note) > 8000 {
 		return "", fmt.Errorf("%w: the note is kept and added to, together at most 8000 characters; send a shorter note or none", sdd.ErrInvalid)
 	}
