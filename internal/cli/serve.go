@@ -199,7 +199,13 @@ func runServe(ctx context.Context, cmd *cobra.Command, cfg *config.Config, deps 
 		}
 		// metrics take no token, so they are on the port the ingress does not route
 		views := http.NewServeMux()
-		views.Handle("GET /metrics", deliveries)
+		ragMetrics := ragpush.Metrics(e, e.Tenants, log)
+		views.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+			deliveries.ServeHTTP(w, r)
+			if cfg.RAG.URL != "" {
+				ragMetrics(w, r)
+			}
+		})
 		views.Handle("/", web.Views(e, srv.JSON))
 		extra = append(extra, api.Listener{Ln: vln, Handler: views})
 		log.Info("serving views", "addr", vln.Addr().String())

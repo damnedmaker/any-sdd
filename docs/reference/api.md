@@ -7,6 +7,7 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | Route | Purpose | Success |
 |---|---|---|
 | `GET /healthz`, `GET /readyz` | liveness, store readiness | 200 |
+| `GET /api/v1/version` | `{"version":"X.Y.Z"}`, the release the server runs (`dev` for a build without one) | 200 |
 | `GET /api/v1/whoami` | subject, tenant, groups, admin | 200 |
 | `GET /api/v1/tenants` | `{tenants,default}`: the tenants the caller is granted, and `tenancy.default_tenant` when granted; ignores `X-Any-Sdd-Tenant` | 200 |
 | `GET /api/v1/specs?status=&label=&external_ref=&include_archived=&brief=` | `{items,archived_left_out}`: specs in priority order (rank 1 first); archived ones are left out and counted in `archived_left_out` (absent when none) unless `include_archived=true` or `status=archived`; `brief=true` keeps only `id`, `name`, `title`, `status`, `labels`; else each with its leaf `progress`, `blocked`, `blocked_by`, `open_decisions`, `open_blockers` and, when anything is estimated, `loc` (`{min,max}` lines changed: `base_loc` plus the chosen options, a range while questions are open) | 200 |

@@ -170,12 +170,13 @@ func (r *rig) toReview(name string) {
 	must(r.e.UpdateSpec(ctx, owner, name, sdd.SpecPatch{Status: &review}))
 }
 
-func (r *rig) toInProgress(name string) {
+func (r *rig) toInProgress(name string) sdd.TaskID {
 	ctx := r.t.Context()
 	task := must(r.e.CreateTask(ctx, owner, sdd.TaskInput{Spec: name, Title: "t"}))
 	must(r.e.Approve(ctx, owner, name, sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
 	progress := sdd.TaskInProgress
 	must(r.e.UpdateTask(ctx, owner, task.ID, sdd.TaskPatch{Status: &progress}))
+	return task.ID
 }
 
 func (r *rig) setStatus(name string, s sdd.SpecStatus) {
@@ -295,10 +296,13 @@ func TestLevel3WakesOnlyOnDone(t *testing.T) {
 	r.toReview("alpha")
 	r.subscribe("alpha", "kagent/x", sdd.LevelDelivery)
 	r.answer("alpha", "ok", owner)
-	r.toInProgress("alpha")
+	task := r.toInProgress("alpha")
 	r.pass()
 	if len(r.agents.got()) != 0 {
 		t.Fatalf("calls = %d", len(r.agents.got()))
+	}
+	for _, st := range []sdd.TaskStatus{sdd.TaskReview, sdd.TaskDone} {
+		must(r.e.UpdateTask(t.Context(), owner, task, sdd.TaskPatch{Status: &st}))
 	}
 	r.setStatus("alpha", sdd.SpecDone)
 	r.pass()

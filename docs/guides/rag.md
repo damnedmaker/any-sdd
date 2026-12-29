@@ -44,6 +44,15 @@ Each pass removes what is stale: a document under `specs/<name>/` in the configu
 
 A pass reads the events after the stored cursor, 500 at a time in seq order, stopping at the first event younger than a 10 second settle window so a slow transaction cannot be skipped. It uploads every spec those events touched, then moves the cursor. A failure leaves the cursor, so the next pass redoes the page; unchanged content is a no-op in any-rag.
 
+### Watching the push
+
+With `rag.url` set, `GET /metrics` on the views listener (role `api`, no token, the listener of the [delivery metric](agents.md#delivery-metric)) also serves, per tenant:
+
+- `any_sdd_rag_last_push_timestamp_seconds`: when the cursor last moved (or `rag push --all` last ran), in Unix seconds; absent before the first push
+- `any_sdd_rag_backlog_events`: events after the cursor, so still to push; a few for some seconds after a change is normal
+
+Both are read from the database, so they survive restarts and cover a worker in another process. Alert on a backlog that stays above 0, for example `min_over_time(any_sdd_rag_backlog_events[15m]) > 0` when `rag.interval` is well below that. The timestamp does not move while there is nothing to push, so its age alone is no alarm.
+
 `any-sdd rag push --all` uploads every spec of the tenant, archived ones included, whatever the cursor says, then moves the cursor to the last event. Use it once after an upgrade that changes the layout: documents of the old layout are removed as stale.
 
 ```sh ci

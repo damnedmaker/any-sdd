@@ -97,7 +97,7 @@ Only a level 2 subscription on an approved or in_progress spec is told to work i
 
 ### Delivery metric
 
-`GET /metrics` on the views listener (`views.listen`, no token, role `api`) serves `any_sdd_deliveries_total{tenant,spec,agent,kind}` in the Prometheus text format, the deliveries this process made since it started; `kind` is `ping` or `start`.
+`GET /metrics` on the views listener (`views.listen`, no token, role `api`) serves `any_sdd_deliveries_total{tenant,spec,agent,kind}` in the Prometheus text format, the deliveries this process made since it started; `kind` is `ping` or `start`. The same answer holds the [push metrics](rag.md#watching-the-push) when `rag.url` is set.
 
 ## Skill
 
