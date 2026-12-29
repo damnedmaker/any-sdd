@@ -34,7 +34,7 @@ The folder must be empty or new. Comments, notes and answers may hold private te
 
 ## Move a spec to another tenant
 
-`any-sdd admin move-spec` moves a spec with its documents, cards, tasks, comments, decisions, approvals, history, edges and subscriptions to another tenant of the same database, in one transaction. `S-` and `T-` numbers, decision ids, dates and authors stay; the spec gets the lowest rank of the new tenant.
+`any-sdd admin move-spec` moves a spec with its documents, cards, tasks, comments, decisions, approvals, history, edges, links and subscriptions to another tenant of the same database, in one transaction. `S-` and `T-` numbers, decision ids, dates and authors stay; the spec gets the lowest rank of the new tenant.
 
     any-sdd --tenant team-a admin move-spec S-12 --to team-b --dry-run
     any-sdd --tenant team-a admin move-spec S-12 --to team-b
