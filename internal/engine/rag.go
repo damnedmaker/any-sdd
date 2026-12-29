@@ -30,6 +30,17 @@ func (e *Engine) SetRAGCursor(ctx context.Context, t sdd.TenantID, seq int64) er
 	return e.st.Tx(ctx, func(tx *store.Tx) error { return tx.SetRAGCursor(ctx, t, seq) })
 }
 
+// RAGBacklog returns when a push of tenant t last succeeded (zero when never)
+// and how many events still wait for one. It is a trusted worker API: no
+// principal or role check, and never exposed through sdd.Service.
+func (e *Engine) RAGBacklog(ctx context.Context, t sdd.TenantID) (pushed time.Time, events int64, err error) {
+	err = e.st.Read(ctx, func(tx *store.Tx) error {
+		pushed, events, err = tx.RAGBacklog(ctx, t)
+		return err
+	})
+	return pushed, events, err
+}
+
 // PendingEvents returns at most limit events after seq, in seq order, up to
 // the first one inside the settle window, so a Postgres transaction holding a
 // lower seq that commits late is not skipped and a fresh lower seq is never
