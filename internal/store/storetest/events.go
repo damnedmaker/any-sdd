@@ -89,3 +89,31 @@ func ragCursorUpsert(t *testing.T, s *store.Store) {
 		return nil
 	})
 }
+
+func ragBacklog(t *testing.T, s *store.Store) {
+	ctx := t.Context()
+	a, b := mkSpec(t, s, tenantA, "a"), mkSpec(t, s, tenantB, "b")
+	appendEv := func(tenant sdd.TenantID, sp sdd.Spec) (seq int64) {
+		write(t, s, func(tx *store.Tx) (err error) {
+			seq, err = tx.AppendEvent(ctx, tenant, sp.ID, sdd.Event{Entity: sp.Ref(), Kind: sdd.EvSpecCreated, Actor: "alice"})
+			return err
+		})
+		return seq
+	}
+	first := appendEv(tenantA, a)
+	appendEv(tenantB, b)
+	appendEv(tenantA, a)
+	backlog := func(name string, tenant sdd.TenantID, pushed bool, want int64) {
+		read(t, s, func(tx *store.Tx) error {
+			at, events, err := tx.RAGBacklog(ctx, tenant)
+			if err != nil || at.IsZero() == pushed || events != want {
+				t.Errorf("%s: pushed %v, events %d, err %v; want pushed %t, events %d", name, at, events, err, pushed, want)
+			}
+			return nil
+		})
+	}
+	backlog("no cursor", tenantA, false, 2)
+	write(t, s, func(tx *store.Tx) error { return tx.SetRAGCursor(ctx, tenantA, first) })
+	backlog("cursor set", tenantA, true, 1)
+	backlog("second tenant", tenantB, false, 1)
+}

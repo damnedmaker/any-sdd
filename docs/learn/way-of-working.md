@@ -39,7 +39,7 @@ flowchart LR
 | in_progress | done, review (automatic on a change), archived |
 | done | in_progress, review (automatic on a change), archived |
 
-A spec goes to `done` only when every task of it, blockers included, is `done` or `dropped`; the refusal names the open ones.
+A spec goes to `done` only when every task of it, parent tasks and blockers included, is `done` or `dropped`; the refusal names the open ones. Dropping a build task (not a blocker, not labelled `research`) sends the spec back to `review`, so it needs a new approval.
 
 Moving a spec to `review` publishes its changed card trees as documents; the automatic move on a change does not. The diagram above leaves out `archived` and the moves back; the table has them all.
 

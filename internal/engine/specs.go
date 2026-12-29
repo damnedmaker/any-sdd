@@ -326,8 +326,12 @@ func setStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t
 }
 
 // checkClosed refuses a done spec while a task of it is neither done nor
-// dropped, and names those tasks.
+// dropped, and names those tasks. It locks the spec, as creating a task does,
+// so none can slip in between this list and the status update.
 func checkClosed(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec) error {
+	if err := tx.LockSpec(ctx, tenant, s.ID); err != nil {
+		return err
+	}
 	tasks, err := tx.ListTasks(ctx, tenant, store.TaskQuery{SpecID: s.ID})
 	if err != nil {
 		return err
@@ -339,7 +343,7 @@ func checkClosed(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.S
 		}
 	}
 	if len(open) > 0 {
-		return fmt.Errorf("%w: %s cannot be done with open tasks: %s; finish or drop them first",
+		return fmt.Errorf("%w: %s cannot be done with open tasks: %s; finish or drop them first (dropping a build task sends the spec back to review, which needs a new approval)",
 			sdd.ErrConflict, s.Ref(), strings.Join(open, ", "))
 	}
 	return nil
