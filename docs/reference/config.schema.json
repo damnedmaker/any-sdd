@@ -157,6 +157,10 @@
         "notify": {
           "$ref": "#/$defs/Notify",
           "description": "Wake target of spec subscriptions."
+        },
+        "issues": {
+          "$ref": "#/$defs/Issues",
+          "description": "One-way labels on linked issues."
         }
       },
       "additionalProperties": false,
@@ -181,6 +185,39 @@
       "additionalProperties": false,
       "type": "object",
       "description": "Database selects the store: sqlite or postgres."
+    },
+    "Issues": {
+      "properties": {
+        "tenants": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Tenants whose issue links get a status label; empty (the default) writes nothing."
+        },
+        "repositories": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Repositories that may be written to, each as host/owner/name (GitLab: host/group/project); any other is never touched."
+        },
+        "interval": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "description": "Pause between update passes, at least 1s."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Issues configures the labels written on linked issues."
     },
     "Local": {
       "properties": {

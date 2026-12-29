@@ -24,6 +24,23 @@ const (
 // LinkKinds lists every LinkKind.
 var LinkKinds = []LinkKind{LinkPullRequest, LinkCommit, LinkCIRun, LinkRelease, LinkIssue}
 
+// IssueLink is a link of kind issue with the state of what it hangs on.
+type IssueLink struct {
+	URL  string
+	Spec SpecStatus
+	Task TaskStatus // empty for a link on the spec
+}
+
+// IssueUpdate is what any-sdd has written, or is writing, on one issue.
+type IssueUpdate struct {
+	Issue       string   // host/repository#number
+	Labels      []string // the labels that may be on the issue
+	Attempts    int      // 0 once Labels are confirmed
+	NextAttempt time.Time
+	LastError   string
+	UpdatedAt   time.Time // set by the store
+}
+
 // MaxLinkURL is the longest URL of a link, in bytes.
 const MaxLinkURL = 2000
 

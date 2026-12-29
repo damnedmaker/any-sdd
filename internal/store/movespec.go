@@ -79,7 +79,7 @@ func (tx *Tx) moveRows(ctx context.Context, from, to sdd.TenantID, id sdd.SpecID
 			where = `(from_type = 'spec' AND from_id = ? OR from_type = 'task' AND from_id IN (SELECT id FROM tasks WHERE spec_id = ?))`
 			whereArgs = []any{from, id, id}
 		case !slices.ContainsFunc(t.Columns, func(c Column) bool { return c.Name == "spec_id" }):
-			continue // rag_cursor belongs to the tenant
+			continue // rag_cursor and issue_updates belong to the tenant
 		}
 		q := `UPDATE ` + t.Name + ` SET tenant_id = ?` + set + ` WHERE tenant_id = ? AND ` + where
 		if !tx.pg {

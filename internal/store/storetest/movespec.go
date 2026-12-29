@@ -54,7 +54,7 @@ func moveSpecMovesEveryTable(t *testing.T, s *store.Store) {
 	want := Dump(t, s)
 	counts := map[string]int64{}
 	for _, r := range want {
-		if r.Row["tenant_id"] != string(tenantA) || r.Table == "rag_cursor" {
+		if r.Row["tenant_id"] != string(tenantA) || r.Table == "rag_cursor" || r.Table == "issue_updates" {
 			continue
 		}
 		counts[r.Table]++

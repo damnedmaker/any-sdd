@@ -194,6 +194,19 @@ func (c Config) Validate() error {
 	if c.Notify.Interval < time.Second {
 		p.add("notify.interval: must be at least 1s")
 	}
+	for _, t := range c.Issues.Tenants {
+		if err := CheckTenant(t); err != nil {
+			p.add("issues.tenants: %v", err)
+		}
+	}
+	for _, r := range c.Issues.Repositories {
+		if parts := strings.Split(r, "/"); len(parts) < 3 || slices.Contains(parts, "") || strings.ContainsAny(r, "#?@: ") {
+			p.add("issues.repositories: %q must be host/owner/name", r)
+		}
+	}
+	if c.Issues.Interval < time.Second {
+		p.add("issues.interval: must be at least 1s")
+	}
 	return p.err()
 }
 
