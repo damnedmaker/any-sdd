@@ -112,7 +112,11 @@ func (e *Engine) AddDecision(ctx context.Context, p sdd.Principal, ref string, i
 			if p.Agent != "" && old.Locked {
 				return lockedErr(before, old)
 			}
-			if err = e.agentMayAnswer(ctx, tx, p, s, old); err != nil {
+			next := sdd.Decision{Chosen: in.Chosen, Parent: in.Parent}
+			if task != 0 {
+				next.Task = &entity
+			}
+			if err = e.agentMayAnswer(ctx, tx, p, s, old); err != nil && !mayReplaceAsked(before, old, next) {
 				return err
 			}
 			if err = frozen(s, old, sdd.DecideInput{Withdraw: true}); err != nil {
@@ -250,16 +254,21 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 		op := sdd.OpDecided
 		// correcting estimates changes no choice: no agent or freeze rule applies
 		estimates := locOnly(d, in)
-		// removing a question takes the right to answer it
+		// removing a question takes the right to answer it, and so does asking
+		// about it: an info request lets any agent replace it
 		removes := in.ReplacedBy != 0 || in.Withdraw
-		agentAnswer := p.Agent != "" && !estimates && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0 || removes)
+		agentAnswer := p.Agent != "" && !estimates && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0 || in.Ask != "" || removes)
 		answering := in.Chosen != nil || in.Answer != "" || in.Ask != ""
 		if d.Locked && (answering || removes && p.Agent != "") {
 			return lockedErr(ds, d)
 		}
 		if agentAnswer {
 			if err := e.agentMayAnswer(ctx, tx, p, s, d); err != nil {
-				return err
+				// ds holds this spec only and ReplacedBy is 0 for any other action
+				next, missing := pick(ds, in.ReplacedBy)
+				if missing != nil || next.ID <= d.ID || !mayReplaceAsked(ds, d, next) {
+					return err
+				}
 			}
 		}
 		if !estimates {
@@ -361,6 +370,17 @@ func (e *Engine) agentMayAnswer(ctx context.Context, tx *store.Tx, p sdd.Princip
 		return fmt.Errorf("%w: decision %d is already decided", sdd.ErrConflict, d.ID)
 	}
 	return nil
+}
+
+// mayReplaceAsked reports whether an agent that may not answer old may still
+// replace it by next: old is an open question more information was asked
+// about, and next is an open question of the same target. next is no
+// follow-up, so it cannot lock and stays in the way of approval. An old one
+// with follow-ups is refused: retiring it would drop them for good.
+func mayReplaceAsked(ds []sdd.Decision, old, next sdd.Decision) bool {
+	sameTarget := old.Task == nil && next.Task == nil || old.Task != nil && next.Task != nil && *old.Task == *next.Task
+	return old.Open() && old.InfoRequest != "" && next.Open() && next.Parent == 0 && sameTarget &&
+		!slices.ContainsFunc(ds, func(c sdd.Decision) bool { return c.Parent == old.ID && !c.Retired() })
 }
 
 // keepNote returns the note to store when an action on a decision with note
