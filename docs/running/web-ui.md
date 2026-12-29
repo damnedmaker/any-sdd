@@ -2,6 +2,8 @@
 
 The `ui` role (on by default: `server.roles` is `api,mcp,ui`) serves a server-rendered browser UI for the same data as the CLI, on the same listener as the API, at `/`. It needs no JavaScript build; the graph page draws with a vendored cytoscape and cytoscape-dagre.
 
+[`docs/demo`](../demo/index.html) is a clickable, read-only copy of the review page with invented data: open `index.html` from disk, no server needed. `mise run docs:demo` writes it again, and a test fails when it is out of date.
+
 ## Sign-in
 
 - Without `auth.oidc.issuer` the UI runs as the local principal and `serve` binds loopback only.

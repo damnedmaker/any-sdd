@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"responseHandling":[{"code":"204","swap":false},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"503","swap":true},{"code":"[23]..","swap":true},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":false}]}'>
+<title>Decisions of order-emails - any-sdd</title>
+<script src="static/theme.js"></script>
+<link rel="stylesheet" href="static/app.css">
+<script src="static/note.js" defer></script>
+</head>
+<body>
+<div class="app">
+<nav class="side" aria-label="Main">
+<a class="brand">any-sdd</a>
+<div class="nav">
+<a>Board</a>
+<a class="on" aria-current="page">Specs</a>
+<a>Tasks</a>
+<a>History</a>
+</div>
+
+<div class="who"><b>demo</b>
+</div>
+</nav>
+<main>
+<p class="muted">Read-only copy with invented data. Nothing you click is saved.</p>
+
+<h1>Decisions of <a>order-emails</a> <span class="muted">review</span></h1>
+
+
+<p class="steptop"><a class="btn" href="index.html#decision-4">Whole tree</a> <span class="muted">2 open</span></p>
+
+<section class="panel decision" id="decision-4">
+<p><b>Decision 4</b> <span id="ds-4" class="badge review">open</span></p>
+<p id="dq-4">Which sender address is used?</p>
+<form method="post">
+<p><label><input type="radio" name="chosen" value="0" required> orders@example.com <em>(recommended)</em></label></p>
+<p><label><input type="radio" name="chosen" value="1" required> hello@example.com</label></p>
+<p><label><input type="radio" name="chosen" value="other" required> Other</label> <input type="text" name="answer" value="" maxlength="2000" aria-label="Own answer"></p>
+<p><label>Add a note<br><textarea name="note" class="note" maxlength="8000"></textarea></label></p>
+<p><button type="submit" disabled>Answer</button></p>
+</form>
+<form method="post" class="askform">
+<details><summary>Ask for more info</summary>
+<p><textarea name="ask" class="note" maxlength="2000" required aria-label="What do you need to know?"></textarea></p>
+<p><button type="submit" disabled>Ask for more info</button></p></details>
+</form>
+</section>
+<p class="stepnav"><a class="btn" href="step-2.html">Back</a>  </p>
+
+<section class="lockedlist" aria-labelledby="locked-title"><h2 id="locked-title">1 locked question</h2>
+<ul><li><a href="index.html#decision-3">Decision 3</a>: Does the notice carry a tracking link? <span class="muted">Unlocks when decision 2 is answered: When the label is printed</span></li></ul></section>
+</main>
+</div>
+</body>
+</html>
+

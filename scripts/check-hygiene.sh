@@ -18,7 +18,7 @@ siblings='any-rag|any-skills|any-secrets|any-agents-session-operator|any-agents-
 allowed_paths='github\.com/(szymonrychu/(any-sdd|'"$siblings"')|gitleaks/gitleaks|google/go-licenses|segmentio/asm)|ghcr\.io/szymonrychu/(any-sdd|any-rag|charts)|ghcr\.io/dexidp/dex|docker\.io/example/|gcr\.io/distroless/'
 # Vendored minified assets (htmx, cytoscape) and the vendored font licenses
 # embed third-party URLs we do not control.
-scan() { git ls-files -z -- . ':!*_test.go' ':!internal/web/static/*.min.js' ':!tools/browser/package-lock.json' ':!internal/web/static/fonts/*' "$@" | xargs -0 grep -IhoE "$pat" | sort -u; }
+scan() { git ls-files -z -- . ':!*_test.go' ':!internal/web/static/*.min.js' ':!tools/browser/package-lock.json' ':!internal/web/static/fonts/*' ':!docs/demo/static/fonts/*' "$@" | xargs -0 grep -IhoE "$pat" | sort -u; }
 host_of() { sed -E 's#^https?://##; s#[/?\#].*##; s#.*@##; s#[^A-Za-z0-9.-].*##'; }
 pat='https?://[^][[:space:]"'"'"'<>()`]+'
 for h in $(scan | host_of | sort -u); do

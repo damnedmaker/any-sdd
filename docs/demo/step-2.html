@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"responseHandling":[{"code":"204","swap":false},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"503","swap":true},{"code":"[23]..","swap":true},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":false}]}'>
+<title>Decisions of order-emails - any-sdd</title>
+<script src="static/theme.js"></script>
+<link rel="stylesheet" href="static/app.css">
+<script src="static/note.js" defer></script>
+</head>
+<body>
+<div class="app">
+<nav class="side" aria-label="Main">
+<a class="brand">any-sdd</a>
+<div class="nav">
+<a>Board</a>
+<a class="on" aria-current="page">Specs</a>
+<a>Tasks</a>
+<a>History</a>
+</div>
+
+<div class="who"><b>demo</b>
+</div>
+</nav>
+<main>
+<p class="muted">Read-only copy with invented data. Nothing you click is saved.</p>
+
+<h1>Decisions of <a>order-emails</a> <span class="muted">review</span></h1>
+
+
+<p class="steptop"><a class="btn" href="index.html#decision-2">Whole tree</a> <span class="muted">2 open</span></p>
+<ol class="stepcrumbs" aria-label="Answers above this question"><li><a href="step-1.html">Decision 1</a>: Which emails does a shopper get? <b>Confirmation and shipping notice</b></li></ol>
+<section class="panel decision" id="decision-2">
+<p><b>Decision 2</b> <span id="ds-2" class="badge review">open</span></p>
+<p class="muted dhint">Follow-up of decision 1 (Confirmation and shipping notice)</p>
+<p id="dq-2">When is the shipping notice sent?</p>
+<form method="post">
+<p><label><input type="radio" name="chosen" value="0" required> When the label is printed</label></p>
+<p><label><input type="radio" name="chosen" value="1" required> When the carrier picks up <em>(recommended)</em></label></p>
+<p><label><input type="radio" name="chosen" value="other" required> Other</label> <input type="text" name="answer" value="" maxlength="2000" aria-label="Own answer"></p>
+<p><label>Add a note<br><textarea name="note" class="note" maxlength="8000"></textarea></label></p>
+<p><button type="submit" disabled>Answer</button></p>
+</form>
+<form method="post" class="askform">
+<details><summary>Ask for more info</summary>
+<p><textarea name="ask" class="note" maxlength="2000" required aria-label="What do you need to know?"></textarea></p>
+<p><button type="submit" disabled>Ask for more info</button></p></details>
+</form>
+</section>
+<p class="stepnav"><a class="btn" href="step-1.html">Back</a> <a class="btn" href="step-4.html">Next</a> <a class="btn" href="step-4.html">Skip</a></p>
+
+<section class="lockedlist" aria-labelledby="locked-title"><h2 id="locked-title">1 locked question</h2>
+<ul><li><a href="index.html#decision-3">Decision 3</a>: Does the notice carry a tracking link? <span class="muted">Unlocks when decision 2 is answered: When the label is printed</span></li></ul></section>
+</main>
+</div>
+</body>
+</html>
+

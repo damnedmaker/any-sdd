@@ -1,5 +1,18 @@
 # Install
 
+What you need:
+
+| Need | Required or optional |
+|------|----------------------|
+| The `any-sdd` binary or its container image | Required. SQLite is built in: no database server, no login |
+| PostgreSQL | Optional: instead of SQLite, needed for several replicas |
+| An OIDC provider | Optional for local use; required to serve beyond loopback (unless `--insecure`) |
+| [any-rag](../guides/rag.md) | Optional: only for text search over specs |
+| An MCP client (your agent) | Optional: the [CLI](../quickstart/1-first-spec.md) and [web UI](web-ui.md) work without one |
+| Docker or Kubernetes | Optional: only for the container image or the [chart](kubernetes.md) |
+
+Go is required only to build from source.
+
 From source: `go install github.com/szymonrychu/any-sdd/cmd/any-sdd@latest`.
 
 Each release also publishes one zip per platform (linux, darwin and windows on amd64 and arm64) and `checksums.txt` (SHA256) on the [releases page](https://github.com/szymonrychu/any-sdd/releases). A zip holds the binary (`any-sdd`, `any-sdd.exe` on Windows), `LICENSE`, `README.md` and `THIRD_PARTY_NOTICES/`. Replace the version and platform:
