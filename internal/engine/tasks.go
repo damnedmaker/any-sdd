@@ -49,7 +49,7 @@ func newTask(ctx context.Context, tx *store.Tx, p sdd.Principal, s *sdd.Spec, in
 		}
 	}
 	if t.Status == sdd.TaskInProgress || t.Status == sdd.TaskReview {
-		err = startNow(*s, before, t)
+		err = startNow(p, *s, before, t)
 	}
 	return t, err
 }
@@ -285,7 +285,9 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 		}
 		if patch.Status != nil {
 			if *patch.Status == sdd.TaskInProgress && s.Status != before {
-				return startNow(s, before, t)
+				if err := startNow(p, s, before, t); err != nil {
+					return err
+				}
 			}
 			if err := setTaskStatus(ctx, tx, p, s, t, *patch.Status); err != nil {
 				return err
@@ -360,7 +362,7 @@ func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spe
 		return err
 	}
 	if to == sdd.TaskInProgress {
-		if err := sdd.TaskStartAllowed(s, t); err != nil {
+		if err := sdd.TaskStartAllowed(p, s, t); err != nil {
 			as, aerr := tx.ListApprovals(ctx, p.TenantID, s.ID)
 			if aerr != nil {
 				return aerr

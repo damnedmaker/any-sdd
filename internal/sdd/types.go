@@ -51,6 +51,10 @@ type Principal struct {
 	Agent     string   `json:"agent,omitempty"`
 	Session   string   `json:"session,omitempty"`
 	AllGroups bool     `json:"-"` // set only by the local principal loader from "*"
+
+	// Autonomous is an agent of a client in auth.autonomous_agents, set from
+	// its token only, see TaskStartAllowed.
+	Autonomous bool `json:"-"`
 }
 
 // agentMark starts the name of an agent on an answer or approval.

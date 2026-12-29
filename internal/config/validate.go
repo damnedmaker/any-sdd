@@ -92,6 +92,11 @@ func (c Config) Validate() error {
 	if c.Auth.AgentApprovalGroup != "" && len(c.Auth.AgentClients) == 0 {
 		p.add("auth.agent_approval_group: requires auth.agent_clients, without it every agent counts as a person")
 	}
+	for _, azp := range c.Auth.AutonomousAgents {
+		if azp == "" || c.Auth.AgentClients[azp] == "" {
+			p.add("auth.autonomous_agents: %q is not a client of auth.agent_clients", azp)
+		}
+	}
 	for _, t := range c.Auth.WebOnlyApproval {
 		if err := CheckTenant(t); err != nil {
 			p.add("auth.web_only_approval: %v", err)

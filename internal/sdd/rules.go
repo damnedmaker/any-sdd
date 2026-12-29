@@ -82,9 +82,10 @@ func (t Task) Builds() bool {
 }
 
 // TaskStartAllowed refuses work on a task of a spec nobody approved yet (draft
-// or review), except on blocker tasks and tasks labelled research.
-func TaskStartAllowed(s Spec, t Task) error {
-	if s.Status != SpecDraft && s.Status != SpecReview || !t.Builds() {
+// or review), except on blocker tasks and tasks labelled research, and for an
+// autonomous agent.
+func TaskStartAllowed(p Principal, s Spec, t Task) error {
+	if p.Autonomous || s.Status != SpecDraft && s.Status != SpecReview || !t.Builds() {
 		return nil
 	}
 	return conflict("task %q cannot start: spec %s is %s, not approved; get the spec approved first (only blocker tasks and tasks labelled %s at creation start before approval)", t.Title, s.Name, s.Status, LabelResearch)
