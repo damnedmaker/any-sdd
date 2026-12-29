@@ -68,3 +68,5 @@ Load order: defaults, merged YAML layers, ENV, flags. ENV names are `ANY_SDD_` p
 | `issues.repositories` | `ANY_SDD_ISSUES__REPOSITORIES` | list of string |  | Repositories that may be written to, each as host/owner/name (GitLab: host/group/project); any other is never touched. |
 | `issues.interval` | `ANY_SDD_ISSUES__INTERVAL` | duration | `30s` | Pause between update passes, at least 1s. |
 | `issues.github.token_file` | `ANY_SDD_ISSUES__GITHUB__TOKEN_FILE` | string |  | File holding the API token, read on every request (a mounted Secret). |
+| `issues.gitlab.url` | `ANY_SDD_ISSUES__GITLAB__URL` | string | `https://gitlab.com` | Base URL of the server, without a path; refused over http other than loopback or an in-cluster service host. |
+| `issues.gitlab.token_file` | `ANY_SDD_ISSUES__GITLAB__TOKEN_FILE` | string |  | File holding the API token, read on every request (a mounted Secret). |

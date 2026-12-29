@@ -199,15 +199,46 @@ func (c Config) Validate() error {
 			p.add("issues.tenants: %v", err)
 		}
 	}
-	for _, r := range c.Issues.Repositories {
-		if parts := strings.Split(r, "/"); len(parts) < 3 || slices.Contains(parts, "") || strings.ContainsAny(r, "#?@: ") {
-			p.add("issues.repositories: %q must be host/owner/name", r)
-		}
-	}
+	c.validateIssueSites(&p)
 	if c.Issues.Interval < time.Second {
 		p.add("issues.interval: must be at least 1s")
 	}
 	return p.err()
+}
+
+// validateIssueSites checks that every allowed repository is on a server that
+// has a token.
+func (c Config) validateIssueSites(p *problems) {
+	gitlab, err := url.Parse(c.Issues.GitLab.URL)
+	if err != nil || !httpURL(c.Issues.GitLab.URL) || gitlab.User != nil || strings.Trim(gitlab.Path, "/") != "" || gitlab.RawQuery != "" || gitlab.Fragment != "" {
+		p.add("issues.gitlab.url: must be an http or https URL without a user or path")
+		return
+	}
+	if gitlab.Scheme == "http" && !Loopback(gitlab.Hostname()) && !inCluster(gitlab.Hostname()) {
+		p.add("issues.gitlab.url: refusing to send a token over cleartext http to %s, use https", gitlab.Hostname())
+	}
+	for _, r := range c.Issues.Repositories {
+		parts := strings.Split(r, "/")
+		if len(parts) < 3 || slices.Contains(parts, "") || strings.ContainsAny(r, "#?@ ") {
+			p.add("issues.repositories: %q must be host/owner/name", r)
+			continue
+		}
+		if len(c.Issues.Tenants) == 0 {
+			continue
+		}
+		switch {
+		case strings.EqualFold(parts[0], "github.com"):
+			if c.Issues.GitHub.TokenFile == "" {
+				p.add("issues.github.token_file: required for %s", r)
+			}
+		case strings.EqualFold(parts[0], gitlab.Host):
+			if c.Issues.GitLab.TokenFile == "" {
+				p.add("issues.gitlab.token_file: required for %s", r)
+			}
+		default:
+			p.add("issues.repositories: %s is on neither github.com nor issues.gitlab.url", r)
+		}
+	}
 }
 
 func (c Config) validateFeed(p *problems) {

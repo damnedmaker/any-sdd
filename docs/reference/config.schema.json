@@ -186,6 +186,21 @@
       "type": "object",
       "description": "Database selects the store: sqlite or postgres."
     },
+    "GitLab": {
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Base URL of the server, without a path; refused over http other than loopback or an in-cluster service host."
+        },
+        "token_file": {
+          "type": "string",
+          "description": "File holding the API token, read on every request (a mounted Secret)."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "GitLab is the GitLab server and the access to it."
+    },
     "IssueSite": {
       "properties": {
         "token_file": {
@@ -228,6 +243,10 @@
         "github": {
           "$ref": "#/$defs/IssueSite",
           "description": "Access to github.com."
+        },
+        "gitlab": {
+          "$ref": "#/$defs/GitLab",
+          "description": "Access to a GitLab server."
         }
       },
       "additionalProperties": false,

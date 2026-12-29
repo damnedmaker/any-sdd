@@ -179,6 +179,13 @@ type Issues struct {
 	Repositories []string      `koanf:"repositories" yaml:"repositories"` // Repositories that may be written to, each as host/owner/name (GitLab: host/group/project); any other is never touched.
 	Interval     time.Duration `koanf:"interval" yaml:"interval"`         // Pause between update passes, at least 1s.
 	GitHub       IssueSite     `koanf:"github" yaml:"github"`             // Access to github.com.
+	GitLab       GitLab        `koanf:"gitlab" yaml:"gitlab"`             // Access to a GitLab server.
+}
+
+// GitLab is the GitLab server and the access to it.
+type GitLab struct {
+	URL       string `koanf:"url" yaml:"url"`               // Base URL of the server, without a path; refused over http other than loopback or an in-cluster service host.
+	TokenFile string `koanf:"token_file" yaml:"token_file"` // File holding the API token, read on every request (a mounted Secret).
 }
 
 // IssueSite is the access to one issue tracker.
@@ -200,7 +207,7 @@ func Default() Config {
 		UI:       UI{SessionKey: varOpen + envSessionKey + "}"},
 		RAG:      RAG{Collection: "sdd", Interval: 30 * time.Second},
 		Notify:   Notify{Interval: 30 * time.Second},
-		Issues:   Issues{Interval: 30 * time.Second},
+		Issues:   Issues{Interval: 30 * time.Second, GitLab: GitLab{URL: "https://gitlab.com"}},
 	}
 }
 

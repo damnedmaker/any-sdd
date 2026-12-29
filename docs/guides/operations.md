@@ -68,12 +68,15 @@ Turn it on per tenant and name every repository that may be written to; a link t
 ```yaml
 issues:
   tenants: [default]
-  repositories: [github.com/damnedmaker/any-sdd]
+  repositories: [github.com/damnedmaker/any-sdd, gitlab.com/example/group/project]
   github:
     token_file: /run/secrets/github-token
+  gitlab:
+    url: https://gitlab.com
+    token_file: /run/secrets/gitlab-token
 ```
 
-The GitHub token needs write access to issues of the listed repositories and nothing else.
+The GitHub token needs write access to issues of the listed repositories and nothing else. The GitLab token needs the `api` scope and at least the Reporter role in the listed projects; use a project access token. Redirects are not followed, so list a moved repository under its new name and link its new URL.
 
 A removed link takes its label off. A tenant or repository that you take out of the settings keeps the labels already written. A failed write is retried with a growing pause of up to an hour, and a rate limit is waited out. `GET /metrics` on the views port has `any_sdd_issue_updates_failing` and `any_sdd_issue_last_update_timestamp_seconds` per tenant.
 

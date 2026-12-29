@@ -4,6 +4,7 @@
 
 - Settings and queue for one-way status labels on linked issues (`issues.*`, off by default, allow list of repositories).
 - Linked GitHub issues get a status label (`issues.github.token_file`).
+- Linked GitLab issues get the same label (`issues.gitlab.*`).
 
 ### Added
 
