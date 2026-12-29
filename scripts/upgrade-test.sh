@@ -3,8 +3,9 @@
 # since the newest released tag HEAD contains: that release writes data, this
 # tree reads it, then the release starts on the migrated database again, as a
 # rollback after a failed upgrade would, and keeps serving reads and writes.
-# A release that refuses newer data is first checked to refuse, then started with
-# database.unsafe_allow_newer_schema; older ones start without it.
+# A release that refuses newer data, on a database this tree moved to a newer
+# migration version, is first checked to refuse, then started with
+# database.unsafe_allow_newer_schema; else it starts without it.
 # SQLite always runs; PostgreSQL too when ANY_SDD_TEST_POSTGRES_URL names an
 # empty database. Needs git with the release tags, go, curl and jq.
 set -euo pipefail
@@ -79,6 +80,13 @@ keeps() { # keeps <written.json> <read.json>
     keeps($a[0]; $b[0])' >/dev/null || { diff <(jq -S . "$1") <(jq -S . "$2") >&2 || true; die "data changed: $3"; }
 }
 
+version() { # version <tree> <driver>: its newest migration
+  local f
+  f=$(printf '%s\n' "$1/internal/migrations/$2"/*.sql | tail -n 1)
+  f=${f##*/}
+  echo "$((10#${f%%_*}))"
+}
+
 upgrade() { # upgrade <driver> <url>
   export ANY_SDD_DATABASE__DRIVER=$1 ANY_SDD_DATABASE__URL=$2
   unset ANY_SDD_DATABASE__UNSAFE_ALLOW_NEWER_SCHEMA
@@ -104,7 +112,7 @@ upgrade() { # upgrade <driver> <url>
   stop
 
   echo "== $1: $tag starts on the migrated database"
-  if [ -n "$refuses" ]; then
+  if [ -n "$refuses" ] && [ "$(version "$repo" "$1")" -gt "$(version "$tmp/src" "$1")" ]; then
     if "$tmp/old" migrate >"$tmp/serve.log" 2>&1; then die "$tag opened newer data without the flag"; fi
     grep -q 'newer than version' "$tmp/serve.log" || die "$tag failed for another reason than the newer schema"
     export ANY_SDD_DATABASE__UNSAFE_ALLOW_NEWER_SCHEMA=true
