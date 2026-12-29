@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.43.1 - 2026-12-29
+
+- Images and chart are published to `ghcr.io/damnedmaker/any-sdd` and `ghcr.io/damnedmaker/charts/any-sdd`.
+
 ## v0.43.0 - 2026-12-29
 
 ### Fixed
