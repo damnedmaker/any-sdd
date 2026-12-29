@@ -2,9 +2,11 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
 	"github.com/szymonrychu/any-sdd/internal/store"
@@ -104,6 +106,25 @@ func (e *Engine) AddDecision(ctx context.Context, p sdd.Principal, ref string, i
 			}
 			if err = replaceable(old, s); err != nil {
 				return err
+			}
+			if old, err = pick(before, old.ID); err != nil { // with Locked filled in
+				return err
+			}
+			if p.Agent != "" && old.Locked {
+				return lockedErr(before, old)
+			}
+			next := sdd.Decision{Chosen: in.Chosen, Parent: in.Parent}
+			if task != 0 {
+				next.Task = &entity
+			}
+			if err = e.agentMayAnswer(ctx, tx, p, s, old); err != nil {
+				// only the missing right is lifted, and only for an asked question
+				if !errors.Is(err, sdd.ErrForbidden) || !old.Open() || old.InfoRequest == "" {
+					return err
+				}
+				if err = mayReplaceAsked(before, old, next); err != nil {
+					return err
+				}
 			}
 			if err = frozen(s, old, sdd.DecideInput{Withdraw: true}); err != nil {
 				return err
@@ -240,25 +261,26 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 		op := sdd.OpDecided
 		// correcting estimates changes no choice: no agent or freeze rule applies
 		estimates := locOnly(d, in)
-		agentAnswer := p.Agent != "" && !estimates && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0)
-		// an agent in the approval group needs no started task
-		if agentAnswer && e.agentMayApprove(p) != nil {
-			if err := agentOwns(ctx, tx, p, s); err != nil {
+		// removing a question takes the right to answer it, and so does asking
+		// about it: an info request lets any agent replace it
+		removes := in.ReplacedBy != 0 || in.Withdraw
+		agentAnswer := p.Agent != "" && !estimates && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0 || in.Ask != "" || removes)
+		answering := in.Chosen != nil || in.Answer != "" || in.Ask != ""
+		if d.Locked && (answering || removes && p.Agent != "") {
+			return lockedErr(ds, d)
+		}
+		if agentAnswer {
+			if err := e.agentMayAnswer(ctx, tx, p, s, d); err != nil {
 				return err
 			}
-		}
-		answering := in.Chosen != nil || in.Answer != "" || in.Ask != ""
-		if d.Locked && answering {
-			parent, _ := pick(ds, d.Parent)
-			return fmt.Errorf("%w: decision %d is locked until decision %d has option %d chosen", sdd.ErrConflict, id, parent.ID, d.ParentOption)
-		}
-		if agentAnswer && (d.Chosen >= 0 || d.Answer != "") {
-			return fmt.Errorf("%w: decision %d is already decided", sdd.ErrConflict, id)
 		}
 		if !estimates {
 			if err := frozen(s, d, in); err != nil {
 				return err
 			}
+		}
+		if in.Note, err = keepNote(d.Note, in.Note); err != nil {
+			return err
 		}
 		switch {
 		case in.Chosen != nil:
@@ -284,7 +306,7 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 				return fmt.Errorf("%w: decision %d is already answered", sdd.ErrConflict, id)
 			}
 			op = sdd.OpInfoRequested
-			if err := tx.SetInfoRequest(ctx, p.TenantID, id, in.Ask); err != nil {
+			if err := tx.SetInfoRequest(ctx, p.TenantID, id, in.Ask, in.Note); err != nil {
 				return err
 			}
 		case in.ReplacedBy != 0:
@@ -326,6 +348,70 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 		return recordReady(ctx, tx, p, s, id, openDecisions(ds), after)
 	})
 	return d, err
+}
+
+// lockedErr is the conflict for the locked decision d of ds.
+func lockedErr(ds []sdd.Decision, d sdd.Decision) error {
+	parent, _ := pick(ds, d.Parent)
+	return fmt.Errorf("%w: decision %d is locked until decision %d has option %d chosen", sdd.ErrConflict, d.ID, parent.ID, d.ParentOption)
+}
+
+// agentMayAnswer refuses an agent principal that may not answer d, a decision
+// of s: it has started no task of s and is not in the approval group, or d is
+// already decided.
+func (e *Engine) agentMayAnswer(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, d sdd.Decision) error {
+	if p.Agent == "" {
+		return nil
+	}
+	// an agent in the approval group needs no started task
+	if e.agentMayApprove(p) != nil {
+		if err := agentOwns(ctx, tx, p, s); err != nil {
+			return err
+		}
+	}
+	if d.Chosen >= 0 || d.Answer != "" {
+		return fmt.Errorf("%w: decision %d is already decided", sdd.ErrConflict, d.ID)
+	}
+	return nil
+}
+
+// mayReplaceAsked refuses next as the replacement, by an agent that may not
+// answer old, of the open question old that more information was asked about.
+// next has to be an open question of the same target and no follow-up, so it
+// cannot lock and stays in the way of approval. An old one with follow-ups is
+// refused: retiring it would drop them for good.
+func mayReplaceAsked(ds []sdd.Decision, old, next sdd.Decision) error {
+	var why string
+	switch {
+	case slices.ContainsFunc(ds, func(c sdd.Decision) bool { return c.Parent == old.ID && !c.Retired() }):
+		why = "it has follow-ups"
+	case next.Parent != 0:
+		why = "the new question is a follow-up"
+	case !next.Open():
+		why = "the new question is not open"
+	case (old.Task == nil) != (next.Task == nil) || old.Task != nil && *old.Task != *next.Task:
+		why = "the new question is on another spec or task"
+	default:
+		return nil
+	}
+	return fmt.Errorf("%w: an agent that may not answer decision %d cannot replace it: %s", sdd.ErrForbidden, old.ID, why)
+}
+
+// keepNote returns the note to store when an action on a decision with note
+// old sends added: old is never overwritten, added goes below it unless it is
+// exactly old.
+func keepNote(old, added string) (string, error) {
+	switch {
+	case added == "" || added == old:
+		return old, nil
+	case old == "":
+		return added, nil
+	}
+	note := old + "\n\n" + added
+	if utf8.RuneCountInString(note) > 8000 {
+		return "", fmt.Errorf("%w: the note is kept and added to, together at most 8000 characters; send a shorter note or none", sdd.ErrInvalid)
+	}
+	return note, nil
 }
 
 // inBranch reports whether decision id is root or one of its follow-ups at any

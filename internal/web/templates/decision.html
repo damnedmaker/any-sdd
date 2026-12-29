@@ -4,7 +4,8 @@
 <input type="hidden" name="back" value="{{.Root.Back}}">
 {{range $d.Choices}}<p><label><input type="radio" name="chosen" value="{{.Index}}" required{{if .Chosen}} checked{{end}}> {{.Text}}{{if .Recommended}} <em>(recommended)</em>{{end}}{{with .LOC}} <span class="muted">{{.}}</span>{{end}}</label></p>
 {{end}}<p><label><input type="radio" name="chosen" value="other" required{{if $d.Answer}} checked{{end}}> Other</label> <input type="text" name="answer" value="{{$d.Answer}}" maxlength="2000" aria-label="Own answer"></p>
-<p><label>Note<br><textarea name="note" class="note" maxlength="8000">{{$d.Note}}</textarea></label></p>
+{{if $d.Open}}{{with $d.Note}}<p>Note: <span class="pre">{{.}}</span></p>
+{{end}}{{end}}<p><label>Add a note<br><textarea name="note" class="note" maxlength="8000"></textarea></label></p>
 <p><button type="submit">{{if $d.Open}}Answer{{else}}Change answer{{end}}</button></p>
 </form>{{if $d.Open}}
 <form method="post" action="{{specURL $d.Spec}}/decisions/{{$d.ID}}" class="askform">
