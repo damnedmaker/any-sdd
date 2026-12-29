@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -116,8 +117,14 @@ func (e *Engine) AddDecision(ctx context.Context, p sdd.Principal, ref string, i
 			if task != 0 {
 				next.Task = &entity
 			}
-			if err = e.agentMayAnswer(ctx, tx, p, s, old); err != nil && !mayReplaceAsked(before, old, next) {
-				return err
+			if err = e.agentMayAnswer(ctx, tx, p, s, old); err != nil {
+				// only the missing right is lifted, and only for an asked question
+				if !errors.Is(err, sdd.ErrForbidden) || !old.Open() || old.InfoRequest == "" {
+					return err
+				}
+				if err = mayReplaceAsked(before, old, next); err != nil {
+					return err
+				}
 			}
 			if err = frozen(s, old, sdd.DecideInput{Withdraw: true}); err != nil {
 				return err
@@ -264,11 +271,7 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 		}
 		if agentAnswer {
 			if err := e.agentMayAnswer(ctx, tx, p, s, d); err != nil {
-				// ds holds this spec only and ReplacedBy is 0 for any other action
-				next, missing := pick(ds, in.ReplacedBy)
-				if missing != nil || next.ID <= d.ID || !mayReplaceAsked(ds, d, next) {
-					return err
-				}
+				return err
 			}
 		}
 		if !estimates {
@@ -372,15 +375,26 @@ func (e *Engine) agentMayAnswer(ctx context.Context, tx *store.Tx, p sdd.Princip
 	return nil
 }
 
-// mayReplaceAsked reports whether an agent that may not answer old may still
-// replace it by next: old is an open question more information was asked
-// about, and next is an open question of the same target. next is no
-// follow-up, so it cannot lock and stays in the way of approval. An old one
-// with follow-ups is refused: retiring it would drop them for good.
-func mayReplaceAsked(ds []sdd.Decision, old, next sdd.Decision) bool {
-	sameTarget := old.Task == nil && next.Task == nil || old.Task != nil && next.Task != nil && *old.Task == *next.Task
-	return old.Open() && old.InfoRequest != "" && next.Open() && next.Parent == 0 && sameTarget &&
-		!slices.ContainsFunc(ds, func(c sdd.Decision) bool { return c.Parent == old.ID && !c.Retired() })
+// mayReplaceAsked refuses next as the replacement, by an agent that may not
+// answer old, of the open question old that more information was asked about.
+// next has to be an open question of the same target and no follow-up, so it
+// cannot lock and stays in the way of approval. An old one with follow-ups is
+// refused: retiring it would drop them for good.
+func mayReplaceAsked(ds []sdd.Decision, old, next sdd.Decision) error {
+	var why string
+	switch {
+	case slices.ContainsFunc(ds, func(c sdd.Decision) bool { return c.Parent == old.ID && !c.Retired() }):
+		why = "it has follow-ups"
+	case next.Parent != 0:
+		why = "the new question is a follow-up"
+	case !next.Open():
+		why = "the new question is not open"
+	case (old.Task == nil) != (next.Task == nil) || old.Task != nil && *old.Task != *next.Task:
+		why = "the new question is on another spec or task"
+	default:
+		return nil
+	}
+	return fmt.Errorf("%w: an agent that may not answer decision %d cannot replace it: %s", sdd.ErrForbidden, old.ID, why)
 }
 
 // keepNote returns the note to store when an action on a decision with note

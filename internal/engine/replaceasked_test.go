@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/szymonrychu/any-sdd/internal/engine"
@@ -46,12 +47,30 @@ func TestAnyAgentReplacesAnAskedQuestion(t *testing.T) {
 	_, err = e.Decide(ctx, agent, next.ID, sdd.DecideInput{Ask: "really?"})
 	wantErr(t, err, sdd.ErrForbidden)
 
-	// an existing newer open question does as well
+	// no existing question stands in for a new one
 	ask(t, e, next.ID)
 	other := newDecision(t, e, "s", "other?")
-	must(e.Decide(ctx, agent, next.ID, sdd.DecideInput{ReplacedBy: other.ID}))
-	if got := openIDs(t, e); len(got) != 1 || got[0] != other.ID {
-		t.Errorf("open = %v, want [%d]", got, other.ID)
+	_, err = e.Decide(ctx, agent, next.ID, sdd.DecideInput{ReplacedBy: other.ID})
+	wantErr(t, err, sdd.ErrForbidden)
+	if got := openIDs(t, e); len(got) != 2 {
+		t.Errorf("open = %v, want %d and %d", got, next.ID, other.ID)
+	}
+}
+
+func TestAgentWithTheRightStillAsks(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	inReview(t, e, "s")
+	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "t", Labels: []string{sdd.LabelResearch}}))
+	owner := agentOf("kagent/impl", "s1")
+	must(e.UpdateTask(ctx, owner, task.ID, taskStatus(sdd.TaskInProgress)))
+	grouped := who(tenantA, "w", "solo")
+	grouped.Agent = "kagent/other"
+	for name, p := range map[string]sdd.Principal{"started a task": owner, "approval group": grouped} {
+		d, err := e.Decide(ctx, p, newDecision(t, e, "s", name+"?").ID, sdd.DecideInput{Ask: "why?"})
+		if err != nil || d.InfoRequest != "why?" {
+			t.Errorf("%s: info request %q, %v", name, d.InfoRequest, err)
+		}
 	}
 }
 
@@ -86,31 +105,30 @@ func TestAskedQuestionReplacementFailsClosed(t *testing.T) {
 	}
 	before := openIDs(t, e)
 	for name, tc := range map[string]struct {
-		target string
-		in     sdd.DecisionInput
+		target, why string
+		in          sdd.DecisionInput
 	}{
-		"answered":            {"s", input(func(in *sdd.DecisionInput) { in.Chosen = 0 })},
-		"follow-up":           {"s", input(func(in *sdd.DecisionInput) { in.Parent, in.ParentOption = root.ID, 1 })},
-		"unlocked follow-up":  {"s", input(func(in *sdd.DecisionInput) { in.Parent, in.ParentOption = decided.ID, 1 })},
-		"on a task":           {task.Ref().String(), open2(old.ID)},
-		"on another spec":     {"p", open2(old.ID)},
-		"parent of follow-up": {"s", open2(parent.ID)},
-		"not asked":           {"s", open2(newer.ID)},
+		"answered":            {"s", "not open", input(func(in *sdd.DecisionInput) { in.Chosen = 0 })},
+		"follow-up":           {"s", "is a follow-up", input(func(in *sdd.DecisionInput) { in.Parent, in.ParentOption = root.ID, 1 })},
+		"unlocked follow-up":  {"s", "is a follow-up", input(func(in *sdd.DecisionInput) { in.Parent, in.ParentOption = decided.ID, 1 })},
+		"on a task":           {task.Ref().String(), "another spec or task", open2(old.ID)},
+		"on another spec":     {"p", "belongs to spec s", open2(old.ID)},
+		"parent of follow-up": {"s", "has follow-ups", open2(parent.ID)},
+		"not asked":           {"s", "started a task", open2(newer.ID)},
 	} {
 		t.Run("replaces/"+name, func(t *testing.T) {
-			if _, err := e.AddDecision(ctx, agent, tc.target, tc.in); err == nil {
-				t.Error("accepted")
+			if _, err := e.AddDecision(ctx, agent, tc.target, tc.in); err == nil || !strings.Contains(err.Error(), tc.why) {
+				t.Errorf("err = %v, want one saying %q", err, tc.why)
 			}
 		})
 	}
 	for name, by := range map[string]int64{
-		"itself": old.ID, "older": older.ID, "locked": locked.ID, "decided": decided.ID, "other spec": elsewhere.ID,
-		"on a task": onTask.ID, "retired": gone.ID, "missing": 9999,
+		"itself": old.ID, "older": older.ID, "newer": newer.ID, "locked": locked.ID, "decided": decided.ID,
+		"other spec": elsewhere.ID, "on a task": onTask.ID, "retired": gone.ID, "missing": 9999,
 	} {
 		t.Run("replaced_by/"+name, func(t *testing.T) {
-			if _, err := e.Decide(ctx, agent, old.ID, sdd.DecideInput{ReplacedBy: by}); err == nil {
-				t.Error("accepted")
-			}
+			_, err := e.Decide(ctx, agent, old.ID, sdd.DecideInput{ReplacedBy: by})
+			wantErr(t, err, sdd.ErrForbidden)
 		})
 	}
 	if got := openIDs(t, e); len(got) != len(before) {
