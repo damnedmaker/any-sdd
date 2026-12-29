@@ -26,8 +26,11 @@ func newExportCmd() *cobra.Command {
 		Use:   "export <dir>",
 		Short: "Write one folder per spec as Markdown; comments may hold private text",
 		Long: "Write every spec of the tenant, archived ones included, to <dir>/<spec>/ as Markdown files that any editor opens: " +
-			"index.md (status, decisions with their options and answers, all approvals, comments), the latest documents and cards, " +
-			"tasks.md and one file per task with its comments. <dir> must be empty or new. " +
+			"index.md (status, decisions with their options and answers, all approvals, comments), " +
+			"one <kind>.md per document kind, tasks.md and one file per task with its comments. " +
+			"Where a kind has cards, <kind>.md is the outline of the working cards in <kind>/, which may hold unpublished changes, " +
+			"and <kind>.published.md is the latest published version; without cards <kind>.md is the latest published version. " +
+			"<dir> must be empty or new. " +
 			"Comments, notes and answers may hold private text: check the folder before you share it. " +
 			"The export is one way, it cannot be imported; admin export makes a copy that can.",
 		Args: cobra.ExactArgs(1),
@@ -38,6 +41,9 @@ func newExportCmd() *cobra.Command {
 			}
 			return serve(cmd, func(ctx context.Context, svc sdd.Service, p sdd.Principal) (result, error) {
 				links := ragpush.Links{Base: cfg.Server.PublicURL}
+				if cfg.Remote.URL != "" {
+					links.Base = cfg.Remote.URL
+				}
 				rep, err := exportSpecs(ctx, svc, p, args[0], links, cfg.RAG.URL)
 				if err != nil {
 					return result{}, err
@@ -57,7 +63,14 @@ func exportSpecs(ctx context.Context, svc sdd.Service, p sdd.Principal, dir stri
 	if err != nil {
 		return rep, err
 	}
-	links.Tenant = string(who.TenantID)
+	links.Tenant, links.Query = string(who.TenantID), who.TenantID
+	// The local engine knows when the push leaves the tenant out of links. A
+	// remote server does not say, so links always carry it.
+	if e, ok := svc.(interface {
+		LinkTenant(sdd.TenantID) sdd.TenantID
+	}); ok {
+		links.Query = e.LinkTenant(who.TenantID)
+	}
 	specs, err := svc.ListSpecs(ctx, p, sdd.SpecFilter{})
 	if err != nil {
 		return rep, err
@@ -99,8 +112,8 @@ func exportSpecs(ctx context.Context, svc sdd.Service, p sdd.Principal, dir stri
 	return rep, nil
 }
 
-// exportFiles renders one spec as the any-rag push does, with the record of its
-// decisions and approvals added to index.md.
+// exportFiles renders one spec as the any-rag push does, with what
+// ragpush.Export adds.
 func exportFiles(ctx context.Context, svc sdd.Service, p sdd.Principal, name string, links ragpush.Links, ragURL string) ([]ragpush.File, error) {
 	in, err := ragpush.Load(ctx, svc, p, name)
 	if err != nil {
@@ -122,9 +135,7 @@ func exportFiles(ctx context.Context, svc sdd.Service, p sdd.Principal, name str
 		return nil, err
 	}
 	in.Links, in.RAGURL = links, ragURL
-	files := ragpush.Render(in)
-	files[0].Body += ragpush.ExportRecord(in.Decisions, approvals) // files[0] is index.md
-	return files, nil
+	return ragpush.Export(in, approvals), nil
 }
 
 // writeExportFile creates name, a file of the folder of spec, under root. Spec

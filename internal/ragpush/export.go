@@ -2,6 +2,8 @@ package ragpush
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"maps"
 	"slices"
@@ -41,10 +43,66 @@ func Load(ctx context.Context, svc sdd.Service, p sdd.Principal, name string) (I
 	return in, err
 }
 
-// ExportRecord is what an export adds to index.md and the push leaves out:
+// maxExportName is the longest file name of a kind an export writes, in bytes:
+// file systems stop at 255, and the suffixes need room.
+const maxExportName = 200
+
+// Export is Render for files on disk. index.md also holds every decision and
+// approval. A kind with a card tree has its latest published body in
+// <name>.published.md, as <name>.md and the cards are the working copy. File
+// names are short enough for a file system and differ from each other.
+func Export(in Input, approvals []sdd.Approval) []File {
+	in.Names = exportNames(in)
+	files := Render(in)
+	files[0].Body += exportRecord(in.Decisions, approvals) // files[0] is index.md
+	byID := sdd.DecisionsByID(in.Decisions)
+	for _, d := range in.Docs {
+		k := sdd.CardKey{Kind: d.Kind, Topic: d.Topic}
+		if len(in.Trees[k]) == 0 {
+			continue // <name>.md is the published body
+		}
+		// No kind or topic name has a dot, so this collides with nothing.
+		files = append(files, File{Path: "specs/" + in.View.Spec.Name + "/" + in.Names[k] + ".published.md",
+			Body: renderDoc(in, d, byID)})
+	}
+	return files
+}
+
+// exportNames is the file name of every kind of in: that of the push, cut and
+// given a hash of the kind and topic where it is too long or shared (topics
+// that differ only in punctuation or case).
+func exportNames(in Input) map[sdd.CardKey]string {
+	keys := map[sdd.CardKey]bool{}
+	for _, d := range in.Docs {
+		keys[sdd.CardKey{Kind: d.Kind, Topic: d.Topic}] = true
+	}
+	for _, k := range in.View.Trees {
+		keys[k] = true
+	}
+	uses := map[string]int{}
+	for k := range keys {
+		uses[kindFile(k)]++
+	}
+	names := map[sdd.CardKey]string{}
+	for k := range keys {
+		name := kindFile(k)
+		if len(name) > maxExportName || uses[name] > 1 {
+			sum := sha256.Sum256([]byte(string(k.Kind) + "\x00" + k.Topic))
+			hash := "-" + hex.EncodeToString(sum[:4])
+			if n := maxExportName - len(hash); len(name) > n {
+				name = strings.ToValidUTF8(name[:n], "") // drops a rune cut in half
+			}
+			name += hash
+		}
+		names[k] = name
+	}
+	return names
+}
+
+// exportRecord is what an export adds to index.md and the push leaves out:
 // every decision of the spec and its tasks with all its options and answer, and
 // every approval and rejection, oldest first (approvals come newest first).
-func ExportRecord(decisions []sdd.Decision, approvals []sdd.Approval) string {
+func exportRecord(decisions []sdd.Decision, approvals []sdd.Approval) string {
 	var b strings.Builder
 	byID := sdd.DecisionsByID(decisions)
 	if len(decisions) > 0 {

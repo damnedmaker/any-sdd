@@ -49,12 +49,21 @@ func TestExportMarkdown(t *testing.T) {
 				"tasks/T-1.md": {"one", "task remark"},
 				"tasks.md":     {"T-1 one"},
 				"plan.md":      {"Plan"},
+				// the put made cards; the approved text is in its own file
+				"plan.published.md": {"The road."},
 			} {
 				got := read(file)
 				for _, w := range want {
 					if !strings.Contains(got, w) {
 						t.Errorf("%s misses %q:\n%s", file, w, got)
 					}
+				}
+			}
+			// a remote server is the link base and the links name the tenant
+			if url, ok := strings.CutPrefix(s.yaml[strings.Index(s.yaml, "\n")+1:], "remote: {url: '"); ok {
+				want := "- Link: " + strings.TrimSuffix(url, "'}\n") + "/specs/S-1?tenant="
+				if got := read("index.md"); !strings.Contains(got, want) {
+					t.Errorf("index.md misses %q:\n%s", want, got)
 				}
 			}
 			if i := read("index.md"); strings.Index(i, "too wide") > strings.LastIndex(i, "now fine") {

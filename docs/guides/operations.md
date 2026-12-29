@@ -25,7 +25,9 @@ All state is the database. Back it up with the tools of its engine: `pg_dump` (o
     any-sdd export ./specs-export
 
 - `index.md` holds the status, every question with its options and answer, all approvals and rejections, the comments on the spec and the graph.
-- The latest documents are next to it; a card tree is an outline file with one file per card.
+- Each document kind has one `<kind>.md` (research with a topic: `research-<topic>.md`). Where the kind has cards, this is the outline of the working cards, one file each in `<kind>/`, which may hold changes not published or approved.
+- `<kind>.published.md` is the latest published version of a kind with cards. A kind without cards has it in `<kind>.md`.
+- A file name too long for a file system, or shared by two topics, is cut and ends in a short hash.
 - `tasks.md` lists the tasks, `tasks/T-<n>.md` holds one task with its comments.
 
 The folder must be empty or new. Comments, notes and answers may hold private text: check the folder before you share it. The export is one way; to keep a copy that can be imported, use [admin export and import](admin-backup.md). Older document versions, the history and subscriptions are not in it.
