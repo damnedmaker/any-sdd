@@ -60,3 +60,59 @@ func TestNoBuildTaskStartsBeforeApproval(t *testing.T) {
 		t.Fatalf("labels = %v", got.Labels)
 	}
 }
+
+func TestAnAutonomousAgentStartsBeforeApproval(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	auto := writer
+	auto.Agent, auto.Autonomous = "team/worker", true
+	unlisted := auto
+	unlisted.Autonomous = false
+	must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "s", Title: "T"}))
+	lock := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "lock"}))
+	run := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "execute"}))
+
+	for _, st := range []sdd.SpecStatus{sdd.SpecDraft, sdd.SpecReview} {
+		if st == sdd.SpecReview {
+			must(e.UpdateSpec(ctx, writer, "s", sdd.SpecPatch{Status: &st}))
+		}
+		for _, p := range []sdd.Principal{writer, unlisted} {
+			_, err := e.UpdateTask(ctx, p, lock.ID, taskStatus(sdd.TaskInProgress))
+			wantErr(t, err, sdd.ErrConflict)
+		}
+		started := sdd.TaskInput{Spec: "s", Title: "created " + string(st), Status: sdd.TaskInProgress}
+		_, err := e.CreateTask(ctx, unlisted, started)
+		wantErr(t, err, sdd.ErrConflict)
+		if got := must(e.CreateTask(ctx, auto, started)); got.Status != sdd.TaskInProgress {
+			t.Fatalf("%s: created = %s", st, got.Status)
+		}
+		for _, to := range []sdd.TaskStatus{sdd.TaskInProgress, sdd.TaskTodo} {
+			if got := must(e.UpdateTask(ctx, auto, lock.ID, taskStatus(to))); got.Status != to {
+				t.Fatalf("%s: lock = %s, want %s", st, got.Status, to)
+			}
+		}
+	}
+	for _, to := range []sdd.TaskStatus{sdd.TaskInProgress, sdd.TaskReview, sdd.TaskDone} {
+		must(e.UpdateTask(ctx, auto, run.ID, taskStatus(to)))
+	}
+}
+
+// A new text sends an approved spec back to review; the start in the same call
+// must then still move the task.
+func TestAnAutonomousAgentStartsATaskItRewords(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	auto := writer
+	auto.Agent, auto.Autonomous = "team/worker", true
+	must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "s", Title: "T"}))
+	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "build"}))
+	review := sdd.SpecReview
+	must(e.UpdateSpec(ctx, writer, "s", sdd.SpecPatch{Status: &review}))
+	must(e.Approve(ctx, approver, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+
+	title, start := "build more", sdd.TaskInProgress
+	got := must(e.UpdateTask(ctx, auto, task.ID, sdd.TaskPatch{Title: &title, Status: &start}))
+	if got.Status != start {
+		t.Fatalf("status = %s", got.Status)
+	}
+}

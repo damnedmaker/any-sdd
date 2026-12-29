@@ -96,6 +96,16 @@ func TestValidateReportsEveryProblem(t *testing.T) {
 	}
 }
 
+func TestAutonomousAgentsMustBeAgentClients(t *testing.T) {
+	const clients = "auth:\n  agent_clients: {worker-login: Workers}\n  autonomous_agents: "
+	for list, ok := range map[string]bool{"[worker-login]": true, "[typo]": false, "['']": false} {
+		_, _, err := config.Load(config.Options{Path: writeYAML(t, clients+list+"\n")})
+		if ok != (err == nil) || err != nil && !strings.Contains(err.Error(), "auth.autonomous_agents") {
+			t.Errorf("%s: %v", list, err)
+		}
+	}
+}
+
 func TestValidateServe(t *testing.T) {
 	okAuth := func() config.Config {
 		c := config.Default()

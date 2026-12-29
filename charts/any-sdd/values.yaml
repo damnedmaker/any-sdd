@@ -46,6 +46,8 @@ insecure: false
 # ${VAR} and provide VAR through secretEnv or extraEnv.
 # Agents may not approve specs unless config.auth.agent_approval_group names a
 # token group of theirs; it needs config.auth.agent_clients.
+# config.auth.autonomous_agents lists clients of config.auth.agent_clients whose
+# agents may start tasks of specs not yet approved; empty by default.
 # config.auth.web_only_approval lists the tenants whose specs are approved only
 # in the web page (the ui role); off by default.
 config:

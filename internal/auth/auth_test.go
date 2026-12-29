@@ -176,7 +176,7 @@ func TestResolveSetsAdmin(t *testing.T) {
 
 func agentVerifier(t *testing.T, iss *authtest.Issuer) *auth.Verifier {
 	t.Helper()
-	a := config.Auth{OIDC: config.OIDC{Issuer: iss.URL, Audience: authtest.Audience}, Claims: config.Claims{Groups: "groups"}, AgentClients: map[string]string{"kagent-mcp-login": "kagent"}}
+	a := config.Auth{OIDC: config.OIDC{Issuer: iss.URL, Audience: authtest.Audience}, Claims: config.Claims{Groups: "groups"}, AgentClients: map[string]string{"kagent-mcp-login": "kagent", "worker-login": "worker"}, AutonomousAgents: []string{"worker-login"}}
 	v, err := auth.New(context.Background(), a, config.Tenancy{DefaultTenant: "default"}, same)
 	if err != nil {
 		t.Fatal(err)
@@ -206,6 +206,17 @@ func TestAgentClientTokensCarryAgentAndSession(t *testing.T) {
 	}
 	if _, err := authAgent(v, tok, "", "s1"); !errors.Is(err, sdd.ErrForbidden) {
 		t.Fatalf("err = %v, want ErrForbidden", err)
+	}
+}
+
+func TestOnlyListedClientsAreAutonomous(t *testing.T) {
+	iss := authtest.New(t)
+	v := agentVerifier(t, iss)
+	for azp, want := range map[string]bool{"worker-login": true, "kagent-mcp-login": false, "person-login": false} {
+		p, err := authAgent(v, "Bearer "+iss.Token(t, map[string]any{"azp": azp, "groups": []any{"writers"}}), "team/x", "")
+		if err != nil || p.Autonomous != want {
+			t.Errorf("%s: autonomous = %v, %v, want %v", azp, p.Autonomous, err, want)
+		}
 	}
 }
 

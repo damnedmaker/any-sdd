@@ -48,6 +48,19 @@ auth:
 
 To approve or reject a spec, the login still needs the approvers (or admins) role; to answer a decision the writers role is enough. Such an agent approves, rejects and answers decisions without having started a task of the spec; an answer already given still stands. The approval is recorded as `agent:<name>`. The group belongs to the login, so agents that share one login share the right. An agent whose token client is not in `auth.agent_clients` counts as a person and is not stopped: list every client agents use. The setting without that list is refused at start.
 
+### Starting before approval
+
+No task of a spec in draft or review starts, except blockers and `research` tasks. `auth.autonomous_agents` lists token clients whose agents may start any task there; it is empty by default, and each entry must be a key of `auth.agent_clients`, else the server does not start.
+
+```yaml
+auth:
+  agent_clients:
+    worker-login: Workers
+  autonomous_agents: [worker-login]
+```
+
+It gives no right to approve and changes no other rule: an open decision on a task still blocks its start, and title and body still lock once work has started. As after any start, the agent has then started a task of the spec, so it may answer the spec's decisions.
+
 ### Approving only in the web page
 
 `auth.web_only_approval` lists the tenants (projects) whose specs are approved or rejected only in the web page; it is off by default.
