@@ -176,7 +176,7 @@ func runServe(ctx context.Context, cmd *cobra.Command, cfg *config.Config, deps 
 			start(func(c context.Context) error { return n.Run(c, cfg.Notify.Interval) })
 		}
 		if len(cfg.Issues.Tenants) > 0 {
-			u, tenants := issueUpdater(cfg.Issues, e, e.Tenants, log)
+			u, tenants, _ := issueUpdater(cfg.Issues, e, e.Tenants, log)
 			start(func(c context.Context) error { return u.Run(c, tenants, cfg.Issues.Interval) })
 		}
 		defer func() {
@@ -206,7 +206,7 @@ func runServe(ctx context.Context, cmd *cobra.Command, cfg *config.Config, deps 
 		// metrics take no token, so they are on the port the ingress does not route
 		views := http.NewServeMux()
 		ragMetrics := ragpush.Metrics(e, e.Tenants, log)
-		_, issueTenants := issueUpdater(cfg.Issues, e, e.Tenants, log)
+		_, _, issueTenants := issueUpdater(cfg.Issues, e, e.Tenants, log)
 		issueMetrics := issues.Metrics(e, issueTenants, log)
 		views.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
 			deliveries.ServeHTTP(w, r)
