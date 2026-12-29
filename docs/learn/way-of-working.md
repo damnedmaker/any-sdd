@@ -64,7 +64,7 @@ Moving a task through its other statuses, comments, decisions, assignee, other l
 
 **Locked text.** Once work on a task has started (it was ever in_progress, review or done, also when it is back in todo), its title and body cannot be changed. Comments, assignee, labels and status still can.
 
-**Approval first.** While the spec is draft or review, no task moves to in_progress and none is created as in_progress or review, for people and agents. Exceptions: blocker tasks and tasks labelled `research`. That label is set when the task is created, never added later, and cannot be removed once the task has left todo or was ever started; the approval page lists those tasks.
+**Approval first.** While the spec is draft or review, no task moves to in_progress and none is created as in_progress or review, for people and agents. Exceptions: blocker tasks and tasks labelled `research`. That label is set when the task is created, never added later, and cannot be removed once the task has left todo or was ever started; the approval page lists those tasks. The one other exception is an agent of a client listed in [`auth.autonomous_agents`](../guides/agents.md#starting-before-approval) (none by default).
 
 **Edges.** `part_of` links a task to a parent task of the same spec and forms the deliverable tree. `depends_on` links any spec or task to any other. An edge that would close a cycle is refused.
 

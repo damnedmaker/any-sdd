@@ -64,8 +64,8 @@ func buildChange(t sdd.Task, patch sdd.TaskPatch) (edited, counts bool) {
 
 // startNow is sdd.TaskStartAllowed for a task that the same call added or
 // changed; before is the status the spec had until then.
-func startNow(s sdd.Spec, before sdd.SpecStatus, t sdd.Task) error {
-	err := sdd.TaskStartAllowed(s, t)
+func startNow(p sdd.Principal, s sdd.Spec, before sdd.SpecStatus, t sdd.Task) error {
+	err := sdd.TaskStartAllowed(p, s, t)
 	if err != nil && s.Status != before {
 		return fmt.Errorf("%w: adding or changing task %q sends spec %s back to review, so it cannot start in the same call", sdd.ErrConflict, t.Title, s.Name)
 	}
