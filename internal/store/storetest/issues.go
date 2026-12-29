@@ -1,6 +1,7 @@
 package storetest
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -33,7 +34,9 @@ func issueState(t *testing.T, s *store.Store) {
 		if err != nil {
 			return err
 		}
-		Equal(t, links, []sdd.IssueLink{{URL: "https://example.com/1", Spec: sdd.SpecDraft}, {URL: "https://example.com/2", Spec: sdd.SpecDraft, Task: sdd.TaskTodo}})
+		if want := []sdd.IssueLink{{URL: "https://example.com/1", Spec: sdd.SpecDraft}, {URL: "https://example.com/2", Spec: sdd.SpecDraft, Task: sdd.TaskTodo}}; !slices.Equal(links, want) {
+			t.Errorf("links %+v, want %+v", links, want)
+		}
 		rows, err := tx.IssueUpdates(ctx, tenantA)
 		if len(rows) != 1 || rows[0].Attempts != 0 || len(rows[0].Labels) != 1 || !rows[0].NextAttempt.IsZero() || rows[0].UpdatedAt.IsZero() {
 			t.Errorf("rows %+v", rows)
