@@ -352,9 +352,9 @@ func textDiffers(t sdd.Task, patch sdd.TaskPatch) bool {
 
 // setTaskStatus moves t to to with task_status; starting a task of an approved
 // spec also moves the spec to in_progress, where a lost race is not an error
-// and an open decision scoped to t or an unfinished dependency of the spec refuses the start. A task in review
-// goes back to in_progress also while a spec approved before waits for its next
-// approval: running tasks may finish.
+// and an open decision scoped to t or an unfinished dependency of the spec
+// refuses the start. A task in review goes back to in_progress also while a
+// spec approved before waits for its next approval: running tasks may finish.
 func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t sdd.Task, to sdd.TaskStatus) error {
 	if err := sdd.TaskTransition(t.Status, to); err != nil {
 		return err
@@ -424,7 +424,7 @@ func unasked(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec,
 	if err != nil {
 		return err
 	}
-	return fmt.Errorf("%w: task %s cannot start: decision %d is open: %q; answer or retire it first", sdd.ErrConflict, t.Ref(), q.ID, q.Question)
+	return fmt.Errorf("%w: task %s cannot start: decision %d is open: %q; it waits for an answer", sdd.ErrConflict, t.Ref(), q.ID, q.Question)
 }
 
 // ListTasks lists the tenant's tasks matching f, Blocked derived and filtered last.
