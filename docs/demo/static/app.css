@@ -801,7 +801,7 @@ pre { overflow-x: auto; padding: var(--app-space-3); background: var(--sunk); bo
 main { flex: 999 1 35rem; min-width: 0; padding: var(--app-space-4) var(--app-space-6); }
 
 /* controls */
-input[type=text], input[type=number], input:not([type]), select, textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); padding: var(--app-space-1) var(--app-space-2); }
+input[type=text], input[type=number], input[type=url], input:not([type]), select, textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); padding: var(--app-space-1) var(--app-space-2); }
 textarea { width: 100%; line-height: 1.5; }
 button, .btn { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); padding: var(--app-space-1) var(--app-space-4); min-height: 1.75rem; cursor: pointer; display: inline-flex; align-items: center; gap: var(--app-space-2); }
 button:hover, .btn:hover { background: var(--sunk); text-decoration: none; }
@@ -1055,7 +1055,7 @@ main:has(> .board) { display: flex; flex-direction: column; }
   .page { padding: var(--app-margin); }
   .page section > p.muted:first-of-type { position: static; }
   table { display: block; overflow-x: auto; }
-  input[type=text], input[type=number], input[type=search], input:not([type]), select, textarea,
+  input[type=text], input[type=number], input[type=search], input[type=url], input:not([type]), select, textarea,
   .gbar input[type=search], .ce-title, .ce-body { font-size: var(--md-sys-typescale-body-large-font-size); }
 }
 
