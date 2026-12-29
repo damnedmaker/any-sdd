@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
@@ -309,6 +310,11 @@ func setStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t
 	if err := checkStart(ctx, tx, p.TenantID, s, to); err != nil {
 		return err
 	}
+	if to == sdd.SpecDone {
+		if err := checkClosed(ctx, tx, p.TenantID, s); err != nil {
+			return err
+		}
+	}
 	ok, err := tx.SetSpecStatus(ctx, p.TenantID, s.ID, s.Status, to)
 	if err != nil {
 		return err
@@ -317,6 +323,26 @@ func setStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t
 		return fmt.Errorf("%w: spec %s is no longer %s", sdd.ErrConflict, s.Name, s.Status)
 	}
 	return event(ctx, tx, p, s, sdd.EvSpecStatus, map[string]string{"from": string(s.Status), "to": string(to)})
+}
+
+// checkClosed refuses a done spec while a task of it is neither done nor
+// dropped, and names those tasks.
+func checkClosed(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec) error {
+	tasks, err := tx.ListTasks(ctx, tenant, store.TaskQuery{SpecID: s.ID})
+	if err != nil {
+		return err
+	}
+	var open []string
+	for _, t := range tasks {
+		if t.Status != sdd.TaskDone && t.Status != sdd.TaskDropped {
+			open = append(open, fmt.Sprintf("%s (%s)", t.Ref(), t.Status))
+		}
+	}
+	if len(open) > 0 {
+		return fmt.Errorf("%w: %s cannot be done with open tasks: %s; finish or drop them first",
+			sdd.ErrConflict, s.Ref(), strings.Join(open, ", "))
+	}
+	return nil
 }
 
 // agentOwns refuses an agent principal that has started no task of s. It does

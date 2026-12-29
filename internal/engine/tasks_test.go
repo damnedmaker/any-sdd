@@ -3,6 +3,7 @@ package engine_test
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"strconv"
@@ -33,6 +34,23 @@ func moveTask(t *testing.T, e *engine.Engine, id sdd.TaskID, to ...sdd.TaskStatu
 	for _, s := range to {
 		must(e.UpdateTask(t.Context(), writer, id, taskStatus(s)))
 	}
+}
+
+func TestSpecIsNotDoneWithOpenTasks(t *testing.T) {
+	e, run, wait := running(t)
+	done := status(sdd.SpecDone)
+	_, err := e.UpdateSpec(t.Context(), writer, "s", done)
+	wantErr(t, err, sdd.ErrConflict)
+	for _, want := range []string{fmt.Sprintf("%s (in_progress)", run.Ref()), fmt.Sprintf("%s (todo)", wait.Ref())} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("error %q does not name %q", err, want)
+		}
+	}
+	moveTask(t, e, run.ID, sdd.TaskReview, sdd.TaskDone)
+	moveTask(t, e, wait.ID, sdd.TaskDropped)
+	approve(t, e) // dropping a build task sent the spec back to review
+	must(e.UpdateSpec(t.Context(), writer, "s", status(sdd.SpecInProgress)))
+	must(e.UpdateSpec(t.Context(), writer, "s", done))
 }
 
 func dependsOn(from, to sdd.Ref) sdd.Edge {

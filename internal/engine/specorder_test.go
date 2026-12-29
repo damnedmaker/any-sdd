@@ -147,6 +147,7 @@ func TestUnfinishedDependencyStopsStartAndDone(t *testing.T) {
 		if err := start(); err != nil {
 			t.Fatal(err)
 		}
+		moveTask(t, e, task.ID, sdd.TaskReview, sdd.TaskDone)
 		must(e.UpdateSpec(ctx, writer, "base", status(sdd.SpecInProgress))) // reopened
 		wantRefusal(t, to(sdd.SpecDone), r["user"], r["base"])
 		must(e.UpdateSpec(ctx, writer, "base", status(sdd.SpecArchived)))

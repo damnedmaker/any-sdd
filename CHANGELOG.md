@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Breaking:** a spec cannot be set `done` while one of its tasks is neither `done` nor `dropped`, over API, MCP, web and CLI; the conflict names the open tasks. Specs already done are not touched.
+
 ## v0.41.0 - 2026-12-29
 
 ### Added
