@@ -125,10 +125,10 @@ func TestToolsListed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	readers := []string{"spec_list", "spec_get", "doc_get", "task_get", "task_list", "graph", "history", "outline_get", "comment_list", "decision_list", "subscription_list"}
+	readers := []string{"spec_list", "spec_get", "doc_get", "task_get", "task_list", "graph", "history", "outline_get", "comment_list", "link_list", "decision_list", "subscription_list"}
 	writers := []string{"spec_create", "spec_update", "spec_move", "doc_put", "approve", "task_create", "task_update", "edge_add", "edge_remove",
 		"card_add", "card_update", "card_move", "card_delete", "card_split", "card_join", "card_tree_add", "outline_publish",
-		"outline_import", "task_tree_create", "comment_add", "decision_add", "decision_decide", "card_explode", "subscribe", "unsubscribe"}
+		"outline_import", "task_tree_create", "comment_add", "link_add", "link_remove", "decision_add", "decision_decide", "card_explode", "subscribe", "unsubscribe"}
 	got := map[string]bool{}
 	for _, tool := range res.Tools {
 		got[tool.Name] = tool.Annotations != nil && tool.Annotations.ReadOnlyHint
@@ -710,5 +710,37 @@ func TestSpecListArchivedAndBrief(t *testing.T) {
 		if _, full := out.Items[0]["priority"]; full == (tc.name == "brief") {
 			t.Errorf("%s: items = %s", tc.name, b)
 		}
+	}
+}
+
+type linkSvc struct {
+	fakeSvc
+	target  string
+	added   sdd.LinkInput
+	removed int64
+}
+
+func (l *linkSvc) AddLink(_ context.Context, _ sdd.Principal, target string, in sdd.LinkInput) (sdd.Link, error) {
+	l.target, l.added = target, in
+	return sdd.Link{ID: 4, Spec: "s", Kind: in.Kind, URL: in.URL}, nil
+}
+
+func (l *linkSvc) RemoveLink(_ context.Context, _ sdd.Principal, id int64) error {
+	l.removed = id
+	return nil
+}
+
+func TestLinkToolsBindArguments(t *testing.T) {
+	svc := &linkSvc{}
+	cs := connect(t, svc)
+	res := call(t, cs, "link_add", map[string]any{"target": "T-1", "kind": "ci_run", "url": "https://example.com/run/1"})
+	if res.IsError || svc.target != "T-1" || svc.added != (sdd.LinkInput{Kind: sdd.LinkCIRun, URL: "https://example.com/run/1"}) {
+		t.Errorf("link_add: %+v, service got %q %+v", res, svc.target, svc.added)
+	}
+	if res := call(t, cs, "link_add", map[string]any{"target": "T-1", "kind": "branch", "url": "https://example.com"}); !res.IsError {
+		t.Error("an unknown kind was accepted")
+	}
+	if res := call(t, cs, "link_remove", map[string]any{"link": 4}); res.IsError || svc.removed != 4 {
+		t.Errorf("link_remove: %+v, removed %d", res, svc.removed)
 	}
 }

@@ -69,7 +69,7 @@ type pageRegistrar func(pattern string, f pageFunc)
 
 // New builds the UI handler; mount it at "/".
 func New(o Options) http.Handler {
-	return build(o, registerBoard, registerSpecs, registerSpecEdit, registerDocs, registerOutline, registerTasks, registerGraph, registerDecisions, registerSubscriptions)
+	return build(o, registerBoard, registerSpecs, registerSpecEdit, registerDocs, registerOutline, registerTasks, registerGraph, registerDecisions, registerSubscriptions, registerLinks)
 }
 
 // build mounts the given areas; tests add their own.
@@ -88,6 +88,7 @@ func build(o Options, areas ...func(pageRegistrar)) http.Handler {
 		"attention":  attention,
 		"needs":      needs,
 		"edgeCtx":    pair,
+		"linkKinds":  func() []sdd.LinkKind { return sdd.LinkKinds },
 		"ctx":        pair,
 		"docURL":     docURL,
 		"markdown":   renderMarkdown,

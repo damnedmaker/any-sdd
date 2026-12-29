@@ -46,6 +46,26 @@ func (f *fakeService) GetSpec(_ context.Context, _ sdd.Principal, name string) (
 	}, nil
 }
 
+func (f *fakeService) ListLinks(context.Context, sdd.Principal, string) ([]sdd.Link, error) {
+	return nil, nil
+}
+
+func (*boardService) ListLinks(context.Context, sdd.Principal, string) ([]sdd.Link, error) {
+	return nil, nil
+}
+
+func (*editService) ListLinks(context.Context, sdd.Principal, string) ([]sdd.Link, error) {
+	return nil, nil
+}
+
+func (*taskEditService) ListLinks(context.Context, sdd.Principal, string) ([]sdd.Link, error) {
+	return nil, nil
+}
+
+func (*docService) ListLinks(context.Context, sdd.Principal, string) ([]sdd.Link, error) {
+	return nil, nil
+}
+
 // start mounts the UI the way serve does: through api.Options.UI.
 func start(t *testing.T, svc sdd.Service, auth api.Authenticator) string {
 	t.Helper()

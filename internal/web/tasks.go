@@ -133,6 +133,7 @@ type taskPageData struct {
 	PartOf     []taskLink       `json:"part_of"`
 	Children   []taskLink       `json:"children"`
 	Next       []sdd.TaskStatus `json:"next"`
+	Links      []sdd.Link       `json:"links"`
 }
 
 func (h *handler) buildTaskPage(ctx context.Context, p sdd.Principal, idText string) (taskPageData, error) {
@@ -175,6 +176,9 @@ func (h *handler) buildTaskPage(ctx context.Context, p sdd.Principal, idText str
 			d.Children = append(d.Children, mk(e, e.From))
 		}
 	}
+	if d.Links, err = h.links(ctx, p, t.Ref().String()); err != nil {
+		return taskPageData{}, err
+	}
 	for _, s := range taskStatuses {
 		if sdd.TaskTransition(t.Status, s) == nil {
 			d.Next = append(d.Next, s)
@@ -201,6 +205,7 @@ func (h *handler) taskData(p sdd.Principal, r *http.Request) (map[string]any, er
 		"Title": "T-" + strconv.FormatInt(int64(d.Task.ID), 10), "Subject": p.Subject, "Task": d.Task,
 		"BlockedBy": d.BlockedBy, "DependsOn_": d.DependsOn, "RequiredBy": d.RequiredBy, "PartOfEdges": d.PartOf, "Children": d.Children, "Next": d.Next, "Back": taskURL(d.Task.ID),
 		"PartOf": sdd.RelPartOf, "DependsOn": sdd.RelDependsOn,
+		"Links": d.Links, "LinkTarget": d.Task.Ref().String(),
 	}, nil
 }
 

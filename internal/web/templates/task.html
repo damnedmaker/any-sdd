@@ -8,6 +8,7 @@
 <p><a href="/tasks/{{.Task.ID}}/edit">Edit</a> <a href="/history?task={{.Task.ID}}">History</a></p>
 <h2>Status</h2>
 <div>{{range .Next}}<form method="post" action="/tasks/{{$.Task.ID}}/status" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="status" value="{{.}}"><button type="submit">{{.}}</button></form> {{else}}<span class="muted">no moves from {{.Task.Status}}</span>{{end}}</div>
+{{template "links" .}}
 <h2>Blocked by</h2>
 <ul>{{range .BlockedBy}}<li>{{template "node" .}} {{template "edgeform" (edgeCtx $ .)}}</li>{{else}}<li class="muted">none</li>{{end}}</ul>
 {{with .Task.BlockedByDecisions}}<p>Open decisions on this task:{{range .}} <a href="{{specURL $.Task.Spec}}/approvals#decision-{{.}}">decision {{.}}</a>{{end}}</p>{{end}}
