@@ -4,7 +4,7 @@
 
 ### Changed
 
-- `any-sdd admin move-spec` records a `spec_moved` event with `from_tenant` in the new tenant. The next push to any-rag for that tenant uploads the copies of the spec there and deletes those in the old tenant's area.
+- `any-sdd admin move-spec` records a `spec_moved` event with `from_tenant` in the new tenant. The next push to any-rag for that tenant uploads the copies of the spec there and deletes those in the old tenant's area; an area any-rag refuses (401, 403, 404) is logged for deletion by hand.
 - A web link to a spec or task that the named tenant does not have leads to the tenant that has it, when the login is granted that tenant; else the answer is unchanged. API and MCP requests still answer only for the tenant they name.
 
 ## v0.41.0 - 2026-12-29

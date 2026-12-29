@@ -138,6 +138,7 @@ func TestALinkToAMovedItemLeadsToItsTenant(t *testing.T) {
 		"spec":                    {"gamma", "/specs/S-1?tenant=beta", http.StatusSeeOther, "/specs/S-1?tenant=gamma"},
 		"page of a spec":          {"gamma", "/specs/S-1/approvals?from=mail&tenant=beta", http.StatusSeeOther, "/specs/S-1/approvals?from=mail&tenant=gamma"},
 		"task":                    {"gamma", "/tasks/T-1?tenant=beta", http.StatusSeeOther, "/tasks/T-1?tenant=gamma"},
+		"edit page of a document": {"gamma", "/specs/S-1/docs/research/edit?tenant=beta", http.StatusSeeOther, "/specs/S-1/docs/research/edit?tenant=gamma"},
 		"old tenant not granted":  {"gamma", "/specs/S-1?tenant=acme", http.StatusSeeOther, "/specs/S-1?tenant=gamma"},
 		"name in several tenants": {"gamma", "/specs/alpha?tenant=acme", http.StatusForbidden, ""},
 		"other thing not found":   {"gamma", "/specs/alpha/docs/No/edit?tenant=beta", http.StatusNotFound, ""},

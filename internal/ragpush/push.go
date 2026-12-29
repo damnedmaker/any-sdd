@@ -158,7 +158,7 @@ func (p *Pusher) Push(ctx context.Context, principal sdd.Principal) (Report, err
 			rep.Specs++
 			rep.Files += n
 		}
-		if err = p.pruneMoved(ctx, evs); err != nil {
+		if err = p.pruneMoved(ctx, principal, evs); err != nil {
 			break
 		}
 		rep.Cursor = evs[len(evs)-1].Seq
@@ -201,30 +201,69 @@ func (p *Pusher) PushAll(ctx context.Context, principal sdd.Principal) (Report, 
 		rep.Specs++
 		rep.Files += n
 	}
-	if err := p.pruneMoved(ctx, moves); err != nil {
+	if err := p.pruneMoved(ctx, principal, moves); err != nil {
 		return rep, err
 	}
 	return rep, p.Src.SetRAGCursor(ctx, t, cursor)
 }
 
 // pruneMoved deletes the copies of the specs that evs moved to this tenant from
-// the area of the tenant they came from. Where that tenant has a spec of the
-// name (a new one, or it moved back), its own push keeps the copies right.
-func (p *Pusher) pruneMoved(ctx context.Context, evs []sdd.Event) error {
+// the areas of the tenants they were in: every move in the history of the spec,
+// as an earlier tenant may never have pushed. Where such a tenant has a spec of
+// the name (a new one, or it moved back), its own push keeps the copies right.
+// An area any-rag refuses is logged and left, so that it cannot hold the cursor.
+func (p *Pusher) pruneMoved(ctx context.Context, pr sdd.Principal, evs []sdd.Event) error {
+	done := map[string]bool{}
 	for _, e := range evs {
-		from := sdd.TenantID(e.Detail[sdd.DetailFromTenant])
-		if e.Kind != sdd.EvSpecMoved || from == "" {
+		if e.Kind != sdd.EvSpecMoved || done[e.Spec] {
 			continue
 		}
-		_, err := p.Src.RAGComments(ctx, from, e.Spec)
-		if errors.Is(err, sdd.ErrNotFound) {
-			err = p.prune(ctx, from, e.Spec, nil)
-		}
+		done[e.Spec] = true
+		froms, err := p.movedFrom(ctx, pr, e.Spec)
 		if err != nil {
-			return fmt.Errorf("delete copies of spec %s in tenant %s: %w", e.Spec, from, err)
+			return fmt.Errorf("history of spec %s: %w", e.Spec, err)
+		}
+		for _, from := range froms {
+			_, err := p.Src.RAGComments(ctx, from, e.Spec)
+			if errors.Is(err, sdd.ErrNotFound) {
+				err = p.prune(ctx, from, e.Spec, nil)
+			}
+			var se *statusError
+			if errors.As(err, &se) && (se.status == http.StatusUnauthorized || se.status == http.StatusForbidden || se.status == http.StatusNotFound) {
+				p.log().Warn("copies of a moved spec left in any-rag, delete by hand", "spec", e.Spec, "tenant", from, "err", err)
+				continue
+			}
+			if err != nil {
+				return fmt.Errorf("delete copies of spec %s in tenant %s: %w", e.Spec, from, err)
+			}
 		}
 	}
 	return nil
+}
+
+// movedFrom returns the tenants the history of the spec says it was moved from.
+func (p *Pusher) movedFrom(ctx context.Context, pr sdd.Principal, name string) ([]sdd.TenantID, error) {
+	var froms []sdd.TenantID
+	for after := int64(0); ; {
+		evs, err := p.Svc.History(ctx, pr, sdd.HistoryFilter{Spec: name, After: after, Limit: pageSize})
+		if err != nil || len(evs) == 0 {
+			return froms, err
+		}
+		for _, e := range evs {
+			from := sdd.TenantID(e.Detail[sdd.DetailFromTenant])
+			if e.Kind == sdd.EvSpecMoved && from != "" && !slices.Contains(froms, from) {
+				froms = append(froms, from)
+			}
+		}
+		after = evs[len(evs)-1].Seq
+	}
+}
+
+func (p *Pusher) log() *slog.Logger {
+	if p.Log == nil {
+		return slog.Default()
+	}
+	return p.Log
 }
 
 func (p *Pusher) pushSpec(ctx context.Context, pr sdd.Principal, name string) (int, error) {
@@ -367,6 +406,16 @@ func (p *Pusher) upload(ctx context.Context, t sdd.TenantID, files []File) error
 	return err
 }
 
+// statusError is an any-rag answer outside 2xx.
+type statusError struct {
+	what, body string
+	status     int
+}
+
+func (e *statusError) Error() string {
+	return fmt.Sprintf("any-rag %s: status %d: %s", e.what, e.status, e.body)
+}
+
 // request sends one authenticated any-rag request and returns the body of a
 // 2xx answer; a status equal to tolerate (when not 0) counts as done.
 func (p *Pusher) request(ctx context.Context, t sdd.TenantID, method, u string, body *bytes.Buffer, contentType, what string, tolerate int) ([]byte, error) {
@@ -399,7 +448,7 @@ func (p *Pusher) request(ctx context.Context, t sdd.TenantID, method, u string, 
 	}
 	if resp.StatusCode/100 != 2 {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return nil, fmt.Errorf("any-rag %s: status %d: %s", what, resp.StatusCode, strings.TrimSpace(string(b)))
+		return nil, &statusError{what: what, status: resp.StatusCode, body: strings.TrimSpace(string(b))}
 	}
 	return io.ReadAll(resp.Body)
 }
@@ -407,10 +456,7 @@ func (p *Pusher) request(ctx context.Context, t sdd.TenantID, method, u string, 
 // Run pushes for every principal principals returns, then again after every, until ctx ends. A
 // failed pass is logged and retried at the next tick.
 func (p *Pusher) Run(ctx context.Context, principals func() []sdd.Principal, every time.Duration) error {
-	log := p.Log
-	if log == nil {
-		log = slog.Default()
-	}
+	log := p.log()
 	tick := time.NewTicker(every)
 	defer tick.Stop()
 	for {

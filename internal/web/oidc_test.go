@@ -47,6 +47,11 @@ func (s *principalService) GetSpec(ctx context.Context, p sdd.Principal, ref str
 	return s.fakeService.GetSpec(ctx, p, ref)
 }
 
+// No spec has a document version.
+func (s *principalService) GetDoc(context.Context, sdd.Principal, string, sdd.DocKind, int) (sdd.Document, error) {
+	return sdd.Document{}, sdd.ErrNotFound
+}
+
 func (s *principalService) GetTask(_ context.Context, p sdd.Principal, id sdd.TaskID) (sdd.Task, error) {
 	if id != 1 || p.TenantID != s.in {
 		return sdd.Task{}, sdd.ErrNotFound

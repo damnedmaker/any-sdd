@@ -46,6 +46,7 @@ type fakeRAG struct {
 	attempt   int
 	revoked   string // answers 401 to this bearer token
 	refuseAll bool   // answers 401 to every request
+	denied    string // answers 403 to requests for this tenant
 	tried     int    // requests that reached the handler
 	stored    []ragDoc
 	deleted   []string // collection/path of each DELETE, as received (escaped)
@@ -64,6 +65,10 @@ func newFakeRAG(t *testing.T) *fakeRAG {
 		f.tried++
 		if f.refuseAll || (f.revoked != "" && r.Header.Get("Authorization") == "Bearer "+f.revoked) {
 			http.Error(w, "revoked", http.StatusUnauthorized)
+			return
+		}
+		if f.denied != "" && r.Header.Get("X-Any-Rag-Tenant") == f.denied {
+			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
 		if f.fail > 0 {
@@ -773,6 +778,52 @@ func TestMovedSpecChangesTheArea(t *testing.T) {
 			}
 			if was, now := area("beta"), area(tenant); !slices.Equal(was, []string{"other"}) || !slices.Equal(now, []string{"alpha", "stays"}) {
 				t.Errorf("moved back: left area %v, area %v", was, now)
+			}
+		})
+	}
+}
+
+// A move the old area of which any-rag refuses, or through a tenant that never
+// pushed, does not hold the cursor and leaves no copy that can be deleted.
+func TestMovedSpecOldAreas(t *testing.T) {
+	for name, tc := range map[string]struct {
+		denied string
+		via    []sdd.TenantID
+		left   int
+	}{
+		"old area refused":  {denied: string(tenant), via: []sdd.TenantID{"beta"}, left: 1},
+		"moved on unpushed": {via: []sdd.TenantID{"beta", "gamma"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			f.spec("alpha")
+			if _, err := f.pushOnce(); err != nil {
+				t.Fatal(err)
+			}
+			admin := f.p
+			admin.Admin = true
+			for _, to := range tc.via {
+				if _, err := f.src.e.AdminMoveSpec(t.Context(), admin, "alpha", to, false); err != nil {
+					t.Fatal(err)
+				}
+				admin.TenantID = to
+			}
+			pr := f.p
+			pr.TenantID = admin.TenantID
+			src := &memSource{e: f.src.e, svc: f.svc, p: pr}
+			f.rag.denied = tc.denied
+			push := &ragpush.Pusher{Svc: f.svc, Src: src, URL: f.rag.URL, Token: token, Collection: "sdd"}
+			if _, err := push.Push(t.Context(), pr); err != nil || src.cursor == 0 {
+				t.Fatalf("push: err %v, cursor %d", err, src.cursor)
+			}
+			left := 0
+			for _, d := range f.rag.stored {
+				if d.tenant == string(tenant) {
+					left = 1
+				}
+			}
+			if left != tc.left {
+				t.Errorf("copies left in the old area: %d, want %d", left, tc.left)
 			}
 		})
 	}
