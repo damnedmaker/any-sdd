@@ -51,6 +51,32 @@ The folder must be empty or new. Comments, notes and answers may hold private te
 - A spec with an edge to another spec is refused, even when that spec moves too. Remove the edge, move both specs, then add the edge again. Once the spec the edge starts from is archived this is no longer possible, so do it before archiving.
 - Move a spec only when it is quiet: a wake delivered during the move can be sent twice.
 
+## Labels on linked issues
+
+A link of kind `issue` on a spec or task can show its state on the issue itself. This is off by default and goes one way: any-sdd only adds and removes its own labels. It writes no comment, never closes an issue and reads nothing back.
+
+| State | Label |
+|---|---|
+| spec or task in progress (or task in review) | `sdd: in progress` |
+| done | `sdd: done` |
+| task dropped | `sdd: dropped` |
+| spec archived | `sdd: archived` |
+| draft, review, approved, todo | none |
+
+Turn it on per tenant and name every repository that may be written to; a link to any other one is ignored. The worker role must run. While a tenant of `issues.tenants` is missing from the tenant list (a projects feed that is stale or not read yet), no label is written for any tenant. A `/issues/N` address whose number is a pull request labels that pull request. A copy of the database restored into a second instance must have `issues.tenants` cleared, else both write on the same issues.
+
+```yaml
+issues:
+  tenants: [default]
+  repositories: [github.com/damnedmaker/any-sdd]
+  github:
+    token_file: /run/secrets/github-token
+```
+
+The GitHub token needs write access to issues of the listed repositories and nothing else.
+
+A removed link takes its label off. A tenant or repository that you take out of the settings keeps the labels already written. A failed write is retried with a growing pause of up to an hour, and a rate limit is waited out. `GET /metrics` on the views port has `any_sdd_issue_updates_failing` and `any_sdd_issue_last_update_timestamp_seconds` per tenant.
+
 ## Upgrades
 
 Back up first: see the [migration guide](migration.md).

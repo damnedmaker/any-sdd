@@ -40,7 +40,7 @@ Every kind (`plan`, `research` with a `topic`, `impl_plan`, `retro`, or a custom
 - To link an any-rag document from a card or document, write `[[rag:<collection>/<path>]]` in its text (for example `[[rag:research/any-sdd/rag-links.md]]`). Pages show a link and any-rag files get a `derived_from` link to the document; leave the marker as it is when you edit or store the text again. Markers inside code fences are ignored.
 - Do not list decisions by hand in an "Open decisions" section, which goes stale; `decision_list` gives the current state.
 - Remarks, findings and hand-off notes go in `comment_add` (append-only) on the spec or task, never into a task body. `comment_list` reads them back.
-- When your work on a task or spec has a pull request, commit, CI run, release or issue, attach it with `link_add` instead of writing the URL into a comment. Links are optional, are shown as your claim, and never send a spec back to review.
+- When your work on a task or spec has a pull request, commit, CI run, release or issue, attach it with `link_add` instead of writing the URL into a comment. Links are optional, are shown as your claim, and never send a spec back to review. A linked issue in a repository the server is allowed to write to gets a public label with the status of the spec or task.
 
 ## Blockers and dependencies
 

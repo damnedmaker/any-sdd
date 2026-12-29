@@ -517,7 +517,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		v, err := svc.ListComments(ctx, p, in.Target)
 		return list(v), err
 	})
-	add(s, t, rw("link_add", "Attach a pull request, commit, CI run, release or issue URL to a spec or task. It is your claim: any-sdd does not open the URL. Links are optional and never send an approved spec back to review."), func(ctx context.Context, p sdd.Principal, in linkAddIn) (sdd.Link, error) {
+	add(s, t, rw("link_add", "Attach a pull request, commit, CI run, release or issue URL to a spec or task. It is your claim: any-sdd does not open the URL. Links are optional and never send an approved spec back to review. Where the server has issue labels on, a linked issue in an allowed repository gets a public status label."), func(ctx context.Context, p sdd.Principal, in linkAddIn) (sdd.Link, error) {
 		return svc.AddLink(ctx, p, in.Target, sdd.LinkInput{Kind: in.Kind, URL: in.URL})
 	})
 	add(s, t, ro("link_list", "List the links of a task, or of a spec and all its tasks, oldest first."), func(ctx context.Context, p sdd.Principal, in targetIn) (listOut[sdd.Link], error) {

@@ -17,6 +17,7 @@ import (
 	"github.com/szymonrychu/any-sdd/internal/auth"
 	"github.com/szymonrychu/any-sdd/internal/config"
 	"github.com/szymonrychu/any-sdd/internal/engine"
+	"github.com/szymonrychu/any-sdd/internal/issues"
 	"github.com/szymonrychu/any-sdd/internal/mcpserver"
 	"github.com/szymonrychu/any-sdd/internal/notify"
 	"github.com/szymonrychu/any-sdd/internal/ragpush"
@@ -174,6 +175,10 @@ func runServe(ctx context.Context, cmd *cobra.Command, cfg *config.Config, deps 
 				Start: cfg.Notify.Start, Metrics: deliveries, Log: log}
 			start(func(c context.Context) error { return n.Run(c, cfg.Notify.Interval) })
 		}
+		if len(cfg.Issues.Tenants) > 0 {
+			u, tenants, _ := issueUpdater(cfg.Issues, e, e.Tenants, log)
+			start(func(c context.Context) error { return u.Run(c, tenants, cfg.Issues.Interval) })
+		}
 		defer func() {
 			stopWorker()
 			for _, done := range runs {
@@ -201,10 +206,15 @@ func runServe(ctx context.Context, cmd *cobra.Command, cfg *config.Config, deps 
 		// metrics take no token, so they are on the port the ingress does not route
 		views := http.NewServeMux()
 		ragMetrics := ragpush.Metrics(e, e.Tenants, log)
+		_, _, issueTenants := issueUpdater(cfg.Issues, e, e.Tenants, log)
+		issueMetrics := issues.Metrics(e, issueTenants, log)
 		views.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
 			deliveries.ServeHTTP(w, r)
 			if cfg.RAG.URL != "" {
 				ragMetrics(w, r)
+			}
+			if len(cfg.Issues.Tenants) > 0 {
+				issueMetrics(w, r)
 			}
 		})
 		views.Handle("/", web.Views(e, srv.JSON))
