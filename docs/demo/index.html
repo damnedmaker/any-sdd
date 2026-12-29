@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"responseHandling":[{"code":"204","swap":false},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"503","swap":true},{"code":"[23]..","swap":true},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":false}]}'>
+<title>Review of order-emails - any-sdd</title>
+<script src="static/theme.js"></script>
+<link rel="stylesheet" href="static/app.css">
+<script src="static/note.js" defer></script>
+</head>
+<body>
+<div class="app">
+<nav class="side" aria-label="Main">
+<a class="brand">any-sdd</a>
+<div class="nav">
+<a>Board</a>
+<a class="on" aria-current="page">Specs</a>
+<a>Tasks</a>
+<a>History</a>
+</div>
+
+<div class="who"><b>demo</b>
+</div>
+</nav>
+<main>
+<p class="muted">Read-only copy with invented data. Nothing you click is saved.</p>
+
+<h1>Review of <a>order-emails</a> <span class="muted">review</span></h1>
+
+
+
+<h2>Documents</h2>
+<ul><li><a href="plan.html">plan v1</a></li></ul>
+
+<h2>Decisions</h2>
+<p class="muted dcount">2 open decisions; approving is refused while one is open.</p>
+<p class="stepin"><a class="btn primary" href="step.html">Step through (2 open)</a></p>
+<ul role="tree" class="dtree" aria-label="Decisions"><li role="treeitem" aria-level="1" aria-expanded="true" aria-labelledby="dq-1" aria-describedby="ds-1" tabindex="-1">
+<section class="panel decision" id="decision-1">
+<p><b>Decision 1</b> <span id="ds-1" class="badge done">answered</span></p>
+<p id="dq-1">Which emails does a shopper get?</p>
+<p>Answer: <b>Confirmation and shipping notice</b> <em>(recommended)</em>
+<span class="muted">by demo on 2030-01-15</span></p>
+<details><summary>Change answer</summary><form method="post">
+<p><label><input type="radio" name="chosen" value="0" required> Order confirmation only</label></p>
+<p><label><input type="radio" name="chosen" value="1" required checked> Confirmation and shipping notice <em>(recommended)</em></label></p>
+<p><label><input type="radio" name="chosen" value="other" required> Other</label> <input type="text" name="answer" value="" maxlength="2000" aria-label="Own answer"></p>
+<p><label>Add a note<br><textarea name="note" class="note" maxlength="8000"></textarea></label></p>
+<p><button type="submit" disabled>Change answer</button></p>
+</form></details>
+</section>
+<ul role="group"><li role="treeitem" aria-level="2" aria-expanded="true" aria-labelledby="dq-2" aria-describedby="ds-2" tabindex="-1">
+<section class="panel decision" id="decision-2">
+<p><b>Decision 2</b> <span id="ds-2" class="badge review">open</span></p>
+<p class="muted dhint">Follow-up of decision 1 (Confirmation and shipping notice)</p>
+<p id="dq-2">When is the shipping notice sent?</p>
+<form method="post">
+<p><label><input type="radio" name="chosen" value="0" required> When the label is printed</label></p>
+<p><label><input type="radio" name="chosen" value="1" required> When the carrier picks up <em>(recommended)</em></label></p>
+<p><label><input type="radio" name="chosen" value="other" required> Other</label> <input type="text" name="answer" value="" maxlength="2000" aria-label="Own answer"></p>
+<p><label>Add a note<br><textarea name="note" class="note" maxlength="8000"></textarea></label></p>
+<p><button type="submit" disabled>Answer</button></p>
+</form>
+<form method="post" class="askform">
+<details><summary>Ask for more info</summary>
+<p><textarea name="ask" class="note" maxlength="2000" required aria-label="What do you need to know?"></textarea></p>
+<p><button type="submit" disabled>Ask for more info</button></p></details>
+</form>
+</section>
+<ul role="group"><li role="treeitem" aria-level="3" aria-labelledby="dq-3" aria-describedby="ds-3 dl-3" tabindex="-1">
+<section class="panel decision locked" id="decision-3">
+<p><b>Decision 3</b> <span id="ds-3" class="badge blocked">locked</span></p>
+<p class="muted dhint">Follow-up of decision 2 (When the label is printed)</p>
+<p id="dq-3">Does the notice carry a tracking link?</p>
+<p class="muted" id="dl-3"><b>Locked.</b> Unlocks when decision 2 is answered: When the label is printed.</p>
+</section>
+</li></ul></li></ul></li><li role="treeitem" aria-level="1" aria-labelledby="dq-4" aria-describedby="ds-4" tabindex="-1">
+<section class="panel decision" id="decision-4">
+<p><b>Decision 4</b> <span id="ds-4" class="badge review">open</span></p>
+<p id="dq-4">Which sender address is used?</p>
+<form method="post">
+<p><label><input type="radio" name="chosen" value="0" required> orders@example.com <em>(recommended)</em></label></p>
+<p><label><input type="radio" name="chosen" value="1" required> hello@example.com</label></p>
+<p><label><input type="radio" name="chosen" value="other" required> Other</label> <input type="text" name="answer" value="" maxlength="2000" aria-label="Own answer"></p>
+<p><label>Add a note<br><textarea name="note" class="note" maxlength="8000"></textarea></label></p>
+<p><button type="submit" disabled>Answer</button></p>
+</form>
+<form method="post" class="askform">
+<details><summary>Ask for more info</summary>
+<p><textarea name="ask" class="note" maxlength="2000" required aria-label="What do you need to know?"></textarea></p>
+<p><button type="submit" disabled>Ask for more info</button></p></details>
+</form>
+</section>
+</li></ul>
+<script src="static/tree.js" defer></script>
+
+<h2>Approval</h2>
+
+<form method="post">
+<p><label><input type="radio" name="verdict" value="approve" checked> approve</label> <label><input type="radio" name="verdict" value="reject"> reject</label></p>
+<p><label>Note <input type="text" name="note"></label></p>
+<p><button type="submit" disabled>Decide</button></p>
+</form>
+
+<ul><li class="muted">none yet</li></ul>
+</main>
+</div>
+</body>
+</html>
+

@@ -78,6 +78,10 @@ scripts/check-links.sh
 scripts/check-docs.sh
 """
 
+[tasks."docs:demo"]
+description = "Write docs/demo, the read-only copy of the review page that opens without a server, from invented data"
+run = "go test ./internal/web -run TestStaticDemoIsCurrent -count=1 -update-demo"
+
 [tasks."docs:screenshots"]
 description = "Write the terminal pictures of the docs (docs/images) from a seeded local demo; SCREENSHOTS_PORT picks the port"
 run = """

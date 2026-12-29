@@ -5,6 +5,7 @@
 ### Added
 
 - `any-sdd export <dir>` writes one folder per spec as Markdown: published documents and working cards, questions with their answers, all approvals, tasks and comments. Comments may hold private text. One way only; `admin export` makes the copy that can be imported.
+- Documentation: `docs/demo`, a clickable read-only copy of the review page with invented data that opens from disk, written by `mise run docs:demo`; the install page says what is required and what is optional.
 
 ## v0.42.0 - 2026-12-29
 
