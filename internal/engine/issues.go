@@ -10,6 +10,11 @@ import (
 // The issue methods are trusted worker APIs: no principal or role check, and
 // never exposed through sdd.Service.
 
+// LockIssues keeps a second worker out of the issue updates until unlock.
+func (e *Engine) LockIssues(ctx context.Context) (func(), bool, error) {
+	return e.st.LockIssues(ctx)
+}
+
 // IssueLinks returns the links of kind issue of tenant t.
 func (e *Engine) IssueLinks(ctx context.Context, t sdd.TenantID) (out []sdd.IssueLink, err error) {
 	err = e.st.Read(ctx, func(tx *store.Tx) error {

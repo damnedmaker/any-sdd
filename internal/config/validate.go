@@ -300,7 +300,7 @@ func (c Config) warnAgentsWithoutType() {
 }
 
 // ValidateServe checks what only a serving process needs, on top of Validate:
-// known roles, rag.url or notify.url for the worker, and with an issuer the audience and the
+// known roles, rag.url, notify.url or issues.tenants for the worker, and with an issuer the audience and the
 // public URL (it names the protected resource), plus for the ui role the client
 // id and a session key of at least 32 characters. Client commands never call it.
 func (c Config) ValidateServe() error {
@@ -312,7 +312,7 @@ func (c Config) ValidateServe() error {
 		p.add("views.listen: %q must be host:port", c.Views.Listen)
 	}
 	if c.Server.Has(RoleWorker) && c.RAG.URL == "" && c.Notify.URL == "" {
-		p.add("rag.url: required to serve when server.roles has worker, unless notify.url is set")
+		p.add("rag.url: required to serve when server.roles has worker, unless notify.url or issues.tenants is set")
 	}
 	if c.Auth.OIDC.Issuer != "" {
 		if c.Auth.OIDC.Audience == "" {

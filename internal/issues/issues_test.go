@@ -17,9 +17,19 @@ import (
 type memStore struct {
 	links map[sdd.TenantID][]sdd.IssueLink
 	rows  map[sdd.TenantID]map[string]sdd.IssueUpdate
+
+	unreadable sdd.TenantID // its links cannot be read
+	locked     bool         // another worker holds the lock
+}
+
+func (m *memStore) LockIssues(context.Context) (func(), bool, error) {
+	return func() {}, !m.locked, nil
 }
 
 func (m *memStore) IssueLinks(_ context.Context, t sdd.TenantID) ([]sdd.IssueLink, error) {
+	if t == m.unreadable {
+		return nil, errors.New("unreadable")
+	}
 	return m.links[t], nil
 }
 
@@ -134,6 +144,76 @@ func TestMovedToAnotherTenantKeepsTheLabel(t *testing.T) {
 	r.store.links["a"], r.store.links["b"] = nil, r.store.links["a"]
 	r.pass(t, "repo#1 +sdd: done -")
 	r.pass(t)
+}
+
+// Several tenants may link one issue: it carries one label, decided over all of
+// them, and no tenant takes off what another still wants.
+func TestTenantsSharingAnIssue(t *testing.T) {
+	progress := []sdd.IssueLink{link(sdd.SpecInProgress, "")}
+	done := []sdd.IssueLink{link(sdd.SpecDone, "")}
+
+	t.Run("one removes its link while another links", func(t *testing.T) {
+		r := newRig()
+		r.store.links["a"] = progress
+		r.pass(t, "repo#1 +sdd: in progress -")
+		r.store.links["a"], r.store.links["b"] = nil, done
+		r.pass(t, "repo#1 +sdd: done -sdd: in progress")
+		r.pass(t)
+		r.store.links["b"] = nil
+		r.pass(t, "repo#1 + -sdd: done")
+		r.pass(t)
+	})
+	t.Run("one is done while the other is in progress", func(t *testing.T) {
+		r := newRig()
+		r.store.links["a"], r.store.links["b"] = progress, progress
+		r.pass(t, "repo#1 +sdd: in progress -")
+		r.pass(t)
+		r.store.links["a"] = done
+		r.pass(t)
+		r.store.links["b"] = nil
+		r.pass(t, "repo#1 +sdd: done -sdd: in progress")
+		r.pass(t)
+	})
+	t.Run("moved and done before the next pass", func(t *testing.T) {
+		r := newRig()
+		r.store.links["a"] = progress
+		r.pass(t, "repo#1 +sdd: in progress -")
+		r.store.links["a"], r.store.links["b"] = nil, done
+		r.pass(t, "repo#1 +sdd: done -sdd: in progress")
+		r.pass(t)
+		if len(r.store.rows["a"]) != 0 {
+			t.Errorf("rows %+v", r.store.rows["a"])
+		}
+	})
+	t.Run("links of one cannot be read", func(t *testing.T) {
+		r := newRig()
+		r.store.links["a"], r.store.links["b"] = progress, progress
+		r.pass(t, "repo#1 +sdd: in progress -")
+		r.store.links["a"], r.store.unreadable = nil, "b"
+		r.site.calls = nil
+		if err := r.up.Pass(t.Context(), []sdd.TenantID{"a", "b"}); err == nil || len(r.site.calls) != 0 {
+			t.Errorf("err %v, calls %q", err, r.site.calls)
+		}
+	})
+}
+
+func TestOneWorkerPerPass(t *testing.T) {
+	r := newRig()
+	r.store.links["a"] = []sdd.IssueLink{link(sdd.SpecDone, "")}
+	r.store.locked = true
+	r.pass(t)
+	r.store.locked = false
+	r.pass(t, "repo#1 +sdd: done -")
+}
+
+func TestRateLimitResetIsCapped(t *testing.T) {
+	r := newRig()
+	r.site.err = &issues.RateLimited{Until: r.now.Add(1000 * time.Hour)}
+	r.store.links["a"] = []sdd.IssueLink{link(sdd.SpecDone, "")}
+	r.pass(t, "repo#1 +sdd: done -")
+	r.site.err = nil
+	r.now = r.now.Add(time.Hour)
+	r.pass(t, "repo#1 +sdd: done -")
 }
 
 func TestRefusedURLs(t *testing.T) {
