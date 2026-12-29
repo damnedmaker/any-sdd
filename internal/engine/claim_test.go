@@ -11,21 +11,18 @@ func TestAgentClaimBound(t *testing.T) {
 	ctx := t.Context()
 	inReview(t, e, "s")
 	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "t", Labels: []string{sdd.LabelResearch}}))
-	agent := who(tenantA, "w", "ap", "solo")
+	agent := who(tenantA, "w", "ap")
 	agent.Agent, agent.Session = "kagent/impl", "s1"
-
-	_, err := e.Approve(ctx, agent, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove})
-	wantErr(t, err, sdd.ErrForbidden)
-	must(e.Subscribe(ctx, agent, sdd.SubscribeInput{Spec: "s"}))
-	_, err = e.Approve(ctx, agent, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove})
-	wantErr(t, err, sdd.ErrForbidden)
 
 	open := must(e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "q", Options: []string{"a", "b"}, Recommended: 0, Chosen: -1}))
 	taken := must(e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "q2", Options: []string{"a", "b"}, Recommended: 0, Chosen: 0}))
 	one := 1
-	_, err = e.Decide(ctx, agent, open.ID, sdd.DecideInput{Chosen: &one})
+	_, err := e.Decide(ctx, agent, open.ID, sdd.DecideInput{Chosen: &one})
 	wantErr(t, err, sdd.ErrForbidden)
 	_, err = e.Decide(ctx, agent, open.ID, sdd.DecideInput{Answer: "own"})
+	wantErr(t, err, sdd.ErrForbidden)
+	must(e.Subscribe(ctx, agent, sdd.SubscribeInput{Spec: "s"}))
+	_, err = e.Decide(ctx, agent, open.ID, sdd.DecideInput{Chosen: &one})
 	wantErr(t, err, sdd.ErrForbidden)
 
 	must(e.UpdateTask(ctx, agent, task.ID, taskStatus(sdd.TaskInProgress)))
@@ -37,8 +34,32 @@ func TestAgentClaimBound(t *testing.T) {
 	wantErr(t, err, sdd.ErrConflict)
 	_, err = e.Decide(ctx, agent, taken.ID, sdd.DecideInput{Answer: "own"})
 	wantErr(t, err, sdd.ErrConflict)
-	must(e.Approve(ctx, agent, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+	_, err = e.Approve(ctx, agent, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove})
+	wantErr(t, err, sdd.ErrAgentApproval)
 
 	inReview(t, e, "p")
 	must(e.Approve(ctx, approver, "p", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+}
+
+func TestApprovalGroupAgentNeedsNoStartedTask(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	agent := who(tenantA, "w", "ap", "solo")
+	agent.Agent = "kagent/impl"
+	inReview(t, e, "s")
+	chosen := must(e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "q", Options: []string{"a", "b"}, Recommended: 0, Chosen: -1}))
+	answered := must(e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "q2", Options: []string{"a", "b"}, Recommended: 0, Chosen: -1}))
+
+	one := 1
+	must(e.Decide(ctx, agent, chosen.ID, sdd.DecideInput{Chosen: &one}))
+	must(e.Decide(ctx, agent, answered.ID, sdd.DecideInput{Answer: "own"}))
+	_, err := e.Decide(ctx, agent, chosen.ID, sdd.DecideInput{Chosen: &one})
+	wantErr(t, err, sdd.ErrConflict)
+	must(e.Approve(ctx, agent, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+
+	inReview(t, e, "p")
+	must(e.Approve(ctx, agent, "p", sdd.ApprovalInput{Verdict: sdd.VerdictReject}))
+	if got := specStatus(t, e, "p"); got != sdd.SpecDraft {
+		t.Errorf("status = %s, want draft", got)
+	}
 }

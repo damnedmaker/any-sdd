@@ -33,7 +33,7 @@ A client that cannot send `X-Any-Sdd-Tenant` (a claude.ai connector) uses `https
 | `X-Any-Sdd-Agent` | the agent, as `<namespace>/<name>`; required |
 | `X-Any-Sdd-Session` (another name: `auth.agent_session_header`) | the calling session; optional |
 
-Both are ignored on any other token. Starting a task or calling `subscribe` binds the session to the spec, so that a wake receiver (`notify.url`) can reach it. Such an agent approves a spec or decides only on a spec it started a task of.
+Both are ignored on any other token. Starting a task or calling `subscribe` binds the session to the spec, so that a wake receiver (`notify.url`) can reach it. Such an agent decides only on a spec it started a task of, unless it is [allowed to approve](#which-agents-may-approve); it never changes an answer already given.
 
 ### Which agents may approve
 
@@ -46,7 +46,7 @@ auth:
   agent_approval_group: autonomous-agents
 ```
 
-The login still needs the approvers (or admins) role, and the rule above still holds. The approval is recorded as `agent:<name>`. The group belongs to the login, so agents that share one login share the right. An agent whose token client is not in `auth.agent_clients` counts as a person and is not stopped: list every client agents use. The setting without that list is refused at start.
+The login still needs the approvers (or admins) role. Such an agent approves, rejects and answers decisions without having started a task of the spec; an answer already given still stands. The approval is recorded as `agent:<name>`. The group belongs to the login, so agents that share one login share the right. An agent whose token client is not in `auth.agent_clients` counts as a person and is not stopped: list every client agents use. The setting without that list is refused at start.
 
 ## Waking the implementor
 
