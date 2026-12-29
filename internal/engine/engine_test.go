@@ -20,6 +20,7 @@ func newEngine(t *testing.T) (*engine.Engine, string) {
 	cfg := config.Default()
 	cfg.Database = config.Database{Driver: "sqlite", URL: "file:" + path}
 	cfg.Access = config.Access{Readers: []string{"r"}, Writers: []string{"w"}, Approvers: []string{"ap"}, Admins: []string{"adm"}}
+	cfg.Auth.AgentApprovalGroup = "solo"
 	e, err := engine.New(t.Context(), &cfg, "")
 	if err != nil {
 		t.Fatal(err)

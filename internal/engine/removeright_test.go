@@ -161,3 +161,18 @@ func TestAReplacedQuestionKeepsItsNote(t *testing.T) {
 		}
 	}
 }
+
+func TestApprovalGroupAgentRemovesWithoutAStartedTask(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	inReview(t, e, "s")
+	agent := who(tenantA, "w", "solo")
+	agent.Agent = "kagent/impl"
+	decided := newDecision(t, e, "s", "decided?")
+	must(choose(t, e, decided.ID, 0))
+	_, err := e.Decide(ctx, agent, decided.ID, sdd.DecideInput{Withdraw: true})
+	wantErr(t, err, sdd.ErrConflict)
+	must(e.Decide(ctx, agent, newDecision(t, e, "s", "a?").ID, sdd.DecideInput{Withdraw: true}))
+	old := newDecision(t, e, "s", "b?")
+	must(e.AddDecision(ctx, agent, "s", sdd.DecisionInput{Question: "new?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1, Replaces: old.ID}))
+}

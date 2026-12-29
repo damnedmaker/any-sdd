@@ -52,7 +52,7 @@ Decisions form a tree (S-88): a follow-up hangs under one option of its parent a
 
 A marker `[[rag:<collection>/<path>]]` in such a body shows as a link to that document on `rag.url` (as text when it is empty).
 
-Status buttons (spec page and `/edit`) offer only the allowed transitions, and review to approved only happens through approvals, which the spec page also offers as Approve and Reject buttons. Approval needs the approvers group; agents in it can approve over MCP only on the user's go-ahead for that spec (in the conversation or a standing instruction).
+Status buttons (spec page and `/edit`) offer only the allowed transitions, and review to approved only happens through approvals, which the spec page also offers as Approve and Reject buttons. Approval needs the approvers group; agents need the [agent approval group](../guides/agents.md#which-agents-may-approve) too and approve over MCP only on the user's go-ahead for that spec (in the conversation or a standing instruction).
 
 ![Spec page of the checkout flow: its status, the lifecycle stepper, the next-step buttons and task progress](../images/web-spec.png)
 

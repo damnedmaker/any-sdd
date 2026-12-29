@@ -33,7 +33,20 @@ A client that cannot send `X-Any-Sdd-Tenant` (a claude.ai connector) uses `https
 | `X-Any-Sdd-Agent` | the agent, as `<namespace>/<name>`; required |
 | `X-Any-Sdd-Session` (another name: `auth.agent_session_header`) | the calling session; optional |
 
-Both are ignored on any other token. Starting a task or calling `subscribe` binds the session to the spec, so that a wake receiver (`notify.url`) can reach it. Such an agent approves a spec or decides only on a spec it started a task of, and replaces or withdraws only a decision it may answer.
+Both are ignored on any other token. Starting a task or calling `subscribe` binds the session to the spec, so that a wake receiver (`notify.url`) can reach it. Such an agent decides only on a spec it started a task of, unless it is [allowed to approve](#which-agents-may-approve); it never changes an answer already given. It replaces or withdraws only a decision it may answer.
+
+### Which agents may approve
+
+By default no agent may approve or reject a spec; the refusal says so. To let some do it, put their logins in a group at your identity provider and name it, as it reads after `groups_prefix` and `groups_map` ([groups](oidc-and-tenants.md)):
+
+```yaml
+auth:
+  agent_clients:
+    agent-login: Agents
+  agent_approval_group: autonomous-agents
+```
+
+To approve or reject a spec, the login still needs the approvers (or admins) role; to answer a decision the writers role is enough. Such an agent approves, rejects and answers decisions without having started a task of the spec; an answer already given still stands. The approval is recorded as `agent:<name>`. The group belongs to the login, so agents that share one login share the right. An agent whose token client is not in `auth.agent_clients` counts as a person and is not stopped: list every client agents use. The setting without that list is refused at start.
 
 ## Waking the implementor
 

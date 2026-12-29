@@ -112,7 +112,7 @@ func (e *Engine) AddDecision(ctx context.Context, p sdd.Principal, ref string, i
 			if p.Agent != "" && old.Locked {
 				return lockedErr(before, old)
 			}
-			if err = agentMayAnswer(ctx, tx, p, s, old, "replaces a question of"); err != nil {
+			if err = e.agentMayAnswer(ctx, tx, p, s, old); err != nil {
 				return err
 			}
 			if err = frozen(s, old, sdd.DecideInput{Withdraw: true}); err != nil {
@@ -258,7 +258,7 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 			return lockedErr(ds, d)
 		}
 		if agentAnswer {
-			if err := agentMayAnswer(ctx, tx, p, s, d, "decides"); err != nil {
+			if err := e.agentMayAnswer(ctx, tx, p, s, d); err != nil {
 				return err
 			}
 		}
@@ -345,13 +345,17 @@ func lockedErr(ds []sdd.Decision, d sdd.Decision) error {
 }
 
 // agentMayAnswer refuses an agent principal that may not answer d, a decision
-// of s: it has started no task of s, or d is already decided.
-func agentMayAnswer(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, d sdd.Decision, verb string) error {
+// of s: it has started no task of s and is not in the approval group, or d is
+// already decided.
+func (e *Engine) agentMayAnswer(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, d sdd.Decision) error {
 	if p.Agent == "" {
 		return nil
 	}
-	if err := agentOwns(ctx, tx, p, s, verb); err != nil {
-		return err
+	// an agent in the approval group needs no started task
+	if e.agentMayApprove(p) != nil {
+		if err := agentOwns(ctx, tx, p, s); err != nil {
+			return err
+		}
 	}
 	if d.Chosen >= 0 || d.Answer != "" {
 		return fmt.Errorf("%w: decision %d is already decided", sdd.ErrConflict, d.ID)

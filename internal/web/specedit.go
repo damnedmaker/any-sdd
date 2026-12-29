@@ -32,6 +32,9 @@ func formError(err error) (code int, msg string, ok bool) {
 			return c.code, strings.TrimPrefix(err.Error(), c.sentinel.Error()+": "), true
 		}
 	}
+	if errors.Is(err, sdd.ErrAgentApproval) {
+		return http.StatusForbidden, sdd.ErrAgentApproval.Error(), true
+	}
 	if errors.Is(err, sdd.ErrForbidden) {
 		return http.StatusForbidden, "you are not allowed to do that", true
 	}

@@ -385,7 +385,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return part, err
 	})
-	add(s, t, rw("approve", "Approve or reject a spec in review (needs the approvers group). Approve only when the user has given their go-ahead for that spec, in the conversation or as a standing instruction. Approve is refused while the spec has open decisions: the error lists them with links; answer or withdraw them first (reject is not gated)."), func(ctx context.Context, p sdd.Principal, in approveIn) (sdd.Approval, error) {
+	add(s, t, rw("approve", "Approve or reject a spec in review (needs the approvers group; an agent login also the group the server names in auth.agent_approval_group). Approve only when the user has given their go-ahead for that spec, in the conversation or as a standing instruction. Approve is refused while the spec has open decisions: the error lists them with links; answer or withdraw them first (reject is not gated)."), func(ctx context.Context, p sdd.Principal, in approveIn) (sdd.Approval, error) {
 		return svc.Approve(ctx, p, in.Spec, sdd.ApprovalInput{Verdict: in.Verdict, Note: in.Note})
 	})
 	add(s, t, rw("task_create", "Create a task or blocker in a spec. Label it research only if it is research: such a task, like a blocker, may start before the spec is approved, and the label can be set only here."), func(ctx context.Context, p sdd.Principal, in taskCreateIn) (sdd.Task, error) {
@@ -597,6 +597,7 @@ func (t tools) public(tool string, err error) error {
 		detail bool // the sentinel's own wrapped detail is safe: it comes from the domain rules
 	}{
 		{sdd.ErrUnauthenticated, "unauthenticated", false},
+		{sdd.ErrAgentApproval, sdd.ErrAgentApproval.Error(), false},
 		{sdd.ErrForbidden, "forbidden", false},
 		{sdd.ErrNotFound, "not found", false},
 		{sdd.ErrExists, "already exists", false},

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"unicode/utf8"
 
@@ -310,8 +311,9 @@ func setStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t
 	return event(ctx, tx, p, s, sdd.EvSpecStatus, map[string]string{"from": string(s.Status), "to": string(to)})
 }
 
-// agentOwns refuses an agent principal that has started no task of s.
-func agentOwns(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, verb string) error {
+// agentOwns refuses an agent principal that has started no task of s. It does
+// not bind an agent that passes agentMayApprove.
+func agentOwns(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec) error {
 	if p.Agent == "" {
 		return nil
 	}
@@ -320,15 +322,28 @@ func agentOwns(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, v
 		return err
 	}
 	if !ok {
-		return fmt.Errorf("%w: an agent %s only a spec it started a task of", sdd.ErrForbidden, verb)
+		return fmt.Errorf("%w: an agent decides only a spec it started a task of", sdd.ErrForbidden)
 	}
 	return nil
+}
+
+// agentMayApprove refuses an agent whose login is not in
+// auth.agent_approval_group; no role, admin included, stands in for the group.
+func (e *Engine) agentMayApprove(p sdd.Principal) error {
+	group := e.cfg.Auth.AgentApprovalGroup
+	if p.Agent == "" || group != "" && slices.Contains(p.Groups, group) {
+		return nil
+	}
+	return sdd.ErrAgentApproval
 }
 
 // Approve decides on a spec in review: approve moves it to approved, reject
 // back to draft. The approval snapshots the latest document versions.
 func (e *Engine) Approve(ctx context.Context, p sdd.Principal, ref string, in sdd.ApprovalInput) (a sdd.Approval, err error) {
 	if err = e.allow(p, sdd.RoleApprove); err != nil {
+		return a, err
+	}
+	if err = e.agentMayApprove(p); err != nil {
 		return a, err
 	}
 	var to sdd.SpecStatus
@@ -344,9 +359,6 @@ func (e *Engine) Approve(ctx context.Context, p sdd.Principal, ref string, in sd
 	err = e.write(ctx, p, sdd.RoleApprove, func(tx *store.Tx) error {
 		s, err := spec(ctx, tx, p.TenantID, ref)
 		if err != nil {
-			return err
-		}
-		if err := agentOwns(ctx, tx, p, s, "approves"); err != nil {
 			return err
 		}
 		if s.Status != sdd.SpecReview {

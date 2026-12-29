@@ -19,7 +19,7 @@ Per tenant, `access` lists groups:
 |---|---|
 | `readers` | read specs, documents and tasks |
 | `writers` | create and change specs, documents, tasks and edges |
-| `approvers` | approve or reject a spec in review |
+| `approvers` | approve or reject a spec in review; an [agent](agents.md#which-agents-may-approve) also needs the group in `auth.agent_approval_group` |
 | `admins` | every role |
 
 A tenant without an `access` block uses the top-level `access`. `local.principal.groups: ["*"]` is for local mode only.

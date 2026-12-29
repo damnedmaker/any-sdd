@@ -232,6 +232,8 @@ func TestRefusedMoveFromSpecPageShowsSpecPage(t *testing.T) {
 			func(f *editService) { f.updateErr = fmt.Errorf("%w: 2 tasks are still open", sdd.ErrConflict) }, http.StatusConflict, "2 tasks are still open"},
 		{"forbidden approve", "/specs/alpha/approvals", url.Values{"verdict": {"approve"}}, sdd.SpecReview,
 			func(f *editService) { f.approveErr = sdd.ErrForbidden }, http.StatusForbidden, "you are not allowed to do that"},
+		{"agent approve", "/specs/alpha/approvals", url.Values{"verdict": {"approve"}}, sdd.SpecReview,
+			func(f *editService) { f.approveErr = sdd.ErrAgentApproval }, http.StatusForbidden, "auth.agent_approval_group"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			f := &editService{status: c.status}
