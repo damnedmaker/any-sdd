@@ -29,7 +29,7 @@ flowchart TD
 
 ## Quick start
 
-Install with Go (no cgo), from a [release zip](docs/running/install.md), or use the image `ghcr.io/szymonrychu/any-sdd`:
+Install with Go (no cgo), from a [release zip](docs/running/install.md), or use the image `ghcr.io/damnedmaker/any-sdd`:
 
     go install github.com/szymonrychu/any-sdd/cmd/any-sdd@latest
 
@@ -69,11 +69,11 @@ The full list is in [limits](docs/limits.md).
 
 ## Other any projects
 
-- [any-rag](https://github.com/szymonrychu/any-rag): shared document search for agents
-- [any-secrets](https://github.com/szymonrychu/any-secrets): agents put passwords into encrypted files without seeing them
-- [any-agents-session-operator](https://github.com/szymonrychu/any-agents-session-operator): Claude Code sessions as Kubernetes objects
-- [any-agents-matrix-connector](https://github.com/szymonrychu/any-agents-matrix-connector): talk to those sessions from a Matrix room
-- [any-skills](https://github.com/szymonrychu/any-skills): serves skills to agents over MCP
+- [any-rag](https://github.com/damnedmaker/any-rag): shared document search for agents
+- [any-secrets](https://github.com/damnedmaker/any-secrets): agents put passwords into encrypted files without seeing them
+- [any-agents-session-operator](https://github.com/damnedmaker/any-agents-session-operator): Claude Code sessions as Kubernetes objects
+- [any-agents-matrix-connector](https://github.com/damnedmaker/any-agents-matrix-connector): talk to those sessions from a Matrix room
+- [any-skills](https://github.com/damnedmaker/any-skills): serves skills to agents over MCP
 
 ## Development
 

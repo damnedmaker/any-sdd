@@ -14,7 +14,7 @@ services:
       - rag-data:/rag
 
   any-sdd:
-    image: ${ANY_SDD_IMAGE:-ghcr.io/szymonrychu/any-sdd:latest}
+    image: ${ANY_SDD_IMAGE:-ghcr.io/damnedmaker/any-sdd:latest}
     command: ["serve", "--config", "/etc/any-sdd.yaml", "--insecure"]
     volumes:
       - ./any-sdd.yaml:/etc/any-sdd.yaml:ro
@@ -26,7 +26,7 @@ services:
       any-rag:
         condition: service_started
   any-rag:
-    image: ${ANY_RAG_IMAGE:-ghcr.io/szymonrychu/any-rag:latest}
+    image: ${ANY_RAG_IMAGE:-ghcr.io/damnedmaker/any-rag:latest}
     command: ["serve", "--config", "/etc/any-rag.yaml", "--insecure"]
     volumes:
       - ./any-rag.yaml:/etc/any-rag.yaml:ro

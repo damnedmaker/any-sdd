@@ -140,7 +140,7 @@ jobs:
         run: |
           for arch in amd64 arm64; do
             n=0
-            for ref in $(docker image ls --format '{{.Repository}}:{{.Tag}}' ghcr.io/szymonrychu/any-sdd); do
+            for ref in $(docker image ls --format '{{.Repository}}:{{.Tag}}' ghcr.io/damnedmaker/any-sdd); do
               [ "$(docker image inspect --format '{{.Architecture}}' "$ref")" = "$arch" ] && n=$((n+1))
             done
             [ "$n" -gt 0 ] || { echo "no $arch image" >&2; exit 1; }
@@ -148,7 +148,7 @@ jobs:
       - name: Container smoke test
         run: |
           version=$(jq -r .version dist/metadata.json)
-          mise run smoke:image "ghcr.io/szymonrychu/any-sdd:${version}-amd64"
+          mise run smoke:image "ghcr.io/damnedmaker/any-sdd:${version}-amd64"
       # The plain Docker block of the service quickstart, verbatim, with the
       # snapshot image standing in for the published latest tag.
       - name: Service quickstart with plain Docker
@@ -156,7 +156,7 @@ jobs:
           QUICKSTART_TAG: image
         run: |
           version=$(jq -r .version dist/metadata.json)
-          docker tag "ghcr.io/szymonrychu/any-sdd:${version}-amd64" ghcr.io/szymonrychu/any-sdd:latest
+          docker tag "ghcr.io/damnedmaker/any-sdd:${version}-amd64" ghcr.io/damnedmaker/any-sdd:latest
           go build -o "$RUNNER_TEMP/any-sdd" ./cmd/any-sdd
           trap '[ $? = 0 ] || docker logs any-sdd 2>&1 | tail -n 40; docker stop any-sdd >/dev/null 2>&1 || true' EXIT
           scripts/docs-quickstart.sh "$RUNNER_TEMP/any-sdd" docs/quickstart/service.md
@@ -165,7 +165,7 @@ jobs:
       - name: Compose smoke test with any-rag
         run: |
           version=$(jq -r .version dist/metadata.json)
-          ANY_SDD_IMAGE="ghcr.io/szymonrychu/any-sdd:${version}-amd64" mise run smoke:compose
+          ANY_SDD_IMAGE="ghcr.io/damnedmaker/any-sdd:${version}-amd64" mise run smoke:compose
       # The release config relies on goreleaser dropping empty tags entries: no
       # floating tags must still succeed and must not render them.
       - name: Snapshot without floating tags

@@ -42,11 +42,11 @@ $ curl -s "$api/specs" |
 
 ## Container
 
-The release image `ghcr.io/szymonrychu/any-sdd` (multi-arch, non-root) runs `any-sdd serve` on port 8080; CI runs this block verbatim against the snapshot image:
+The release image `ghcr.io/damnedmaker/any-sdd` (multi-arch, non-root) runs `any-sdd serve` on port 8080; CI runs this block verbatim against the snapshot image:
 
 ```sh image
 docker run -d --rm --name any-sdd -p 127.0.0.1:8080:8080 \
-  ghcr.io/szymonrychu/any-sdd:latest serve --listen 0.0.0.0:8080 --insecure
+  ghcr.io/damnedmaker/any-sdd:latest serve --listen 0.0.0.0:8080 --insecure
 curl -sf --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors http://127.0.0.1:8080/readyz
 ```
 
