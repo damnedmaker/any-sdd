@@ -84,8 +84,12 @@ func TestApprovalPageListsChangesUntilTheNextApproval(t *testing.T) {
 			wantAll(t, body, heading, "<li>"+c.want+"</li>")
 
 			approve()
-			if _, body := get(t, page); strings.Contains(body, heading) || strings.Contains(body, c.want) {
-				t.Errorf("a new approval did not clear the list:\n%s", body)
+			later, err := e.CreateTask(ctx, me, sdd.TaskInput{Spec: "s", Title: "later"})
+			must(t, err)
+			_, body = get(t, page)
+			wantAll(t, body, heading, "<li>"+later.Ref().String()+" added: later</li>")
+			if strings.Contains(body, "<li>"+c.want+"</li>") {
+				t.Errorf("a change from before the new approval is still listed:\n%s", body)
 			}
 		})
 	}
