@@ -77,7 +77,7 @@ func TestLinkURLWithCredentialRefused(t *testing.T) {
 	const secret = "placeholder"
 	for _, suffix := range []string{
 		"?token=", "?access_token=", "?private_token=", "?secret=", "?password=", "?key=", "?api_key=",
-		"?sig=", "?signature=", "?X-Amz-Signature=", "?X-Amz-Credential=",
+		"?sig=", "?signature=", "?apikey=", "?APIKey=", "?refresh_token=", "?client_secret=", "?X-Goog-Signature=", "?X-Goog-Credential=", "?X-Amz-Signature=", "?X-Amz-Credential=",
 		"?pr=1&TOKEN=", "?pr=1;token=", "?%74oken=", "#access_token=", "#state=1&token=", "#/run?token=",
 	} {
 		err := sdd.LinkInput{Kind: sdd.LinkCIRun, URL: prURL + suffix + secret}.Validate()
@@ -85,7 +85,7 @@ func TestLinkURLWithCredentialRefused(t *testing.T) {
 			t.Errorf("%s: err = %v", suffix, err)
 		}
 	}
-	for _, suffix := range []string{"?pr=1", "?check_suite_focus=true", "?monkey=1", "#L10", "#password"} {
+	for _, suffix := range []string{"?pr=1", "?check_suite_focus=true", "?monkey=1", "?tokens=1", "#L10", "#password"} {
 		if err := (sdd.LinkInput{Kind: sdd.LinkCIRun, URL: prURL + suffix}).Validate(); err != nil {
 			t.Errorf("%s: err = %v", suffix, err)
 		}

@@ -45,19 +45,23 @@ type LinkInput struct {
 	URL  string   `json:"url"`
 }
 
-// credentialParams are the lower-case query or fragment parameter names that
-// carry a credential.
-var credentialParams = []string{"token", "access_token", "private_token", "secret", "password", "key", "api_key", "sig", "signature", "x-amz-signature", "x-amz-credential"}
+// A query or fragment parameter carries a credential when its lower-case name is
+// one of credentialParams or ends in one of credentialSuffixes.
+var (
+	credentialParams   = []string{"password", "key", "api_key", "apikey", "sig"}
+	credentialSuffixes = []string{"token", "secret", "signature", "credential"}
+)
 
-// hasCredential reports whether a query or fragment sets one of
-// credentialParams. It splits by hand: url.ParseQuery drops pairs with a ';'.
+// hasCredential reports whether a query or fragment sets such a parameter. It splits by hand: url.ParseQuery drops pairs with a ';'.
 func hasCredential(s string) bool {
 	for _, pair := range strings.FieldsFunc(s, func(r rune) bool { return r == '&' || r == ';' || r == '?' }) {
 		name, _, ok := strings.Cut(pair, "=")
 		if n, err := url.QueryUnescape(name); err == nil {
 			name = n
 		}
-		if ok && slices.Contains(credentialParams, strings.ToLower(name)) {
+		name = strings.ToLower(name)
+		ends := func(suffix string) bool { return strings.HasSuffix(name, suffix) }
+		if ok && (slices.Contains(credentialParams, name) || slices.ContainsFunc(credentialSuffixes, ends)) {
 			return true
 		}
 	}

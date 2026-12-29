@@ -8,7 +8,7 @@ Create the database Secret, then install from the OCI registry (chart version an
 
 ```sh
 kubectl create secret generic any-sdd-db --from-literal=url='postgres://anysdd:CHANGE_ME@db.example.com:5432/anysdd?sslmode=require'
-helm install any-sdd oci://ghcr.io/szymonrychu/charts/any-sdd --version 0.32.0 \
+helm install any-sdd oci://ghcr.io/damnedmaker/charts/any-sdd --version 0.43.1 \
   --set database.driver=postgres --set secretEnv.databaseUrl.secretName=any-sdd-db \
   --set config.auth.oidc.issuer=https://id.example.com/realms/main \
   --set config.auth.oidc.audience=any-sdd \
@@ -19,7 +19,7 @@ The chart leaves the [web UI](web-ui.md) off (`config.server.roles` is `[api, mc
 
 ```sh
 openssl rand -hex 32 | tr -d '\n' | kubectl create secret generic any-sdd-ui --from-file=session-key=/dev/stdin
-helm upgrade any-sdd oci://ghcr.io/szymonrychu/charts/any-sdd --version 0.32.0 --reuse-values \
+helm upgrade any-sdd oci://ghcr.io/damnedmaker/charts/any-sdd --version 0.43.1 --reuse-values \
   --set 'config.server.roles={api,mcp,ui}' \
   --set config.auth.oidc.client_id=any-sdd-ui \
   --set secretEnv.uiSessionKey.secretName=any-sdd-ui
