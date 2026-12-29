@@ -14,6 +14,7 @@ import (
 
 	"github.com/szymonrychu/any-sdd/internal/api"
 	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/szymonrychu/any-sdd/internal/version"
 )
 
 // fake records the last call as "Method arg ..." and returns err.
@@ -204,6 +205,17 @@ func TestErrorStatusMapping(t *testing.T) {
 		if code != tc.code || strings.Contains(body, "secret") || !strings.Contains(body, `"error"`) {
 			t.Errorf("%v = %d %s, want %d with fixed message", tc.err, code, body, tc.code)
 		}
+	}
+}
+
+// The answer is the released version and nothing else, so nothing of the login.
+func TestVersionAnswersOnlyTheReleasedVersion(t *testing.T) {
+	old := version.Version
+	version.Version = "1.2.3"
+	t.Cleanup(func() { version.Version = old })
+	code, body, _ := do(t, "GET", newServer(t, &fake{}, nil).URL+"/api/v1/version", "")
+	if code != 200 || strings.TrimSpace(body) != `{"version":"1.2.3"}` {
+		t.Errorf("= %d %s", code, body)
 	}
 }
 

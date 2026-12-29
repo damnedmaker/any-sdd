@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/szymonrychu/any-sdd/internal/version"
 )
 
 type Call func(p sdd.Principal, r *http.Request) (any, error)
@@ -37,6 +38,9 @@ func (s *Server) routes() {
 	h := func(pattern string, code int, c Call) { s.mux.HandleFunc(pattern, s.JSON(code, c)) }
 	s.mux.HandleFunc("GET /api/v1/tenants", s.tenants)
 	svc := s.o.Service
+	h("GET /api/v1/version", 200, func(sdd.Principal, *http.Request) (any, error) {
+		return map[string]string{"version": version.Version}, nil
+	})
 	h("GET /api/v1/whoami", 200, func(p sdd.Principal, r *http.Request) (any, error) {
 		return svc.Whoami(r.Context(), p)
 	})
