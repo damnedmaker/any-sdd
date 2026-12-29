@@ -55,6 +55,10 @@
           "type": "object",
           "description": "Token clients (the azp claim) that act for an agent, to a display name; their requests must carry X-Any-Sdd-Agent and may name their session in the auth.agent_session_header header, so that a wake receiver can reach it. Both headers are ignored on any other token's requests."
         },
+        "agent_approval_group": {
+          "type": "string",
+          "description": "Token group (after auth.claims mapping) whose agents may approve or reject a spec, on top of the approve role; empty means no agent may. Only clients listed in auth.agent_clients count as agents, any other login as a person, so it requires that list."
+        },
         "agent_session_header": {
           "type": "string",
           "description": "Name of the header that carries the calling session of an agent client; empty means X-Any-Sdd-Session."
