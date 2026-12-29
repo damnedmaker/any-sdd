@@ -81,7 +81,11 @@ func (h *handler) docForm(p sdd.Principal, w http.ResponseWriter, r *http.Reques
 		return nil
 	}
 	d, err := h.o.Service.GetDoc(r.Context(), p, spec, kind, 0)
-	if err != nil && !errors.Is(err, sdd.ErrNotFound) {
+	if errors.Is(err, sdd.ErrNotFound) {
+		// Only a missing version gets the empty form, not a missing spec.
+		_, err = h.o.Service.GetSpec(r.Context(), p, spec)
+	}
+	if err != nil {
 		return err
 	}
 	h.renderForm(w, r, http.StatusOK, p, r.PathValue("spec"), kind, d, "")

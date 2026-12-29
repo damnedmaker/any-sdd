@@ -248,9 +248,13 @@ It refuses when the new tenant has a spec of that name or an item with the same
 external_ref, and when an edge joins the spec or one of its tasks to a spec that
 stays behind. --dry-run makes the same checks and prints what would move.
 
-Copies in any-rag and links that name the old tenant are not changed. Admin
-only; the server may keep running on Postgres, where other requests wait for the
-move. A SQLite file of one tenant (--tenant) is refused: it holds no other.`,
+The next push (worker role or rag push of the new tenant) moves the copies in
+any-rag. Old web links lead to the new tenant for a login that is granted it; API
+and MCP requests must name the new tenant.
+
+Admin only; the server may keep running on Postgres, where other requests wait
+for the move. A SQLite file of one tenant (--tenant) is refused: it holds no
+other.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			to, _ := cmd.Flags().GetString("to")

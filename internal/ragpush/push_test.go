@@ -3,6 +3,7 @@ package ragpush_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -47,6 +48,7 @@ type fakeRAG struct {
 	attempt   int
 	revoked   string // answers 401 to this bearer token
 	refuseAll bool   // answers 401 to every request
+	denied    string // answers 403 to requests for this tenant
 	tried     int    // requests that reached the handler
 	stored    []ragDoc
 	deleted   []string // collection/path of each DELETE, as received (escaped)
@@ -54,7 +56,7 @@ type fakeRAG struct {
 }
 
 // ragDoc is a document the fake holds: uploaded ones and seeded foreign ones.
-type ragDoc struct{ collection, path, spec string }
+type ragDoc struct{ collection, path, spec, tenant string }
 
 func newFakeRAG(t *testing.T) *fakeRAG {
 	f := &fakeRAG{}
@@ -65,6 +67,10 @@ func newFakeRAG(t *testing.T) *fakeRAG {
 		f.tried++
 		if f.refuseAll || (f.revoked != "" && r.Header.Get("Authorization") == "Bearer "+f.revoked) {
 			http.Error(w, "revoked", http.StatusUnauthorized)
+			return
+		}
+		if f.denied != "" && r.Header.Get("X-Any-Rag-Tenant") == f.denied {
+			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
 		if f.fail > 0 {
@@ -101,7 +107,7 @@ func newFakeRAG(t *testing.T) *fakeRAG {
 				_, disp, _ := mime.ParseMediaType(part.Header.Get("Content-Disposition"))
 				last = disp["filename"]
 				u.files[last] = string(b)
-				f.stored = append(f.stored, ragDoc{collection: collection(r), path: last})
+				f.stored = append(f.stored, ragDoc{collection: collection(r), path: last, tenant: u.tenant})
 			} else {
 				u.meta[last] = append(u.meta[last], part.FormName()+"="+string(b))
 				if v, ok := strings.CutPrefix(string(b), "sdd_spec="); ok {
@@ -127,7 +133,7 @@ func (f *fakeRAG) listMeta(w http.ResponseWriter, r *http.Request) {
 	spec := strings.TrimPrefix(r.URL.Path, "/api/v1/meta/meta/sdd_spec/")
 	var match []ragDoc
 	for _, d := range f.stored {
-		if d.spec == spec {
+		if d.spec == spec && d.tenant == r.Header.Get("X-Any-Rag-Tenant") {
 			match = append(match, d)
 		}
 	}
@@ -154,7 +160,9 @@ func (f *fakeRAG) remove(w http.ResponseWriter, r *http.Request) {
 	esc := strings.Replace(strings.TrimPrefix(r.URL.EscapedPath(), "/api/v1/collections/"), "/documents/", "/", 1)
 	f.deleted = append(f.deleted, esc)
 	rest, _ := url.PathUnescape(esc)
-	f.stored = slices.DeleteFunc(f.stored, func(d ragDoc) bool { return d.collection+"/"+d.path == rest })
+	f.stored = slices.DeleteFunc(f.stored, func(d ragDoc) bool {
+		return d.tenant == r.Header.Get("X-Any-Rag-Tenant") && d.collection+"/"+d.path == rest
+	})
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -208,7 +216,7 @@ func (f *fakeRAG) linkSet() []string {
 func (f *fakeRAG) seed(coll, path, spec string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.stored = append(f.stored, ragDoc{coll, path, spec})
+	f.stored = append(f.stored, ragDoc{coll, path, spec, string(tenant)})
 }
 
 func (f *fakeRAG) deletes() []string {
@@ -708,6 +716,118 @@ func TestRoundTripClosesTheRepeatBodyWhenNoNewTokenCanBeHad(t *testing.T) {
 	}
 	if !repeat.closed {
 		t.Error("the repeat left its body open")
+	}
+}
+
+// A moved spec leaves the area of its old tenant and enters that of the new
+// one, whose cursor is already past the events that came with the spec.
+func TestMovedSpecChangesTheArea(t *testing.T) {
+	for name, all := range map[string]bool{"push": false, "push all": true} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			f.spec("alpha")
+			f.task("alpha", "first")
+			f.spec("stays")
+			g := *f
+			g.p.TenantID = "beta"
+			g.src = &memSource{e: f.src.e, svc: f.svc, p: g.p}
+			g.push = &ragpush.Pusher{Svc: f.svc, Src: g.src, URL: f.rag.URL, Token: token, Collection: "sdd"}
+			g.spec("other")
+			pass := func(x *fixture) error {
+				run := x.push.Push
+				if all {
+					run = x.push.PushAll
+				}
+				_, err := run(t.Context(), x.p)
+				return err
+			}
+			area := func(tenant sdd.TenantID) (specs []string) {
+				for _, d := range f.rag.stored {
+					if d.tenant == string(tenant) && !slices.Contains(specs, d.spec) {
+						specs = append(specs, d.spec)
+					}
+				}
+				slices.Sort(specs)
+				return specs
+			}
+			if err := errors.Join(pass(f), pass(&g)); err != nil {
+				t.Fatal(err)
+			}
+			admin := f.p
+			admin.Admin = true
+			if _, err := f.src.e.AdminMoveSpec(t.Context(), admin, "alpha", "beta", false); err != nil {
+				t.Fatal(err)
+			}
+			before := g.src.cursor
+			f.rag.fail = 1
+			if err := pass(&g); err == nil || g.src.cursor != before {
+				t.Fatalf("failed pass: err %v, cursor %d, was %d", err, g.src.cursor, before)
+			}
+			if err := errors.Join(pass(&g), pass(f)); err != nil {
+				t.Fatal(err)
+			}
+			if was, now := area(tenant), area("beta"); !slices.Equal(was, []string{"stays"}) || !slices.Equal(now, []string{"alpha", "other"}) {
+				t.Errorf("old area %v, new area %v", was, now)
+			}
+			// Moved back, the replayed events of both moves leave the copies alone.
+			admin.TenantID = "beta"
+			if _, err := f.src.e.AdminMoveSpec(t.Context(), admin, "alpha", tenant, false); err != nil {
+				t.Fatal(err)
+			}
+			f.src.cursor = 0
+			if err := pass(f); err != nil {
+				t.Fatal(err)
+			}
+			if was, now := area("beta"), area(tenant); !slices.Equal(was, []string{"other"}) || !slices.Equal(now, []string{"alpha", "stays"}) {
+				t.Errorf("moved back: left area %v, area %v", was, now)
+			}
+		})
+	}
+}
+
+// A move the old area of which any-rag refuses, or through a tenant that never
+// pushed, does not hold the cursor and leaves no copy that can be deleted.
+func TestMovedSpecOldAreas(t *testing.T) {
+	for name, tc := range map[string]struct {
+		denied string
+		via    []sdd.TenantID
+		left   int
+	}{
+		"old area refused":  {denied: string(tenant), via: []sdd.TenantID{"beta"}, left: 1},
+		"moved on unpushed": {via: []sdd.TenantID{"beta", "gamma"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			f.spec("alpha")
+			if _, err := f.pushOnce(); err != nil {
+				t.Fatal(err)
+			}
+			admin := f.p
+			admin.Admin = true
+			for _, to := range tc.via {
+				if _, err := f.src.e.AdminMoveSpec(t.Context(), admin, "alpha", to, false); err != nil {
+					t.Fatal(err)
+				}
+				admin.TenantID = to
+			}
+			pr := f.p
+			pr.TenantID = admin.TenantID
+			src := &memSource{e: f.src.e, svc: f.svc, p: pr}
+			f.rag.denied = tc.denied
+			push := &ragpush.Pusher{Svc: f.svc, Src: src, URL: f.rag.URL, Token: token, Collection: "sdd"}
+			if _, err := push.Push(t.Context(), pr); err != nil || src.cursor == 0 {
+				t.Fatalf("push: err %v, cursor %d", err, src.cursor)
+			}
+			left := 0
+			for _, d := range f.rag.stored {
+				if d.tenant == string(tenant) {
+					left = 1
+				}
+			}
+			if left != tc.left {
+				t.Errorf("copies left in the old area: %d, want %d", left, tc.left)
+			}
+		})
 	}
 }
 
