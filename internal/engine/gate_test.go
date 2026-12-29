@@ -151,6 +151,38 @@ func TestAgentApprovesOnlyInTheApprovalGroup(t *testing.T) {
 	}
 }
 
+func TestWebOnlyApprovalAcceptsOnlyTheWebPage(t *testing.T) {
+	cfg := config.Default()
+	cfg.Database.URL = "file:" + filepath.Join(t.TempDir(), "sdd.db")
+	cfg.Access = config.Access{Writers: []string{"w"}, Approvers: []string{"ap"}}
+	cfg.Auth.AgentApprovalGroup = "solo"
+	cfg.Auth.WebOnlyApproval = []string{string(tenantA)}
+	cfg.Server.PublicURL = "https://sdd.example.com/"
+	e, err := engine.New(t.Context(), &cfg, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = e.Close() })
+	inReview(t, e, "s")
+	agent := who(tenantA, "w", "ap", "solo")
+	agent.Agent = "kagent/impl"
+	for _, p := range []sdd.Principal{approver, agent} {
+		for _, v := range []sdd.Verdict{sdd.VerdictApprove, sdd.VerdictReject} {
+			_, err := e.Approve(t.Context(), p, "S-1", sdd.ApprovalInput{Verdict: v})
+			wantErr(t, err, sdd.ErrWebApproval)
+			if !strings.HasSuffix(err.Error(), ": https://sdd.example.com/specs/s/approvals") {
+				t.Errorf("err = %v, want the link to the approvals page", err)
+			}
+		}
+	}
+	if got := specStatus(t, e, "s"); got != sdd.SpecReview {
+		t.Errorf("status = %s, want review", got)
+	}
+	web := approver
+	web.Web = true
+	must(e.Approve(t.Context(), web, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+}
+
 func TestRejectIsNotGated(t *testing.T) {
 	e, _ := newEngine(t)
 	inReview(t, e, "s")

@@ -137,6 +137,9 @@ func statusErr(code int, msg string) error {
 		if msg == sdd.ErrAgentApproval.Error() {
 			return sdd.ErrAgentApproval
 		}
+		if link, ok := strings.CutPrefix(msg, sdd.ErrWebApproval.Error()); ok {
+			return fmt.Errorf("%w%s", sdd.ErrWebApproval, link)
+		}
 		return fmt.Errorf("%w: %s", sdd.ErrForbidden, msg)
 	case http.StatusNotFound:
 		return fmt.Errorf("%w: %s", sdd.ErrNotFound, msg)

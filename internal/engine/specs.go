@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strconv"
 	"unicode/utf8"
@@ -367,6 +368,10 @@ func (e *Engine) Approve(ctx context.Context, p sdd.Principal, ref string, in sd
 		s, err := spec(ctx, tx, p.TenantID, ref)
 		if err != nil {
 			return err
+		}
+		if !p.Web && slices.Contains(e.cfg.Auth.WebOnlyApproval, string(p.TenantID)) {
+			page := e.publicURL() + "/specs/" + url.PathEscape(s.Name) + "/approvals"
+			return fmt.Errorf("%w: %s", sdd.ErrWebApproval, sdd.WithTenant(page, e.LinkTenant(p.TenantID)))
 		}
 		if s.Status != sdd.SpecReview {
 			return fmt.Errorf("%w: spec %s is %s, not review", sdd.ErrConflict, s.Name, s.Status)

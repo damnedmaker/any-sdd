@@ -598,6 +598,7 @@ func (t tools) public(tool string, err error) error {
 	}{
 		{sdd.ErrUnauthenticated, "unauthenticated", false},
 		{sdd.ErrAgentApproval, sdd.ErrAgentApproval.Error(), false},
+		{sdd.ErrWebApproval, sdd.ErrWebApproval.Error(), true},
 		{sdd.ErrForbidden, "forbidden", false},
 		{sdd.ErrNotFound, "not found", false},
 		{sdd.ErrExists, "already exists", false},

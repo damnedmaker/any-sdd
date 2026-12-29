@@ -197,6 +197,8 @@ func (h *handler) approvalsPage(p sdd.Principal, w http.ResponseWriter, r *http.
 
 func (h *handler) approvalsPost(p sdd.Principal, w http.ResponseWriter, r *http.Request) error {
 	in := sdd.ApprovalInput{Verdict: sdd.Verdict(r.PostFormValue("verdict")), Note: r.PostFormValue("note")}
+	// a bearer token is a script or an agent, not the page
+	p.Web = r.Header.Get("Authorization") == ""
 	if _, err := h.o.Service.Approve(r.Context(), p, r.PathValue("spec"), in); err != nil {
 		name, build := "approvals.html", h.approvalsData
 		if fromSpecPage(r) {

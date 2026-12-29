@@ -158,6 +158,7 @@ func TestToolErrorsArePublicMessages(t *testing.T) {
 		{"not found", fmt.Errorf("%w: spec S-9 in tenant t1 (%s)", sdd.ErrNotFound, secret), "not found"},
 		{"forbidden", fmt.Errorf("%w: group %s", sdd.ErrForbidden, secret), "forbidden"},
 		{"agent approval keeps its fixed text only", fmt.Errorf("%w: group %s", sdd.ErrAgentApproval, secret), sdd.ErrAgentApproval.Error()},
+		{"web approval keeps its link", fmt.Errorf("%w: https://sdd.example.com/x", sdd.ErrWebApproval), sdd.ErrWebApproval.Error() + ": https://sdd.example.com/x"},
 		{"unauthenticated", &sdd.Unauthenticated{Reason: secret}, "unauthenticated"},
 		{"conflict keeps its rule text", fmt.Errorf("%w: draft to done is not allowed", sdd.ErrConflict), "conflict: draft to done is not allowed"},
 		{"invalid keeps its rule text", fmt.Errorf("%w: title is required", sdd.ErrInvalid), "invalid input: title is required"},
