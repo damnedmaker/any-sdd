@@ -63,7 +63,7 @@ A link of kind `issue` on a spec or task can show its state on the issue itself.
 | spec archived | `sdd: archived` |
 | draft, review, approved, todo | none |
 
-Turn it on per tenant and name every repository that may be written to; a link to any other one is ignored. The worker role must run.
+Turn it on per tenant and name every repository that may be written to; a link to any other one is ignored. The worker role must run. A `/issues/N` address whose number is a pull request labels that pull request. A copy of the database restored into a second instance must have `issues.tenants` cleared, else both write on the same issues.
 
 ```yaml
 issues:
