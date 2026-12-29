@@ -46,7 +46,7 @@ auth:
   agent_approval_group: autonomous-agents
 ```
 
-The login still needs the approvers (or admins) role. Such an agent approves, rejects and answers decisions without having started a task of the spec; an answer already given still stands. The approval is recorded as `agent:<name>`. The group belongs to the login, so agents that share one login share the right. An agent whose token client is not in `auth.agent_clients` counts as a person and is not stopped: list every client agents use. The setting without that list is refused at start.
+To approve or reject a spec, the login still needs the approvers (or admins) role; to answer a decision the writers role is enough. Such an agent approves, rejects and answers decisions without having started a task of the spec; an answer already given still stands. The approval is recorded as `agent:<name>`. The group belongs to the login, so agents that share one login share the right. An agent whose token client is not in `auth.agent_clients` counts as a person and is not stopped: list every client agents use. The setting without that list is refused at start.
 
 ## Waking the implementor
 
