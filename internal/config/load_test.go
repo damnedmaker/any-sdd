@@ -25,6 +25,7 @@ func TestEnvOverridesFileAndFlagsOverrideEnv(t *testing.T) {
 	t.Setenv("ANY_SDD_LOG__LEVEL", "error")
 	t.Setenv("ANY_SDD_LOG__FORMAT", "text")
 	t.Setenv("ANY_SDD_RAG__INTERVAL", "45s")
+	t.Setenv("ANY_SDD_DATABASE__UNSAFE_ALLOW_NEWER_SCHEMA", "true")
 	flags := map[string]string{"log-format": "json"}
 
 	cfg, _, err := config.Load(config.Options{Path: path, Flags: flags})
@@ -42,6 +43,9 @@ func TestEnvOverridesFileAndFlagsOverrideEnv(t *testing.T) {
 	}
 	if cfg.RAG.Interval.Seconds() != 45 {
 		t.Errorf("typed env duration: interval = %v", cfg.RAG.Interval)
+	}
+	if !cfg.Database.UnsafeAllowNewerSchema {
+		t.Error("env bool: unsafe_allow_newer_schema not set")
 	}
 	if cfg.Server.Listen != "127.0.0.1:8080" {
 		t.Errorf("default kept: listen = %q", cfg.Server.Listen)
