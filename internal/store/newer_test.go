@@ -1,8 +1,10 @@
 package store_test
 
 import (
+	"bytes"
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -63,6 +65,10 @@ func TestOpenRefusesNewerDatabase(t *testing.T) {
 			}
 
 			d.UnsafeAllowNewerSchema = true
+			var logged bytes.Buffer
+			old := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
+			defer slog.SetDefault(old)
 			s, err = store.Open(t.Context(), d)
 			if err != nil {
 				t.Fatalf("with the unsafe flag: %v", err)
@@ -71,6 +77,11 @@ func TestOpenRefusesNewerDatabase(t *testing.T) {
 				t.Errorf("version = %d, want 99999", got)
 			}
 			_ = s.Close()
+			for _, want := range []string{"level=WARN", "database_version=99999", fmt.Sprintf("known_version=%d", latest)} {
+				if !strings.Contains(logged.String(), want) {
+					t.Errorf("log %q lacks %q", logged.String(), want)
+				}
+			}
 		})
 	}
 }

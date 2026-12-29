@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/url"
 	"path/filepath"
 	"runtime"
@@ -211,7 +212,11 @@ func Run(ctx context.Context, db *sql.DB, driver Driver, allowNewer bool) (int64
 		return 0, fmt.Errorf("migrations: %w", err)
 	}
 	v, err := onEmbedded(driver, func(fsys fs.FS) (int64, error) { return up(ctx, db, driver, fsys) })
-	if err == nil && v > latest && !allowNewer {
+	switch {
+	case err != nil || v <= latest:
+	case allowNewer:
+		slog.WarnContext(ctx, "database schema is newer than this binary knows", "database_version", v, "known_version", latest)
+	default:
 		err = fmt.Errorf("migrations: the database is at schema version %d, newer than version %d, the newest this binary knows: "+
 			"run the release that migrated it, restore a backup, or set database.unsafe_allow_newer_schema to start anyway", v, latest)
 	}
