@@ -46,7 +46,7 @@ func TestStaticDemoIsCurrent(t *testing.T) {
 	have := map[string][]byte{}
 	disk := os.DirFS(dir)
 	check(t, fs.WalkDir(disk, ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil || d.IsDir() || strings.HasPrefix(d.Name(), ".") {
 			return err
 		}
 		have[p], err = fs.ReadFile(disk, p)
@@ -56,6 +56,11 @@ func TestStaticDemoIsCurrent(t *testing.T) {
 		for _, name := range slices.Sorted(maps.Keys(got)) {
 			if !bytes.Equal(got[name], have[name]) {
 				t.Log("differs:", name)
+			}
+		}
+		for _, name := range slices.Sorted(maps.Keys(have)) {
+			if _, ok := got[name]; !ok {
+				t.Log("only in docs/demo:", name)
 			}
 		}
 		t.Fatal("docs/demo is out of date: run `mise run docs:demo`")
@@ -150,11 +155,19 @@ func renderDemo(t *testing.T) map[string][]byte {
 		})
 		body = strings.ReplaceAll(body, `<button type="submit"`, `<button type="submit" disabled`)
 		body = strings.ReplaceAll(body, "<main>\n", "<main>\n<p class=\"muted\">Read-only copy with invented data. Nothing you click is saved.</p>\n")
+		// Read-only: nothing to submit to, and nothing that asks a server.
+		if strings.Count(body, `<button type="submit"`) != strings.Count(body, `<button type="submit" disabled`) ||
+			strings.Contains(body, " action=") || strings.Contains(body, " hx-") {
+			t.Errorf("%s can still send something", name)
+		}
 		files[name] = []byte(demoDate.ReplaceAllString(body, "2030-01-15"))
 	}
 	fonts, err := filepath.Glob(filepath.Join("static", "fonts", "*"))
 	check(t, err)
 	for _, f := range fonts {
+		if strings.HasPrefix(filepath.Base(f), ".") {
+			continue
+		}
 		files["static/fonts/"+filepath.Base(f)], err = os.ReadFile(f)
 		check(t, err)
 	}
