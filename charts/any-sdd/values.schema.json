@@ -39,6 +39,40 @@
         }
       }
     },
+    "issues": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "github": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "token": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "secretName": {"type": "string"},
+                "secretKey": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        },
+        "gitlab": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "token": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "secretName": {"type": "string"},
+                "secretKey": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      }
+    },
     "insecure": {"type": "boolean"},
     "config": {"type": "object"},
     "feed": {

@@ -63,19 +63,22 @@ A link of kind `issue` on a spec or task can show its state on the issue itself.
 | spec archived | `sdd: archived` |
 | draft, review, approved, todo | none |
 
-Turn it on per tenant and name every repository that may be written to; a link to any other one is ignored. The worker role must run. While a tenant of `issues.tenants` is missing from the tenant list (a projects feed that is stale or not read yet), no label is written for any tenant. A `/issues/N` address whose number is a pull request labels that pull request. A copy of the database restored into a second instance must have `issues.tenants` cleared, else both write on the same issues.
+Turn it on per tenant and name every repository that may be written to; a link to any other one is ignored. The worker role must run. While a tenant of `issues.tenants` is missing from the tenant list (a projects feed that is stale or not read yet), no label is written for any tenant. A misspelled tenant in `issues.tenants`, or one that has left the tenant list, stops all label updates: the worker logs `issue updates skipped: tenant not in the tenant list` with the tenant name, so look for that warning in the log and remove retired tenants from the setting. A `/issues/N` address whose number is a pull request labels that pull request. A copy of the database restored into a second instance must have `issues.tenants` cleared, else both write on the same issues.
 
 ```yaml
 issues:
   tenants: [default]
-  repositories: [github.com/damnedmaker/any-sdd]
+  repositories: [github.com/damnedmaker/any-sdd, gitlab.com/example/group/project]
   github:
     token_file: /run/secrets/github-token
+  gitlab:
+    url: https://gitlab.com
+    token_file: /run/secrets/gitlab-token
 ```
 
-The GitHub token needs write access to issues of the listed repositories and nothing else.
+The GitHub token needs write access to issues of the listed repositories and nothing else. The GitLab token needs the `api` scope and at least the Reporter role in the listed projects; use a project access token. Redirects are not followed, so list a moved repository under its new name and link its new URL.
 
-A removed link takes its label off. A tenant or repository that you take out of the settings keeps the labels already written. A failed write is retried with a growing pause of up to an hour, and a rate limit is waited out. `GET /metrics` on the views port has `any_sdd_issue_updates_failing` and `any_sdd_issue_last_update_timestamp_seconds` per tenant.
+A removed link takes its label off. A tenant or repository that you take out of the settings keeps the labels already written. A failed write is retried with a growing pause of up to an hour, and a rate limit is waited out. An issue that cannot be seen any more (deleted on GitLab, or access lost) is retried hourly and stays in the failing count. `GET /metrics` on the views port has `any_sdd_issue_updates_failing` and `any_sdd_issue_last_update_timestamp_seconds` per tenant.
 
 ## Upgrades
 

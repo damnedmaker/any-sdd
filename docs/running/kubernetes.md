@@ -25,4 +25,19 @@ helm upgrade any-sdd oci://ghcr.io/damnedmaker/charts/any-sdd --version 0.43.1 -
   --set secretEnv.uiSessionKey.secretName=any-sdd-ui
 ```
 
+For [labels on linked issues](../guides/operations.md#labels-on-linked-issues) add the `worker` role, set `config.issues.tenants` and `config.issues.repositories`, and name existing Secrets holding the tokens; the chart mounts them and sets `issues.*.token_file`:
+
+```yaml
+config:
+  server:
+    roles: [api, mcp, worker]
+  issues:
+    tenants: [default]
+    repositories: [github.com/damnedmaker/any-sdd]
+issues:
+  github:
+    token:
+      secretName: any-sdd-github # key "token"; gitlab.token the same way
+```
+
 From a checkout use `charts/any-sdd` and `--set image.tag=0.32.0`. A quick look without an ingress: `kubectl port-forward svc/any-sdd 8080:8080`, then `curl -s http://127.0.0.1:8080/readyz`. `mise run check:chart` lints and renders the chart in CI. Every value is documented in [`values.yaml`](../../charts/any-sdd/values.yaml).

@@ -35,6 +35,17 @@ out=$(helm template rel $chart --set notify.token.enabled=true,notify.token.secr
 grep -q 'secretName: wake' <<<"$out" || { echo "notify.token.secretName mounts no Secret" >&2; exit 1; }
 ! grep -q 'serviceAccountToken' <<<"$out" || { echo "notify.token.secretName still projects a ServiceAccount token" >&2; exit 1; }
 
+out=$(helm template rel $chart --set issues.github.token.secretName=gh,issues.gitlab.token.secretName=gl)
+for s in gh:GITHUB:github gl:GITLAB:gitlab; do
+  IFS=: read -r secret env site <<<"$s"
+  grep -q "secretName: $secret\$" <<<"$out" || { echo "issues.$site.token.secretName mounts no Secret" >&2; exit 1; }
+  grep -q "mountPath: /var/run/secrets/any-sdd-issues-$site\$" <<<"$out" || { echo "$site token is not mounted" >&2; exit 1; }
+  grep -A1 "name: ANY_SDD_ISSUES__${env}__TOKEN_FILE" <<<"$out" | grep -q "/var/run/secrets/any-sdd-issues-$site/token" ||
+    { echo "$site token_file is not wired" >&2; exit 1; }
+done
+out=$(helm template rel $chart)
+! grep -q 'any-sdd-issues-\|ANY_SDD_ISSUES' <<<"$out" || { echo "default values mount an issue token" >&2; exit 1; }
+
 out=$(helm template rel $chart -f $pg --set database.unsafeAllowNewerSchema=true)
 n=$(grep -c 'name: ANY_SDD_DATABASE__UNSAFE_ALLOW_NEWER_SCHEMA' <<<"$out")
 [ "$n" = 2 ] || { echo "unsafeAllowNewerSchema must reach the server and the migrate initContainer" >&2; exit 1; }

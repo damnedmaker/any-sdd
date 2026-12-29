@@ -8,6 +8,8 @@
 - The MCP tools `link_add`, `link_list` and `link_remove`, and a Links list with add and remove on the spec and task pages of the web UI; a spec page lists its tasks' links too.
 - Settings and queue for one-way status labels on linked issues (`issues.*`, off by default, allow list of repositories). An issue linked from several tenants carries one label, and one worker writes at a time. `migrate down 16` also drops the record of the labels, so those already written stay on the issues.
 - Linked GitHub issues get a status label (`issues.github.token_file`).
+- Linked GitLab issues get the same label (`issues.gitlab.*`).
+- The chart mounts the GitHub and GitLab tokens from existing Secrets (`issues.github.token.secretName`, `issues.gitlab.token.secretName`).
 
 ### Changed
 

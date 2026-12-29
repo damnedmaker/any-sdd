@@ -88,6 +88,14 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 - name: ANY_SDD_NOTIFY__TOKEN_FILE
   value: /var/run/secrets/any-agents-deliver/token
 {{- end }}
+{{- if .Values.issues.github.token.secretName }}
+- name: ANY_SDD_ISSUES__GITHUB__TOKEN_FILE
+  value: /var/run/secrets/any-sdd-issues-github/token
+{{- end }}
+{{- if .Values.issues.gitlab.token.secretName }}
+- name: ANY_SDD_ISSUES__GITLAB__TOKEN_FILE
+  value: /var/run/secrets/any-sdd-issues-gitlab/token
+{{- end }}
 {{- with .Values.extraEnv }}
 {{ toYaml . }}
 {{- end }}
