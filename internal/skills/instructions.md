@@ -1,4 +1,4 @@
-Use any-sdd for spec-driven development: every change is a spec, cut into tasks, approved and closed with a retro. Spec arguments take the name or `S-<n>`; tasks are `T-<n>`.
+Use any-sdd for spec-driven development: every change is a spec, cut into tasks, approved and closed with a retro. Specs go by name or `S-<n>`, tasks by `T-<n>`.
 
 Lifecycle:
 
@@ -15,4 +15,4 @@ Rules:
 - Pick work by spec rank, lowest first; `spec_move` only when the owner asks.
 - Finish started, unblocked specs first; a task start lists them in `finish_first`.
 
-Full guide: `any-sdd://skill` or `any-sdd skills show`.
+Full guide: MCP resource `any-sdd://skill` or `any-sdd skills show`.
