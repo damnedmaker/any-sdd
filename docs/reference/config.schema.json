@@ -186,6 +186,17 @@
       "type": "object",
       "description": "Database selects the store: sqlite or postgres."
     },
+    "IssueSite": {
+      "properties": {
+        "token_file": {
+          "type": "string",
+          "description": "File holding the API token, read on every request (a mounted Secret)."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "IssueSite is the access to one issue tracker."
+    },
     "Issues": {
       "properties": {
         "tenants": {
@@ -213,6 +224,10 @@
             }
           ],
           "description": "Pause between update passes, at least 1s."
+        },
+        "github": {
+          "$ref": "#/$defs/IssueSite",
+          "description": "Access to github.com."
         }
       },
       "additionalProperties": false,

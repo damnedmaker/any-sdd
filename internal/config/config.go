@@ -178,6 +178,12 @@ type Issues struct {
 	Tenants      []string      `koanf:"tenants" yaml:"tenants"`           // Tenants whose issue links get a status label; empty (the default) writes nothing.
 	Repositories []string      `koanf:"repositories" yaml:"repositories"` // Repositories that may be written to, each as host/owner/name (GitLab: host/group/project); any other is never touched.
 	Interval     time.Duration `koanf:"interval" yaml:"interval"`         // Pause between update passes, at least 1s.
+	GitHub       IssueSite     `koanf:"github" yaml:"github"`             // Access to github.com.
+}
+
+// IssueSite is the access to one issue tracker.
+type IssueSite struct {
+	TokenFile string `koanf:"token_file" yaml:"token_file"` // File holding the API token, read on every request (a mounted Secret).
 }
 
 // Default returns the configuration used when nothing else is set.

@@ -311,7 +311,7 @@ func (c Config) ValidateServe() error {
 	if _, _, err := net.SplitHostPort(c.Views.Listen); err != nil {
 		p.add("views.listen: %q must be host:port", c.Views.Listen)
 	}
-	if c.Server.Has(RoleWorker) && c.RAG.URL == "" && c.Notify.URL == "" {
+	if c.Server.Has(RoleWorker) && c.RAG.URL == "" && c.Notify.URL == "" && len(c.Issues.Tenants) == 0 {
 		p.add("rag.url: required to serve when server.roles has worker, unless notify.url is set")
 	}
 	if c.Auth.OIDC.Issuer != "" {
