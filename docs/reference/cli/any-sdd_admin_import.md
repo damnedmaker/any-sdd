@@ -34,5 +34,5 @@ any-sdd admin import <backup.tar.gz> [--replace] [flags]
 
 ### SEE ALSO
 
-* [any-sdd admin](any-sdd_admin.md)	 - Administer the local database (backup export and import, origin import)
+* [any-sdd admin](any-sdd_admin.md)	 - Administer the local database (backup, origin import, moving a spec between tenants)
 

@@ -1,6 +1,6 @@
 ## any-sdd admin
 
-Administer the local database (backup export and import, origin import)
+Administer the local database (backup, origin import, moving a spec between tenants)
 
 ### Synopsis
 
@@ -30,4 +30,5 @@ never a remote, and need a local principal with the admin role in every tenant.
 * [any-sdd admin export](any-sdd_admin_export.md)	 - Write a full backup of the local database (every tenant, every table) to a .tar.gz
 * [any-sdd admin import](any-sdd_admin_import.md)	 - Restore a full backup into the local database
 * [any-sdd admin import-origin](any-sdd_admin_import-origin.md)	 - Add specs from another system, keeping their dates, authors and ids
+* [any-sdd admin move-spec](any-sdd_admin_move-spec.md)	 - Move a spec and everything belonging to it to another tenant
 
