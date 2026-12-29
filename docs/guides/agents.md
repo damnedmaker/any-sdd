@@ -33,7 +33,7 @@ A client that cannot send `X-Any-Sdd-Tenant` (a claude.ai connector) uses `https
 | `X-Any-Sdd-Agent` | the agent, as `<namespace>/<name>`; required |
 | `X-Any-Sdd-Session` (another name: `auth.agent_session_header`) | the calling session; optional |
 
-Both are ignored on any other token. Starting a task or calling `subscribe` binds the session to the spec, so that a wake receiver (`notify.url`) can reach it. Such an agent approves a spec or decides only on a spec it started a task of.
+Both are ignored on any other token. Starting a task or calling `subscribe` binds the session to the spec, so that a wake receiver (`notify.url`) can reach it. Such an agent approves a spec or decides only on a spec it started a task of, and replaces or withdraws only a decision it may answer.
 
 ## Waking the implementor
 

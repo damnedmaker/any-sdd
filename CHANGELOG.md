@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **Breaking:** an agent replaces or withdraws a decision (`replaces`, `replaced_by`, `withdraw`) only when it may answer it: it started a task of the spec and the decision is not decided. People are not affected.
+- The note of a decision, which holds the reason it was asked, is no longer overwritten: a note sent with an answer, a replacement, a withdrawal or an option edit is added below the stored one, and an answer without a note keeps it. The review page shows the note of replaced and withdrawn questions.
 - **Breaking:** a task's title and body cannot be changed once work on it has started (it was ever `in_progress`, `review` or `done`), over API, MCP, web and CLI. Comments stay possible.
 - **Breaking:** no task of a spec in draft or review starts, for people and agents: moving it to `in_progress`, or creating it as `in_progress` or `review`, is refused. Blocker tasks and tasks labelled `research` are exempt. The `research` label can be set only when the task is created (`task create --label`, the new-task form, `labels` over MCP and API) and cannot be removed once the task has left `todo` or was ever started; the approval page lists those tasks. A build task already in `review` on an unapproved spec cannot go back to `in_progress` until the spec is approved. The admin import from another system keeps source statuses.
 - **Breaking:** a binary refuses to open a database that a newer release has migrated, naming both schema versions. `database.unsafe_allow_newer_schema` (chart value `database.unsafeAllowNewerSchema`) starts anyway.

@@ -228,7 +228,7 @@ type (
 		Chosen     *int             `json:"chosen,omitempty" jsonschema:"index of the chosen option; give exactly one of chosen, answer, ask, replaced_by, withdraw and options"`
 		Answer     string           `json:"answer,omitempty" jsonschema:"an own answer when no option fits (1 to 2000 runes); the decision is then answered and no option is chosen"`
 		Ask        string           `json:"ask,omitempty" jsonschema:"a request for more information (1 to 2000 runes); the decision stays open and shows it as info_request"`
-		Note       string           `json:"note,omitempty" jsonschema:"replaces the stored note when not empty"`
+		Note       string           `json:"note,omitempty" jsonschema:"added to the stored note, which is never overwritten"`
 		ReplacedBy int64            `json:"replaced_by,omitempty" jsonschema:"id of a newer decision of the same spec that replaces this one; it then no longer counts as open"`
 		Withdraw   bool             `json:"withdraw,omitempty" jsonschema:"retire this decision without an answer"`
 		Options    []sdd.OptionEdit `json:"options,omitempty" jsonschema:"the full new list of options in order (2 to 10): give an entry's id to keep that option, omit it to add a new one; an option with a follow-up or the chosen one cannot be removed"`

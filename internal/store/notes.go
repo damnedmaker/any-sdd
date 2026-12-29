@@ -175,7 +175,8 @@ func (tx *Tx) SetInfoRequest(ctx context.Context, t sdd.TenantID, id int64, requ
 }
 
 // RetireDecision marks decision id as replaced by replacedBy (when not 0) or
-// withdrawn, and replaces its note when note is not empty.
+// withdrawn, and replaces its note when note is not empty (the engine has
+// merged the old one into it).
 func (tx *Tx) RetireDecision(ctx context.Context, t sdd.TenantID, id, replacedBy int64, note string) error {
 	withdrawn := 0
 	if replacedBy == 0 {

@@ -211,9 +211,9 @@ func TestReviewPageListsRetiredDecisionsApart(t *testing.T) {
 	f := newDecisionService()
 	f.decisions = append(f.decisions,
 		sdd.Decision{ID: 5, Spec: "alpha", Question: "Replaced one?", Options: []string{"a", "b"}, Chosen: -1, ReplacedBy: 1},
-		sdd.Decision{ID: 6, Spec: "alpha", Question: "Withdrawn one?", Options: []string{"a", "b"}, Chosen: -1, Withdrawn: true})
+		sdd.Decision{ID: 6, Spec: "alpha", Question: "Withdrawn one?", Options: []string{"a", "b"}, Chosen: -1, Withdrawn: true, Note: "why it was asked"})
 	_, body := get(t, start(t, f, local())+"/specs/alpha/approvals")
-	wantAll(t, body, "1 open decision", "Replaced one?", "replaced by decision 1", "Withdrawn one?", "withdrawn")
+	wantAll(t, body, "1 open decision", "Replaced one?", "replaced by decision 1", "Withdrawn one?", "withdrawn", "why it was asked")
 	if strings.Contains(body, `decisions/5"`) || strings.Contains(body, `decisions/6"`) {
 		t.Errorf("a retired decision has an answer form:\n%s", body)
 	}
