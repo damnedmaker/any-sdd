@@ -11,6 +11,18 @@ import (
 
 func issueState(t *testing.T, s *store.Store) {
 	ctx := t.Context()
+	unlock, ok, err := s.LockIssues(ctx)
+	if err != nil || !ok {
+		t.Fatalf("lock: %v %v", ok, err)
+	}
+	if _, ok, err := s.LockIssues(ctx); err != nil || ok {
+		t.Errorf("a second worker got the lock: %v %v", ok, err)
+	}
+	unlock()
+	if unlock, ok, err = s.LockIssues(ctx); err != nil || !ok {
+		t.Fatalf("lock after unlock: %v %v", ok, err)
+	}
+	unlock()
 	sp, task := addSpec(t, s, tenantA, "issues")
 	write(t, s, func(tx *store.Tx) error {
 		for _, l := range []struct {

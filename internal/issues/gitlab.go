@@ -42,14 +42,16 @@ func (g *GitLab) Issue(path string) (string, int, bool) {
 func (g *GitLab) SetLabel(ctx context.Context, repo string, number int, add string, remove []string) error {
 	u := strings.TrimRight(g.URL, "/") + "/api/v4/projects/" + url.PathEscape(repo) + "/issues/" + strconv.Itoa(number)
 	body := map[string]string{}
+	// removing a label that is not there is a success, so a 404 is a missing
+	// issue or a missing right and never tolerated
 	var gone []int
 	if add != "" {
 		body["add_labels"] = add
 	} else {
-		gone = []int{http.StatusNotFound, http.StatusGone} // nothing left to clear
+		gone = []int{http.StatusGone} // deleted: nothing left to clear
 	}
 	if len(remove) > 0 {
 		body["remove_labels"] = strings.Join(remove, ",")
 	}
-	return send(ctx, g.TokenFile, http.MethodPut, u, body, gone...)
+	return send(ctx, g.TokenFile, http.MethodPut, u, body, nil, gone...)
 }

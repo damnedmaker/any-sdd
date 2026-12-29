@@ -98,6 +98,13 @@ spec:
               mountPath: /var/run/secrets/any-agents-deliver
               readOnly: true
             {{- end }}
+            {{- range $site, $s := .Values.issues }}
+            {{- if $s.token.secretName }}
+            - name: issues-{{ $site }}-token
+              mountPath: /var/run/secrets/any-sdd-issues-{{ $site }}
+              readOnly: true
+            {{- end }}
+            {{- end }}
             {{- if $feed }}
             - name: any-agents-projects
               mountPath: /var/run/secrets/any-agents-projects
@@ -129,6 +136,16 @@ spec:
                   expirationSeconds: {{ .Values.notify.token.expirationSeconds }}
                   path: token
           {{- end }}
+        {{- end }}
+        {{- range $site, $s := .Values.issues }}
+        {{- if $s.token.secretName }}
+        - name: issues-{{ $site }}-token
+          secret:
+            secretName: {{ $s.token.secretName }}
+            items:
+              - key: {{ $s.token.secretKey | quote }}
+                path: token
+        {{- end }}
         {{- end }}
         {{- if $feed }}
         - name: any-agents-projects

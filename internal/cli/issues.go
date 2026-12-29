@@ -3,6 +3,7 @@ package cli
 import (
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/szymonrychu/any-sdd/internal/config"
 	"github.com/szymonrychu/any-sdd/internal/issues"
@@ -22,5 +23,5 @@ func issueUpdater(c config.Issues, store issues.Store, all func() []sdd.TenantID
 	tenants := func() []sdd.TenantID {
 		return slices.DeleteFunc(slices.Clone(all()), func(t sdd.TenantID) bool { return !slices.Contains(c.Tenants, string(t)) })
 	}
-	return &issues.Updater{Store: store, Sites: sites, Repositories: c.Repositories, Log: log}, tenants
+	return &issues.Updater{Store: store, Sites: sites, Repositories: c.Repositories, Log: log, Pause: time.Second}, tenants
 }

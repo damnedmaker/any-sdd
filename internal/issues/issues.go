@@ -73,6 +73,8 @@ func (e *RateLimited) Error() string {
 
 // Store is the links and the update state; *engine.Engine implements it.
 type Store interface {
+	// LockIssues is false when another worker holds the lock.
+	LockIssues(ctx context.Context) (unlock func(), ok bool, err error)
 	IssueLinks(ctx context.Context, t sdd.TenantID) ([]sdd.IssueLink, error)
 	IssueUpdates(ctx context.Context, t sdd.TenantID) ([]sdd.IssueUpdate, error)
 	SaveIssueUpdate(ctx context.Context, t sdd.TenantID, u sdd.IssueUpdate) error
@@ -86,8 +88,10 @@ type Updater struct {
 	Repositories []string // allow list of host/repository; no other is ever written to
 	Log          *slog.Logger
 	Now          func() time.Time // nil means time.Now
+	Pause        time.Duration    // between two writes, as GitHub asks
 
 	paused map[string]time.Time // host to the end of its rate limit
+	wrote  bool                 // this pass has made a request
 }
 
 const (
@@ -135,119 +139,175 @@ func (u *Updater) target(key string) (Site, string, int, bool) {
 	return nil, "", 0, false
 }
 
-// Pass brings the issues of tenants up to date. A tenant not passed in is left
-// as it is. A failed write is retried by a later pass and does not stop this one.
+// state is what all tenants together say about one issue.
+type state struct {
+	want   string                           // the label the issue should carry
+	linked []sdd.TenantID                   // tenants whose links put a label on it
+	rows   map[sdd.TenantID]sdd.IssueUpdate // what each tenant says may be on it
+}
+
+// Pass brings the issues linked by tenants up to date. An issue carries one
+// label, decided over all of them; a tenant not passed in is left as it is.
+// Only one worker passes at a time. A failed write is retried by a later pass
+// and does not stop this one. When the links or rows of one tenant cannot be
+// read nothing is written, as that tenant may want any label kept.
 func (u *Updater) Pass(ctx context.Context, tenants []sdd.TenantID) error {
-	want := map[sdd.TenantID]map[string]string{}
-	elsewhere := map[string]bool{} // issues some tenant puts a label on
-	var errs []error
+	unlock, ok, err := u.Store.LockIssues(ctx)
+	if err != nil || !ok {
+		return err
+	}
+	defer unlock()
+	all := map[string]*state{}
+	at := func(k string) *state {
+		if all[k] == nil {
+			all[k] = &state{rows: map[sdd.TenantID]sdd.IssueUpdate{}}
+		}
+		return all[k]
+	}
 	for _, t := range tenants {
 		links, err := u.Store.IssueLinks(ctx, t)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("tenant %s: %w", t, err))
-			continue // without the links every label would look unwanted
+			return fmt.Errorf("tenant %s: %w", t, err)
 		}
-		want[t] = map[string]string{}
+		rows, err := u.Store.IssueUpdates(ctx, t)
+		if err != nil {
+			return fmt.Errorf("tenant %s: %w", t, err)
+		}
 		for _, l := range links {
 			k, ok := u.key(l.URL)
-			if lb := label(l); ok && rank[lb] > rank[want[t][k]] {
-				want[t][k], elsewhere[k] = lb, true
+			lb := label(l)
+			if !ok || lb == "" {
+				continue
+			}
+			s := at(k)
+			if rank[lb] > rank[s.want] {
+				s.want = lb
+			}
+			if !slices.Contains(s.linked, t) {
+				s.linked = append(s.linked, t)
 			}
 		}
-	}
-	for _, t := range tenants {
-		if want[t] == nil {
-			continue
-		}
-		if err := u.tenant(ctx, t, want[t], elsewhere); err != nil {
-			errs = append(errs, fmt.Errorf("tenant %s: %w", t, err))
+		for _, r := range rows {
+			at(r.Issue).rows[t] = r
 		}
 	}
-	return errors.Join(errs...)
-}
-
-func (u *Updater) tenant(ctx context.Context, t sdd.TenantID, want map[string]string, elsewhere map[string]bool) error {
-	list, err := u.Store.IssueUpdates(ctx, t)
-	if err != nil {
-		return err
-	}
-	rows := map[string]sdd.IssueUpdate{}
-	for _, r := range list {
-		rows[r.Issue] = r
-	}
-	keys := slices.Collect(maps.Keys(want))
-	for k := range rows {
-		if _, ok := want[k]; !ok {
-			keys = append(keys, k)
-		}
-	}
-	slices.Sort(keys)
-	for _, k := range keys {
-		row, known := rows[k]
-		row.Issue = k
-		if want[k] == "" && elsewhere[k] { // moved to another tenant: its label now
-			if err := u.Store.DeleteIssueUpdate(ctx, t, k); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := u.issue(ctx, t, row, known, want[k]); err != nil {
+	u.wrote = false
+	for _, k := range slices.Sorted(maps.Keys(all)) {
+		if err := u.issue(ctx, k, all[k]); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// issue writes want on one issue. The row is saved before the request with
-// every label that may end up there, so a crash or a half done write is undone
-// later. The returned error is one of the store.
-func (u *Updater) issue(ctx context.Context, t sdd.TenantID, row sdd.IssueUpdate, known bool, want string) error {
-	var labels []string
-	if want != "" {
-		labels = []string{want}
+// issue writes the wanted label on one issue. The rows of the tenants linking
+// it (of those that have one, when the label goes) are saved before the request
+// with every label that may end up there, so a crash or a half done write is
+// undone later. The returned error is one of the store.
+func (u *Updater) issue(ctx context.Context, key string, s *state) error {
+	owners := s.linked
+	if s.want == "" {
+		owners = slices.Sorted(maps.Keys(s.rows))
 	}
-	if known && row.Attempts == 0 && slices.Equal(row.Labels, labels) || !known && want == "" {
+	var remove []string
+	var next time.Time
+	attempts := 0
+	for _, r := range s.rows {
+		for _, l := range r.Labels {
+			if l != s.want {
+				remove = append(remove, l)
+			}
+		}
+		attempts = max(attempts, r.Attempts)
+		if r.NextAttempt.After(next) {
+			next = r.NextAttempt
+		}
+	}
+	slices.Sort(remove)
+	remove = slices.Compact(remove)
+	save := func(row sdd.IssueUpdate) error {
+		for _, t := range owners {
+			if err := u.Store.SaveIssueUpdate(ctx, t, row); err != nil {
+				return err
+			}
+		}
 		return nil
 	}
-	site, repo, n, ok := u.target(row.Issue)
+	forget := func(keep []sdd.TenantID) error {
+		for t := range s.rows {
+			if !slices.Contains(keep, t) {
+				if err := u.Store.DeleteIssueUpdate(ctx, t, key); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	settled := s.want != "" && len(remove) == 0 && !slices.ContainsFunc(owners, func(t sdd.TenantID) bool {
+		r, ok := s.rows[t]
+		return !ok || r.Attempts > 0 || len(r.Labels) == 0
+	})
+	if settled {
+		return forget(owners)
+	}
+	site, repo, n, ok := u.target(key)
 	now := time.Now
 	if u.Now != nil {
 		now = u.Now
 	}
-	if !ok || now().Before(row.NextAttempt) || now().Before(u.paused[site.Host()]) {
+	if !ok || now().Before(next) || now().Before(u.paused[site.Host()]) {
 		return nil
 	}
-	remove := slices.DeleteFunc(slices.Clone(row.Labels), func(l string) bool { return l == want })
-	row.Labels = append(slices.Clone(remove), labels...)
-	row.Attempts++
-	row.NextAttempt = time.Time{}
-	if err := u.Store.SaveIssueUpdate(ctx, t, row); err != nil {
+	row := sdd.IssueUpdate{Issue: key, Labels: slices.Clone(remove), Attempts: attempts + 1}
+	if s.want != "" {
+		row.Labels = append(row.Labels, s.want)
+	}
+	if err := save(row); err != nil {
 		return err
 	}
-	if err := site.SetLabel(ctx, repo, n, want, remove); err != nil {
+	if err := forget(owners); err != nil { // their labels are in the owners' rows now
+		return err
+	}
+	if u.wrote {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(u.Pause):
+		}
+	}
+	u.wrote = true
+	if err := site.SetLabel(ctx, repo, n, s.want, remove); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		var limited *RateLimited
 		if errors.As(err, &limited) {
-			row.NextAttempt = limited.Until
+			row.NextAttempt = now().Add(maxRetry) // a server may name any time
+			if limited.Until.Before(row.NextAttempt) {
+				row.NextAttempt = limited.Until
+			}
 			if u.paused == nil {
 				u.paused = map[string]time.Time{}
 			}
-			u.paused[site.Host()] = limited.Until
+			u.paused[site.Host()] = row.NextAttempt
 		} else {
 			row.NextAttempt = now().Add(min(firstRetry<<min(row.Attempts-1, 10), maxRetry))
 		}
 		row.LastError = err.Error()
-		u.log().Warn("issue update failed", "tenant", t, "issue", row.Issue, "attempts", row.Attempts, "err", err)
-		return u.Store.SaveIssueUpdate(ctx, t, row)
+		u.log().Warn("issue update failed", "tenants", owners, "issue", key, "attempts", row.Attempts, "err", err)
+		return save(row)
 	}
-	u.log().Info("issue updated", "tenant", t, "issue", row.Issue, "label", want)
-	if want == "" {
-		return u.Store.DeleteIssueUpdate(ctx, t, row.Issue)
+	u.log().Info("issue updated", "tenants", owners, "issue", key, "label", s.want)
+	if s.want == "" {
+		for _, t := range owners {
+			if err := u.Store.DeleteIssueUpdate(ctx, t, key); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
-	row.Labels, row.Attempts, row.LastError = labels, 0, ""
-	return u.Store.SaveIssueUpdate(ctx, t, row)
+	row.Labels, row.Attempts = []string{s.want}, 0
+	return save(row)
 }
 
 func (u *Updater) log() *slog.Logger {

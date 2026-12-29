@@ -38,7 +38,8 @@ func TestGitLabFailures(t *testing.T) {
 		"server error":      {status: 500, add: issues.LabelDone},
 		"redirect":          {status: 302, headers: map[string]string{"Location": other.URL}, add: issues.LabelDone},
 		"missing on set":    {status: 404, add: issues.LabelDone},
-		"missing on clear":  {status: 404, ok: true},
+		"missing on clear":  {status: 404}, // or no access: GitLab answers 200 for a label that is not there
+		"deleted on clear":  {status: 410, ok: true},
 		"too many requests": {status: 429, headers: map[string]string{"RateLimit-Reset": "4000000000"}, add: issues.LabelDone, limited: true},
 	} {
 		url, file, _ := standIn(t, func(w http.ResponseWriter, _ *http.Request) {

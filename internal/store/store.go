@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -43,6 +44,7 @@ type Store struct {
 	rw, ro  *sql.DB
 	pg      bool
 	version int64
+	issues  sync.Mutex // LockIssues on SQLite
 }
 
 // Tx is one transaction; its methods are the store operations.

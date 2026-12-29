@@ -37,9 +37,20 @@ func token(file string) (string, error) {
 	return t, nil
 }
 
-// send makes one API request with the bearer token. A 2xx or a status in
-// tolerate is success. No error repeats the answer of the server.
-func send(ctx context.Context, tokenFile, method, url string, body any, tolerate ...int) error {
+// statusError is an answer that is neither success nor a rate limit.
+type statusError struct {
+	method, path string
+	code         int
+}
+
+func (e *statusError) Error() string {
+	return fmt.Sprintf("%s %s: status %d", e.method, e.path, e.code)
+}
+
+// send makes one API request with the bearer token. A 2xx, decoded into out
+// when that is not nil, or a status in tolerate is success. No error repeats the
+// answer of the server.
+func send(ctx context.Context, tokenFile, method, url string, body, out any, tolerate ...int) error {
 	t, err := token(tokenFile)
 	if err != nil {
 		return err
@@ -64,22 +75,33 @@ func send(ctx context.Context, tokenFile, method, url string, body any, tolerate
 		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
-	if resp.StatusCode/100 == 2 || slices.Contains(tolerate, resp.StatusCode) {
+	answer, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return fmt.Errorf("%s %s: %w", method, req.URL.Path, err)
+	}
+	if resp.StatusCode/100 == 2 {
+		if out != nil && json.Unmarshal(answer, out) != nil {
+			return fmt.Errorf("%s %s: unreadable answer", method, req.URL.Path)
+		}
 		return nil
 	}
-	if until, ok := rateLimit(resp); ok {
+	if slices.Contains(tolerate, resp.StatusCode) {
+		return nil
+	}
+	if until, ok := rateLimit(resp, answer); ok {
 		return &RateLimited{Until: until}
 	}
-	return fmt.Errorf("%s %s: status %d", method, req.URL.Path, resp.StatusCode)
+	return &statusError{method, req.URL.Path, resp.StatusCode}
 }
 
 // rateLimit reads until when a 429, or a 403 that says so, refuses requests
-// (GitHub and GitLab headers).
-func rateLimit(resp *http.Response) (time.Time, bool) {
+// (GitHub and GitLab headers). GitHub may name its secondary limit only in the
+// answer, and then asks for a pause of a minute.
+func rateLimit(resp *http.Response, answer []byte) (time.Time, bool) {
 	h := resp.Header
+	secondary := resp.StatusCode == http.StatusForbidden && bytes.Contains(answer, []byte("secondary rate limit"))
 	spent := h.Get("X-Ratelimit-Remaining") == "0" || h.Get("Ratelimit-Remaining") == "0"
-	if resp.StatusCode != http.StatusTooManyRequests && (resp.StatusCode != http.StatusForbidden || h.Get("Retry-After") == "" && !spent) {
+	if resp.StatusCode != http.StatusTooManyRequests && (resp.StatusCode != http.StatusForbidden || h.Get("Retry-After") == "" && !spent && !secondary) {
 		return time.Time{}, false
 	}
 	if s, err := strconv.Atoi(h.Get("Retry-After")); err == nil {

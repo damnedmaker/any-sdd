@@ -33,6 +33,19 @@ notify:
     secretName: ""
     secretKey: token
 
+# Tokens for the labels on linked issues (set config.issues and add the worker
+# role to config.server.roles): the key secretKey of an existing Secret
+# secretName is mounted and the chart sets issues.<site>.token_file.
+issues:
+  github:
+    token:
+      secretName: ""
+      secretKey: token
+  gitlab:
+    token:
+      secretName: ""
+      secretKey: token
+
 # The service refuses a non-loopback listen address without OIDC unless it
 # runs with --insecure. Secure by default: set config.auth.oidc.issuer and
 # audience and config.server.public_url (with the ui role also
