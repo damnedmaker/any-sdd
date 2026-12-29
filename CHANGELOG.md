@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- A remote that refuses a request sent without a token (never logged in) now answers `login required: run 'any-sdd login'`, over CLI, MCP and web UI, not `unauthenticated`.
+- A remote that refuses a request sent without a token (never logged in) now answers `login required: run 'any-sdd login'`, over CLI and MCP, not `unauthenticated`.
 - Docs: the MCP stdio client entry sets an absolute database path, and the zip install makes `~/.local/bin` first.
 
 ### Added
