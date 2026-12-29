@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/szymonrychu/any-sdd/internal/engine"
@@ -60,6 +61,10 @@ func TestChangeAfterApprovalSendsTheSpecBack(t *testing.T) {
 		}, []string{"T-3 added: a", "T-4 added: b"}},
 		{"build task changed", update(sdd.TaskPatch{Title: &other}), []string{"T-2 changed: other"}},
 		{"build task dropped", update(sdd.TaskPatch{Status: &dropped}), []string{"T-2 dropped: wait"}},
+		{"build task added and dropped", func(t *testing.T, e *engine.Engine, _, _ sdd.Task) {
+			n := must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: "s", Title: "new"}))
+			moveTask(t, e, n.ID, sdd.TaskDropped)
+		}, []string{"T-3 added and dropped: new"}},
 		{"research task made a build task", func(t *testing.T, e *engine.Engine, _, _ sdd.Task) {
 			probe := must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: "s", Title: "probe", Labels: research}))
 			must(e.UpdateTask(t.Context(), writer, probe.ID, sdd.TaskPatch{Labels: &[]string{}}))
@@ -136,6 +141,53 @@ func TestRunningTasksFinishAndNewOnesWaitForTheNextApproval(t *testing.T) {
 		t.Fatalf("changes after the approval: %q", v.Changes)
 	}
 	moveTask(t, e, wait.ID, start)
+}
+
+// Going back to review does not unfreeze what was answered before an approval.
+func TestAnswersStayFrozenWhenTheSpecIsSentBack(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	inReview(t, e, "s")
+	d := newDecision(t, e, "s", "q?")
+	must(choose(t, e, d.ID, 0))
+	approve(t, e)
+	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "new"}))
+	moveTask(t, e, task.ID, sdd.TaskDropped)
+
+	frozen := func() {
+		t.Helper()
+		v := must(e.GetSpec(ctx, writer, "s"))
+		if !v.AnswersFrozen {
+			t.Errorf("answers of a %s spec are not marked frozen", v.Spec.Status)
+		}
+		_, err := choose(t, e, d.ID, 1)
+		wantErr(t, err, sdd.ErrConflict)
+		_, err = e.Decide(ctx, writer, d.ID, sdd.DecideInput{Withdraw: true})
+		wantErr(t, err, sdd.ErrConflict)
+		_, err = e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "again?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1, Replaces: d.ID})
+		wantErr(t, err, sdd.ErrConflict)
+	}
+	frozen() // in review
+	must(e.Approve(ctx, approver, "s", sdd.ApprovalInput{Verdict: sdd.VerdictReject}))
+	frozen() // in draft
+}
+
+// An imported spec has no approval record, its status says it was approved.
+func TestAnswersOfAnImportedApprovedSpecStayFrozen(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	admin := writer
+	admin.Admin = true
+	const origin = `"origin":{"author":"old","created_at":"2026-01-02T03:04:05Z"}`
+	line := `{"external_ref":"x:0","name":"s","title":"s","status":"approved",` + origin + `,"decisions":[{"external_ref":"x:1","question":"q?","options":["a","b"],"recommended":-1,"chosen":0,"decided":{"author":"old","created_at":"2026-01-02T03:04:05Z"},` + origin + `}]}`
+	must(e.AdminImportOrigin(ctx, admin, strings.NewReader(line)))
+	d := must(e.ListDecisions(ctx, writer, sdd.DecisionFilter{Spec: "s"}))[0]
+	must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "new"}))
+	if s := must(e.GetSpec(ctx, writer, "s")).Spec.Status; s != sdd.SpecReview {
+		t.Fatalf("status = %s", s)
+	}
+	_, err := choose(t, e, d.ID, 1)
+	wantErr(t, err, sdd.ErrConflict)
 }
 
 // A spec changed by an older version stays as it is until the next change.

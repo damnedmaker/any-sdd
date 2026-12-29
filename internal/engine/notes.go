@@ -105,7 +105,7 @@ func (e *Engine) AddDecision(ctx context.Context, p sdd.Principal, ref string, i
 			if err = replaceable(old, s); err != nil {
 				return err
 			}
-			if err = frozen(s, old, sdd.DecideInput{Withdraw: true}); err != nil {
+			if err = frozen(ctx, tx, p.TenantID, s, old, sdd.DecideInput{Withdraw: true}); err != nil {
 				return err
 			}
 		}
@@ -256,7 +256,7 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 			return fmt.Errorf("%w: decision %d is already decided", sdd.ErrConflict, id)
 		}
 		if !estimates {
-			if err := frozen(s, d, in); err != nil {
+			if err := frozen(ctx, tx, p.TenantID, s, d, in); err != nil {
 				return err
 			}
 		}
@@ -355,18 +355,20 @@ func pick(ds []sdd.Decision, id int64) (sdd.Decision, error) {
 }
 
 // frozen refuses with sdd.ErrConflict an action that changes the answer of a
-// decided decision unless the spec is a draft or in review; retiring a decided
-// decision (replaced_by, withdraw, or replaces on decision_add) or editing its
-// options changes it too. A first answer, the same choice again, and retiring
-// an open decision are allowed.
-func frozen(s sdd.Spec, d sdd.Decision, in sdd.DecideInput) error {
-	if d.Chosen < 0 && d.Answer == "" || s.Status == sdd.SpecDraft || s.Status == sdd.SpecReview {
+// decided decision once the spec is approved, also after a change sent it back;
+// retiring a decided decision (replaced_by, withdraw, or replaces on
+// decision_add) or editing its options changes it too. A first answer, the same
+// choice again, and retiring an open decision are allowed.
+func frozen(ctx context.Context, tx *store.Tx, t sdd.TenantID, s sdd.Spec, d sdd.Decision, in sdd.DecideInput) error {
+	changes := (in.Chosen != nil && *in.Chosen != d.Chosen) || (in.Answer != "" && in.Answer != d.Answer) || in.ReplacedBy != 0 || in.Withdraw || len(in.Options) > 0
+	if d.Chosen < 0 && d.Answer == "" || !changes {
 		return nil
 	}
-	if (in.Chosen != nil && *in.Chosen != d.Chosen) || (in.Answer != "" && in.Answer != d.Answer) || in.ReplacedBy != 0 || in.Withdraw || len(in.Options) > 0 {
-		return fmt.Errorf("%w: answers are frozen once the spec is approved (decision %d is decided)", sdd.ErrConflict, d.ID)
+	approved, err := wasApproved(ctx, tx, t, s)
+	if err != nil || !approved {
+		return err
 	}
-	return nil
+	return fmt.Errorf("%w: answers are frozen once the spec is approved (decision %d is decided)", sdd.ErrConflict, d.ID)
 }
 
 // locOnly reports whether in edits the options of d and differs in estimates

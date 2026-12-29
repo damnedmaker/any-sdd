@@ -38,7 +38,7 @@ type decisionView struct {
 	ParentOpt   string // text of the parent option this one hangs under
 	FollowUp    string // "Follow-up of decision N (option)", "" for a root
 	Unlocks     string // for a locked decision: what unlocks it
-	CanChange   bool   // an answered decision may change: the spec is draft or review
+	CanChange   bool   // an answered decision may change: the spec was never approved
 	Level       int
 	Kids        []*decisionView
 	Withdrawn   bool
@@ -82,7 +82,7 @@ type bodyPart struct {
 type bodyEnv struct {
 	decisions map[int64]sdd.Decision
 	ragURL    string
-	canChange bool // answers may still change: the spec is draft or review
+	canChange bool // answers may still change: the spec was never approved
 }
 
 // ragMarkdown turns each rag marker of text into a link to its document; with
@@ -188,9 +188,11 @@ func (h *handler) bodyEnvFor(r *http.Request, p sdd.Principal, spec string) (bod
 	if err != nil {
 		return bodyEnv{}, err
 	}
-	return bodyEnv{byID, h.o.RAGURL, canChangeAnswers(v.Spec.Status)}, nil
+	return bodyEnv{byID, h.o.RAGURL, canChangeAnswers(v)}, nil
 }
 
-// canChangeAnswers is true while a decided answer may still be changed (the
-// engine refuses a changed answer after review).
-func canChangeAnswers(s sdd.SpecStatus) bool { return s == sdd.SpecDraft || s == sdd.SpecReview }
+// canChangeAnswers is true while a decided answer may still be changed: draft
+// or review, and never approved before.
+func canChangeAnswers(v sdd.SpecView) bool {
+	return (v.Spec.Status == sdd.SpecDraft || v.Spec.Status == sdd.SpecReview) && !v.AnswersFrozen
+}

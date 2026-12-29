@@ -23,6 +23,22 @@ func sendBack(ctx context.Context, tx *store.Tx, p sdd.Principal, s *sdd.Spec) e
 	return nil
 }
 
+// wasApproved reports whether s is approved or was before: its status is past
+// review, or was once. An imported spec has no approval record, only that.
+func wasApproved(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec) (bool, error) {
+	if s.Status != sdd.SpecDraft && s.Status != sdd.SpecReview {
+		return true, nil
+	}
+	evs, err := tx.Events(ctx, tenant, store.EventQuery{SpecID: s.ID, Kind: sdd.EvSpecStatus})
+	return slices.ContainsFunc(evs, func(ev sdd.Event) bool {
+		switch sdd.SpecStatus(ev.Detail["to"]) {
+		case sdd.SpecApproved, sdd.SpecInProgress, sdd.SpecDone:
+			return true
+		}
+		return false
+	}), err
+}
+
 // docChanged is sendBack for a new version of a kind that approval covers.
 func docChanged(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, kind sdd.DocKind) error {
 	if kind != sdd.DocPlan && kind != sdd.DocImplPlan {
@@ -73,19 +89,15 @@ func changesSince(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, v sdd.
 	if a == nil || v.Spec.Status != sdd.SpecDraft && v.Spec.Status != sdd.SpecReview {
 		return nil, nil
 	}
-	verdicts, err := tx.Events(ctx, tenant, store.EventQuery{SpecID: v.Spec.ID, Kind: sdd.EvApproval})
+	evs, err := tx.Events(ctx, tenant, store.EventQuery{SpecID: v.Spec.ID})
 	if err != nil {
 		return nil, err
 	}
-	var seq int64
-	for _, ev := range verdicts {
+	since := 0
+	for i, ev := range evs {
 		if ev.IsApproval() {
-			seq = ev.Seq
+			since = i + 1
 		}
-	}
-	evs, err := tx.Events(ctx, tenant, store.EventQuery{SpecID: v.Spec.ID, After: seq})
-	if err != nil {
-		return nil, err
 	}
 	var out []string
 	for _, d := range v.Docs {
@@ -98,7 +110,7 @@ func changesSince(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, v sdd.
 		}
 	}
 	added, dropped, op := map[sdd.Ref]bool{}, string(sdd.TaskDropped), map[sdd.Ref]string{}
-	for _, ev := range evs {
+	for _, ev := range evs[since:] {
 		switch {
 		case ev.Kind == sdd.EvTaskCreated:
 			added[ev.Entity] = true
@@ -113,10 +125,10 @@ func changesSince(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, v sdd.
 	for _, t := range tasks {
 		o := op[t.Ref()]
 		if added[t.Ref()] {
-			if t.Status == sdd.TaskDropped {
-				continue
-			}
 			o = "added"
+			if t.Status == sdd.TaskDropped {
+				o = "added and dropped"
+			}
 		}
 		if o != "" && t.Builds() {
 			out = append(out, fmt.Sprintf("%s %s: %s", t.Ref(), o, t.Title))

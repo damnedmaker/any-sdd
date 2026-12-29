@@ -144,7 +144,7 @@ func (h *handler) decisionStep(p sdd.Principal, w http.ResponseWriter, r *http.R
 	if err != nil {
 		return err
 	}
-	f := newForest(ds, canChangeAnswers(v.Spec.Status))
+	f := newForest(ds, canChangeAnswers(v))
 	base := specURL(v.Spec.Name)
 	data := map[string]any{"Title": "Decisions of " + v.Spec.Name, "Subject": p.Subject, "Spec": v.Spec, "Open": f.Open, "Tree": base + "/approvals"}
 	var cur *decisionView
