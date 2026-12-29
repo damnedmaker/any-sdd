@@ -352,9 +352,9 @@ func textDiffers(t sdd.Task, patch sdd.TaskPatch) bool {
 
 // setTaskStatus moves t to to with task_status; starting a task of an approved
 // spec also moves the spec to in_progress, where a lost race is not an error
-// and an unfinished dependency of the spec refuses the start. A task in review
-// goes back to in_progress also while a spec approved before waits for its next
-// approval: running tasks may finish.
+// and an open decision scoped to t or an unfinished dependency of the spec
+// refuses the start. A task in review goes back to in_progress also while a
+// spec approved before waits for its next approval: running tasks may finish.
 func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t sdd.Task, to sdd.TaskStatus) error {
 	if err := sdd.TaskTransition(t.Status, to); err != nil {
 		return err
@@ -368,6 +368,9 @@ func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spe
 			if t.Status != sdd.TaskReview || lastApproval(as) == nil {
 				return err
 			}
+		}
+		if err := unasked(ctx, tx, p.TenantID, s, t); err != nil {
+			return err
 		}
 	}
 	ok, err := tx.SetTaskStatus(ctx, p.TenantID, t.ID, t.Status, to)
@@ -401,6 +404,27 @@ func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spe
 		return err
 	}
 	return event(ctx, tx, p, s, sdd.EvSpecStatus, map[string]string{"from": string(sdd.SpecApproved), "to": string(sdd.SpecInProgress)})
+}
+
+// unasked refuses to start t while an open decision is scoped to it. It locks
+// the spec, as asking does, so a question cannot slip in before the start.
+func unasked(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec, t sdd.Task) error {
+	if err := tx.LockSpec(ctx, tenant, s.ID); err != nil {
+		return err
+	}
+	ds, err := decisionsOf(ctx, tx, tenant, s)
+	if err != nil {
+		return err
+	}
+	ids := openByTask(ds)[t.Ref()]
+	if len(ids) == 0 {
+		return nil
+	}
+	q, err := pick(ds, ids[0])
+	if err != nil {
+		return err
+	}
+	return fmt.Errorf("%w: task %s cannot start: decision %d is open: %q; it waits for an answer", sdd.ErrConflict, t.Ref(), q.ID, q.Question)
 }
 
 // ListTasks lists the tenant's tasks matching f, Blocked derived and filtered last.

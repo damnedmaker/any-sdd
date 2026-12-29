@@ -202,3 +202,79 @@ func TestChangesBeforeTheUpgradeDoNotCount(t *testing.T) {
 		t.Fatalf("status = %s", s)
 	}
 }
+
+// A question asked during the work is soft: the spec stays approved and only
+// the task it belongs to waits.
+func TestQuestionAfterApprovalBlocksOnlyItsTask(t *testing.T) {
+	cases := []struct {
+		name                 string
+		onTask, inPlanOfSpec bool
+	}{
+		{name: "on a task", onTask: true},
+		{name: "on the spec"},
+		{name: "on the spec, placed in a plan card", inPlanOfSpec: true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e, _ := newEngine(t)
+			ctx := t.Context()
+			inReview(t, e, "s")
+			asked, other := newTask(t, e, "s", "asked", 0), newTask(t, e, "s", "other", 0)
+			approve(t, e)
+			ref, in := "s", sdd.DecisionInput{Question: "which?", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1}
+			if c.onTask {
+				ref = asked.Ref().String()
+			}
+			if c.inPlanOfSpec {
+				in.Card = must(e.Outline(ctx, writer, "s", sdd.CardKey{Kind: sdd.DocPlan}))[0].ID
+			}
+			must(e.AddDecision(ctx, writer, ref, in))
+			if v := must(e.GetSpec(ctx, writer, "s")); v.Spec.Status != sdd.SpecApproved || v.Changes != nil {
+				t.Fatalf("status %s, changes %q; want approved, none", v.Spec.Status, v.Changes)
+			}
+			if got := must(e.GetTask(ctx, writer, asked.ID)).Blocked; got != c.onTask {
+				t.Errorf("asked task blocked = %v, want %v", got, c.onTask)
+			}
+			if must(e.GetTask(ctx, writer, other.ID)).Blocked {
+				t.Error("other task is blocked")
+			}
+			moveTask(t, e, other.ID, sdd.TaskInProgress)
+			if !c.onTask {
+				moveTask(t, e, asked.ID, sdd.TaskInProgress)
+				return
+			}
+			_, err := e.UpdateTask(ctx, writer, asked.ID, taskStatus(sdd.TaskInProgress))
+			wantErr(t, err, sdd.ErrConflict)
+			if !strings.Contains(err.Error(), "which?") {
+				t.Errorf("err = %v, want the question named", err)
+			}
+			must(choose(t, e, must(e.GetTask(ctx, writer, asked.ID)).BlockedByDecisions[0], 0))
+			moveTask(t, e, asked.ID, sdd.TaskInProgress)
+		})
+	}
+}
+
+// A running task may finish or go back while its question is open, but does not
+// start again.
+func TestQuestionOnARunningTask(t *testing.T) {
+	e, run, wait := running(t)
+	ctx := t.Context()
+	d := newDecision(t, e, run.Ref().String(), "which?")
+	if s := must(e.GetSpec(ctx, writer, "s")).Spec.Status; s != sdd.SpecInProgress {
+		t.Fatalf("status = %s", s)
+	}
+	refused := func() {
+		t.Helper()
+		_, err := e.UpdateTask(ctx, writer, run.ID, taskStatus(sdd.TaskInProgress))
+		wantErr(t, err, sdd.ErrConflict)
+	}
+	moveTask(t, e, wait.ID, sdd.TaskInProgress)
+	moveTask(t, e, run.ID, sdd.TaskTodo)
+	refused() // from todo
+	must(choose(t, e, d.ID, 0))
+	moveTask(t, e, run.ID, sdd.TaskInProgress)
+	newDecision(t, e, run.Ref().String(), "and now?")
+	moveTask(t, e, run.ID, sdd.TaskReview)
+	refused() // from review
+	moveTask(t, e, run.ID, sdd.TaskDone)
+}
