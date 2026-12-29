@@ -42,6 +42,9 @@ type Input struct {
 	Comments  []sdd.Comment
 	Links     Links
 	RAGURL    string // any-rag base URL for rag markers; empty writes <collection>/<path>
+	// Names replaces the file name of a kind; only Export sets it, as the path
+	// is the identity of a pushed document.
+	Names map[sdd.CardKey]string
 }
 
 // Links builds UI links: Base is the public URL of the any-sdd UI (empty for
@@ -128,7 +131,10 @@ func Render(in Input) []File {
 		}
 	}
 	for _, k := range keys {
-		base := kindFile(k)
+		base := in.Names[k]
+		if base == "" {
+			base = kindFile(k)
+		}
 		latest, tree := docs[k], in.Trees[k]
 		if len(tree) == 0 {
 			if latest != nil {

@@ -23,6 +23,7 @@ Spec-driven development service, CLI and MCP server in a single binary
 * [any-sdd config](any-sdd_config.md)	 - Inspect the effective configuration
 * [any-sdd doc](any-sdd_doc.md)	 - Put, read and list the versioned documents of a spec
 * [any-sdd edge](any-sdd_edge.md)	 - Add or remove edges between specs and tasks
+* [any-sdd export](any-sdd_export.md)	 - Write one folder per spec as Markdown; comments may hold private text
 * [any-sdd graph](any-sdd_graph.md)	 - Show the task graph of a spec
 * [any-sdd history](any-sdd_history.md)	 - List history events in ascending order
 * [any-sdd login](any-sdd_login.md)	 - Sign in to the remote instance and cache the token

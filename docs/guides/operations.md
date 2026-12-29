@@ -18,6 +18,20 @@ ANY_SDD_DATABASE__URL="file:$PWD/ops.db" any-sdd migrate -o json
 
 All state is the database. Back it up with the tools of its engine: `pg_dump` (or your platform snapshots) for Postgres, a copy of the SQLite file taken while the server is stopped, or `sqlite3 <file> ".backup <copy>"`. The any-rag push cursor is a table of the same database, so a restore resumes where it left off. To move between SQLite and Postgres, or to keep an engine-neutral copy, use [admin export and import](admin-backup.md). Back up the OIDC and UI secrets with your secret manager; any-sdd holds no other secrets.
 
+## Markdown export
+
+`any-sdd export` writes one folder per spec of the tenant, archived ones included, as Markdown that any editor opens. It works on a local database and against a server (`remote.url`), and needs only the read role.
+
+    any-sdd export ./specs-export
+
+- `index.md` holds the status, every question with its options and answer, all approvals and rejections, the comments on the spec and the graph.
+- Each document kind has one `<kind>.md` (research with a topic: `research-<topic>.md`). Where the kind has cards, this is the outline of the working cards, one file each in `<kind>/`, which may hold changes not published or approved.
+- `<kind>.published.md` is the latest published version of a kind with cards. A kind without cards has it in `<kind>.md`.
+- A file name too long for a file system, or shared by two topics, is cut and ends in a short hash.
+- `tasks.md` lists the tasks, `tasks/T-<n>.md` holds one task with its comments.
+
+The folder must be empty or new. Comments, notes and answers may hold private text: check the folder before you share it. The export is one way; to keep a copy that can be imported, use [admin export and import](admin-backup.md). Older document versions, the history and subscriptions are not in it.
+
 ## Move a spec to another tenant
 
 `any-sdd admin move-spec` moves a spec with its documents, cards, tasks, comments, decisions, approvals, history, edges and subscriptions to another tenant of the same database, in one transaction. `S-` and `T-` numbers, decision ids, dates and authors stay; the spec gets the lowest rank of the new tenant.

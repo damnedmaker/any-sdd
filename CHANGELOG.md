@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `any-sdd export <dir>` writes one folder per spec as Markdown: published documents and working cards, questions with their answers, all approvals, tasks and comments. Comments may hold private text. One way only; `admin export` makes the copy that can be imported.
+
 ## v0.42.0 - 2026-12-29
 
 ### Added
