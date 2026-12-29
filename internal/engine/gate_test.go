@@ -97,11 +97,58 @@ func TestAgentApprovalHasTheSameGate(t *testing.T) {
 	ctx := t.Context()
 	inReview(t, e, "s")
 	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "t", Labels: []string{sdd.LabelResearch}}))
-	agent := who(tenantA, "w", "ap")
+	agent := who(tenantA, "w", "ap", "solo")
 	agent.Agent, agent.Session = "kagent/impl", "s1"
 	must(e.UpdateTask(ctx, agent, task.ID, taskStatus(sdd.TaskInProgress)))
 	newDecision(t, e, "s", "open?")
 	wantErr(t, approveIn(t, e, agent, "s"), sdd.ErrConflict)
+}
+
+func TestAgentApprovesOnlyInTheApprovalGroup(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		setting string
+		groups  []string
+		want    error
+	}{
+		{"setting off", "", []string{"w", "ap", "solo", ""}, sdd.ErrAgentApproval},
+		{"outside the group", "solo", []string{"w", "ap"}, sdd.ErrAgentApproval},
+		{"admin outside the group", "solo", []string{"adm"}, sdd.ErrAgentApproval},
+		{"in the group without the role", "solo", []string{"w", "solo"}, sdd.ErrForbidden},
+		{"in the group", "solo", []string{"w", "ap", "solo"}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := config.Default()
+			cfg.Database.URL = "file:" + filepath.Join(t.TempDir(), "sdd.db")
+			cfg.Access = config.Access{Writers: []string{"w"}, Approvers: []string{"ap"}, Admins: []string{"adm"}}
+			cfg.Auth.AgentApprovalGroup = tc.setting
+			e, err := engine.New(t.Context(), &cfg, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = e.Close() })
+			inReview(t, e, "s")
+			task := must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: "s", Title: "t", Labels: []string{sdd.LabelResearch}}))
+			agent := who(tenantA, tc.groups...)
+			agent.Agent = "kagent/impl"
+			must(e.UpdateTask(t.Context(), agent, task.ID, taskStatus(sdd.TaskInProgress)))
+			if tc.want == nil {
+				must(e.Approve(t.Context(), agent, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+				if as := must(e.ListApprovals(t.Context(), approver, "s")); len(as) != 1 || as[0].ByName != "agent:kagent/impl" {
+					t.Errorf("approvals = %+v, want one by the named agent", as)
+				}
+				return
+			}
+			for _, v := range []sdd.Verdict{sdd.VerdictApprove, sdd.VerdictReject} {
+				_, err := e.Approve(t.Context(), agent, "s", sdd.ApprovalInput{Verdict: v})
+				wantErr(t, err, tc.want)
+			}
+			if got := specStatus(t, e, "s"); got != sdd.SpecReview {
+				t.Errorf("status = %s, want review", got)
+			}
+			must(e.Approve(t.Context(), approver, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+		})
+	}
 }
 
 func TestRejectIsNotGated(t *testing.T) {

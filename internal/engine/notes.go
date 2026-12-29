@@ -241,8 +241,9 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 		// correcting estimates changes no choice: no agent or freeze rule applies
 		estimates := locOnly(d, in)
 		agentAnswer := p.Agent != "" && !estimates && (in.Chosen != nil || in.Answer != "" || len(in.Options) > 0)
-		if agentAnswer {
-			if err := agentOwns(ctx, tx, p, s, "decides"); err != nil {
+		// an agent in the approval group needs no started task
+		if agentAnswer && e.agentMayApprove(p) != nil {
+			if err := agentOwns(ctx, tx, p, s); err != nil {
 				return err
 			}
 		}

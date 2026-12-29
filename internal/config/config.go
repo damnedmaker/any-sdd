@@ -50,6 +50,7 @@ type Auth struct {
 	Claims Claims `koanf:"claims" yaml:"claims"` // Claim mapping.
 
 	AgentClients       map[string]string `koanf:"agent_clients" yaml:"agent_clients"`               // Token clients (the azp claim) that act for an agent, to a display name; their requests must carry X-Any-Sdd-Agent and may name their session in the auth.agent_session_header header, so that a wake receiver can reach it. Both headers are ignored on any other token's requests.
+	AgentApprovalGroup string            `koanf:"agent_approval_group" yaml:"agent_approval_group"` // Token group (after auth.claims mapping) whose agents may approve or reject a spec, on top of the approve role; empty means no agent may. Only clients listed in auth.agent_clients count as agents, any other login as a person, so it requires that list.
 	AgentSessionHeader string            `koanf:"agent_session_header" yaml:"agent_session_header"` // Name of the header that carries the calling session of an agent client; empty means X-Any-Sdd-Session.
 }
 
