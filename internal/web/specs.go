@@ -224,6 +224,7 @@ type specPage struct {
 	Steps         []step       `json:"steps"`
 	Actions       []action     `json:"actions"`
 	OpenDecisions int          `json:"open_decisions"`
+	Links         []sdd.Link   `json:"links"` // of the spec and its tasks
 }
 
 func (h *handler) buildSpecPage(ctx context.Context, p sdd.Principal, name string) (specPage, error) {
@@ -237,7 +238,11 @@ func (h *handler) buildSpecPage(ctx context.Context, p sdd.Principal, name strin
 	if err != nil {
 		return specPage{}, err
 	}
-	return specPage{View: v, Docs: docRows(v), Steps: lifecycle(v.Spec.Status), Actions: lifecycleActions(v.Spec.Status), OpenDecisions: len(open)}, nil
+	links, err := h.links(ctx, p, v.Spec.Name)
+	if err != nil {
+		return specPage{}, err
+	}
+	return specPage{View: v, Docs: docRows(v), Steps: lifecycle(v.Spec.Status), Actions: lifecycleActions(v.Spec.Status), OpenDecisions: len(open), Links: links}, nil
 }
 
 func (h *handler) specPageData(p sdd.Principal, r *http.Request) (map[string]any, error) {
@@ -264,7 +269,7 @@ func (h *handler) specPageData(p sdd.Principal, r *http.Request) (map[string]any
 			neededBy = append(neededBy, taskLink{e, nodes[e.From], refURL(e.From)})
 		}
 	}
-	return map[string]any{"DependsOn": dependsOn, "NeededBy": neededBy, "Back": specURL(d.View.Spec.Name), "Title": d.View.Spec.Name, "Subject": p.Subject, "View": d.View, "Docs": d.Docs, "Steps": d.Steps, "Actions": d.Actions, "OpenDecisions": d.OpenDecisions, "Subscriptions": subs}, nil
+	return map[string]any{"DependsOn": dependsOn, "NeededBy": neededBy, "Back": specURL(d.View.Spec.Name), "Title": d.View.Spec.Name, "Subject": p.Subject, "View": d.View, "Docs": d.Docs, "Steps": d.Steps, "Actions": d.Actions, "OpenDecisions": d.OpenDecisions, "Subscriptions": subs, "Links": d.Links, "LinkTarget": d.View.Spec.Name}, nil
 }
 
 // step is one status of the spec lifecycle stepper: Class is "past", "now" or empty.

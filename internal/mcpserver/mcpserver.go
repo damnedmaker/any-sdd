@@ -210,6 +210,14 @@ type (
 		targetIn
 		Body string `json:"body"`
 	}
+	linkAddIn struct {
+		targetIn
+		Kind sdd.LinkKind `json:"kind"`
+		URL  string       `json:"url" jsonschema:"http or https URL without a user or password"`
+	}
+	linkRemoveIn struct {
+		Link int64 `json:"link" jsonschema:"link id"`
+	}
 	decisionAddIn struct {
 		targetIn
 		Question     string   `json:"question"`
@@ -509,6 +517,16 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		v, err := svc.ListComments(ctx, p, in.Target)
 		return list(v), err
 	})
+	add(s, t, rw("link_add", "Attach a pull request, commit, CI run, release or issue URL to a spec or task. It is your claim: any-sdd does not open the URL. Links are optional and never send an approved spec back to review."), func(ctx context.Context, p sdd.Principal, in linkAddIn) (sdd.Link, error) {
+		return svc.AddLink(ctx, p, in.Target, sdd.LinkInput{Kind: in.Kind, URL: in.URL})
+	})
+	add(s, t, ro("link_list", "List the links of a task, or of a spec and all its tasks, oldest first."), func(ctx context.Context, p sdd.Principal, in targetIn) (listOut[sdd.Link], error) {
+		v, err := svc.ListLinks(ctx, p, in.Target)
+		return list(v), err
+	})
+	add(s, t, rw("link_remove", "Remove a link by its id."), func(ctx context.Context, p sdd.Principal, in linkRemoveIn) (none, error) {
+		return none{}, svc.RemoveLink(ctx, p, in.Link)
+	})
 	add(s, t, rw("decision_add", "Record a decision on a spec or task: a question with options and a recommended one. It stays open until decision_decide, unless chosen is given (an imported decision). Give card to place it in a card of the same spec: it appends the line [[decision:<id>]] to the card body, and pages and RAG show the question and answer there. Do not copy rendered decisions into documents. Give parent and parent_option to make a follow-up that stays locked until that option of the parent is chosen."), func(ctx context.Context, p sdd.Principal, in decisionAddIn) (sdd.Decision, error) {
 		di := sdd.DecisionInput{Question: in.Question, Options: in.Options, OptionLOC: in.OptionLOC, Recommended: -1, Chosen: -1, Note: in.Note, Card: in.Card, Replaces: in.Replaces, Parent: in.Parent, ParentOption: in.ParentOption}
 		if in.Recommended != nil {
@@ -647,6 +665,7 @@ var inputTypes = map[reflect.Type]*jsonschema.Schema{
 	reflect.TypeFor[sdd.DocKind]():    {Type: "string", Pattern: sdd.CustomKindPattern, Description: "plan, research, impl_plan, retro or a custom kind name"},
 	reflect.TypeFor[sdd.TaskKind]():   enum(sdd.KindTask, sdd.KindBlocker),
 	reflect.TypeFor[sdd.Relation]():   enum(sdd.RelPartOf, sdd.RelDependsOn),
+	reflect.TypeFor[sdd.LinkKind]():   enum(sdd.LinkKinds...),
 	reflect.TypeFor[sdd.Verdict]():    enum(sdd.VerdictApprove, sdd.VerdictReject),
 }
 
