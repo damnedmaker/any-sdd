@@ -156,7 +156,8 @@ func TestALinkToAMovedItemLeadsToItsTenant(t *testing.T) {
 				return
 			}
 			_, none := e.get(t, e.base+strings.Replace(tc.path, "-1", "-9", 1))
-			if strings.ReplaceAll(none, "-9", "-1") != body {
+			// Only the ids in paths: the random CSRF token may hold "-9", but never "/".
+			if strings.NewReplacer("/S-9", "/S-1", "/T-9", "/T-1").Replace(none) != body {
 				t.Errorf("the answer differs from the one for an unknown id")
 			}
 		})
