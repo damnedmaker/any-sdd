@@ -1,11 +1,11 @@
-Use any-sdd for spec-driven development: every change starts as a spec, is approved, is cut into tasks and ends with a retro. Spec arguments take the name or `S-<n>`; tasks are `T-<n>`.
+Use any-sdd for spec-driven development: every change is a spec, cut into tasks, approved and closed with a retro. Spec arguments take the name or `S-<n>`; tasks are `T-<n>`.
 
 Lifecycle:
 
-1. `spec_create` (draft), write the plan as a card tree (kind `plan`, one thought per card), `outline_publish`, move the spec to `review`.
-2. `approve` is the only way to `approved`, and open decisions block it. Approve only on the user's go-ahead (in the conversation or a standing instruction); you need the approvers group.
-3. Write the `impl_plan` the same way, then cut all tasks with `task_tree_create`.
-4. No task starts before approval, except blocker tasks and tasks labelled `research` at creation. Starting a task moves the spec to `in_progress` and makes you its owner: deliver it end to end, answer decisions within the agreed scope (say why in `note`), set it `done`, write the retro, archive it. If something blocks you, record a blocker task or an open decision, stop and tell the user.
+1. `spec_create` (draft), write `plan` and `impl_plan` as card trees (one thought per card), `outline_publish` each, cut all tasks with `task_tree_create`, move the spec to `review`.
+2. Only `approve` leads to `approved`; open decisions block it. Approve only on the user's go-ahead (in conversation or a standing instruction); you need the approvers group.
+3. Changing a plan or build task after approval sends the spec back to `review`; only running tasks go on.
+4. Before approval only blockers and tasks created with label `research` start. Starting a task moves the spec to `in_progress` and makes you its owner: deliver it end to end, answer decisions within the agreed scope (say why in `note`), set it `done`, write the retro, archive it. If blocked, record a blocker task or an open decision, stop and tell the user.
 
 Rules:
 
@@ -15,4 +15,4 @@ Rules:
 - Pick work by spec rank, lowest first; `spec_move` only when the owner asks.
 - Finish started, unblocked specs before moving to another; a task start lists them in `finish_first`.
 
-Full guide (cards, decisions, blockers, wake levels, imports): MCP resource `any-sdd://skill`, also printed by `any-sdd skills show`.
+Full guide (cards, decisions, blockers, wake levels, imports): MCP resource `any-sdd://skill`, or `any-sdd skills show`.

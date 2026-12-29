@@ -9,5 +9,5 @@ What any-sdd does not do, or does only partly.
 - **No login means no access control.** Without `auth.oidc.issuer` every caller is the local user, who holds every role by default (`local.principal.groups` can narrow that). The server then listens on loopback only, unless you pass `--insecure`.
 - **SQLite fits one replica.** Use Postgres for several.
 - **No sync between instances.** A local database and a server do not merge. [Admin backup](guides/admin-backup.md) moves one database at a time; two per-tenant SQLite files cannot be merged into one.
-- **Answers freeze at approval.** A decided decision can be changed only while the spec is in `draft` or `review`.
+- **Answers freeze at approval.** A decided decision can be changed only until the spec is first approved; a change that sends it back to `review`, or a reject after that, does not unfreeze it.
 - **Version 0.x.** Upgrades may change commands, tools and layout; read the [changelog](../CHANGELOG.md).

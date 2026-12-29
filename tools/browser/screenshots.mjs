@@ -79,9 +79,6 @@ function seed() {
   cli("outline", "import", "checkout-flow", "plan", "--file", planFile);
   cli("outline", "publish", "checkout-flow", "plan");
 
-  for (const name of ["order-emails", "gift-cards", "checkout-flow"]) cli("spec", "update", name, "--status", "review");
-  for (const name of ["gift-cards", "checkout-flow"]) cli("approve", name, "--verdict", "approve", "--note", "scope is clear");
-
   cli("task", "create", "checkout-flow", "--title", "Build the checkout page"); // T-1
   cli("task", "create", "checkout-flow", "--title", "Show the cart summary", "--part-of", "T-1"); // T-2
   cli("task", "create", "checkout-flow", "--title", "Connect the payment provider", "--part-of", "T-1"); // T-3
@@ -89,6 +86,8 @@ function seed() {
   cli("task", "create", "checkout-flow", "--title", "Sign the payment provider contract", "--kind", "blocker"); // T-5
   cli("edge", "add", "T-3", "depends_on", "T-5");
   cli("edge", "add", "T-4", "depends_on", "T-3");
+  for (const name of ["order-emails", "gift-cards", "checkout-flow"]) cli("spec", "update", name, "--status", "review");
+  for (const name of ["gift-cards", "checkout-flow"]) cli("approve", name, "--verdict", "approve", "--note", "scope is clear");
   cli("task", "update", "T-2", "--status", "in_progress");
   cli("task", "update", "T-2", "--status", "review");
   cli("task", "update", "T-2", "--status", "done");

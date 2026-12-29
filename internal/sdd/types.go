@@ -336,6 +336,12 @@ type SpecView struct {
 	Progress  Progress  `json:"progress"`
 	BlockedBy []Ref     `json:"blocked_by"`         // unsatisfied depends_on targets of the spec
 	Approval  *Approval `json:"approval,omitempty"` // latest
+	// Changes lists what differs from the last approval of a spec back in
+	// draft or review, one line each.
+	Changes []string `json:"changes_since_approval,omitempty"`
+	// AnswersFrozen is true once the spec was approved: decided answers no
+	// longer change, also while it is back in draft or review.
+	AnswersFrozen bool `json:"answers_frozen,omitempty"`
 }
 
 // ImplPlan is the structured header of an impl_plan document.

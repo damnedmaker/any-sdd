@@ -4,16 +4,16 @@ Builds on: [step 3](3-decision-tree.md)
 
 New here: the approval gate, tasks and the retro.
 
-Moving a spec to `review` publishes its cards as the plan document. **Approval** is refused while a decision is open; after step 3 none is. Then cut the work into **tasks**, and end with a **retro**, a document about what was learned. Locally you hold every role, so you may approve:
+Moving a spec to `review` publishes its cards as the plan document. Cut the work into **tasks** first, so that one approval covers both: a build task added, or a plan changed, after approval sends the spec back to `review`. **Approval** is refused while a decision is open; after step 3 none is. End with a **retro**, a document about what was learned. Locally you hold every role, so you may approve:
 
 ```sh ci
 export ANY_SDD_DATABASE__URL="file:$PWD/path.db"
-any-sdd spec update notes-page --status review
-any-sdd approve notes-page --verdict approve --note "scope is clear"
 any-sdd task create notes-page --title "Build the page"
 any-sdd task create notes-page --title "Write the template" --part-of T-1
 any-sdd task create notes-page --title "Legal sign-off" --kind blocker
 any-sdd edge add T-1 depends_on T-3
+any-sdd spec update notes-page --status review
+any-sdd approve notes-page --verdict approve --note "scope is clear"
 any-sdd task update T-2 --status in_progress
 any-sdd graph notes-page
 any-sdd task update T-2 --status review

@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -55,6 +56,32 @@ func TestAnyAgentReplacesAnAskedQuestion(t *testing.T) {
 	if got := openIDs(t, e); len(got) != 2 {
 		t.Errorf("open = %v, want %d and %d", got, next.ID, other.ID)
 	}
+}
+
+// A spec sent back to review after an approval keeps its answers frozen, and
+// an asked question added since can still be replaced by any agent.
+func TestAnAskedQuestionOnASpecSentBackIsReplaced(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	inReview(t, e, "s")
+	decided := newDecision(t, e, "s", "decided?")
+	must(choose(t, e, decided.ID, 0))
+	approve(t, e)
+	must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "new"}))
+	old := newDecision(t, e, "s", "asked?")
+	ask(t, e, old.ID)
+	if v := must(e.GetSpec(ctx, writer, "s")); v.Spec.Status != sdd.SpecReview || !v.AnswersFrozen {
+		t.Fatalf("status %s, frozen %v", v.Spec.Status, v.AnswersFrozen)
+	}
+	agent := agentOf("kagent/impl", "s1")
+
+	_, err := e.AddDecision(ctx, agent, "s", open2(decided.ID))
+	wantErr(t, err, sdd.ErrForbidden)
+	next := must(e.AddDecision(ctx, agent, "s", open2(old.ID)))
+	if got := openIDs(t, e); !slices.Equal(got, []int64{next.ID}) {
+		t.Errorf("open = %v, want %d", got, next.ID)
+	}
+	wantErr(t, approveIn(t, e, approver, "s"), sdd.ErrConflict)
 }
 
 func TestAgentWithTheRightStillAsks(t *testing.T) {

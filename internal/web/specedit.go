@@ -181,9 +181,9 @@ func (h *handler) approvalsData(p sdd.Principal, r *http.Request) (map[string]an
 	if err != nil {
 		return nil, err
 	}
-	f := newForest(ds, canChangeAnswers(v.Spec.Status))
+	f := newForest(ds, canChangeAnswers(v))
 	return map[string]any{"Title": "Review of " + name, "Subject": p.Subject, "Spec": v.Spec, "Approvals": list, "CanDecide": v.Spec.Status == sdd.SpecReview,
-		"Docs": v.Docs, "Roots": f.Roots, "Open": f.Open, "RetiredDecisions": f.Retired, "Research": research}, nil
+		"Docs": v.Docs, "Roots": f.Roots, "Open": f.Open, "RetiredDecisions": f.Retired, "Research": research, "Changes": v.Changes}, nil
 }
 
 func (h *handler) approvalsPage(p sdd.Principal, w http.ResponseWriter, r *http.Request) error {

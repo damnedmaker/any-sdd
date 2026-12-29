@@ -165,6 +165,10 @@ func TestApproveMovesReviewToApproved(t *testing.T) {
 	if out := s.mustRun("approvals", "alpha"); !strings.HasPrefix(out, "approve") {
 		t.Fatalf("approvals %q", out)
 	}
+	s.mustRun("task", "create", "alpha", "--title", "new")
+	if out := s.mustRun("spec", "get", "alpha"); !strings.Contains(out, "[review]") || !strings.Contains(out, "changed since approval:\n  T-1 added: new\n") {
+		t.Fatalf("spec get %q", out)
+	}
 	if _, err := s.run("approve", "alpha", "--verdict", "maybe"); cli.ExitCode(err) != cli.ExitUsage {
 		t.Fatalf("bad verdict err %v", err)
 	}

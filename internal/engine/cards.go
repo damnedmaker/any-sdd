@@ -381,8 +381,10 @@ func (e *Engine) PublishOutline(ctx context.Context, p sdd.Principal, ref string
 		if err != nil {
 			return err
 		}
-		d, _, err = publish(ctx, tx, p, s, key, header, note, false)
-		return err
+		if d, _, err = publish(ctx, tx, p, s, key, header, note, false); err != nil {
+			return err
+		}
+		return docChanged(ctx, tx, p, s, key.Kind)
 	})
 	return d, err
 }
@@ -433,7 +435,10 @@ func writableSpec(ctx context.Context, tx *store.Tx, t sdd.TenantID, ref string)
 	if err := writable(s); err != nil {
 		return s, err
 	}
-	return s, tx.LockSpec(ctx, t, s.ID)
+	if err := tx.LockSpec(ctx, t, s.ID); err != nil {
+		return s, err
+	}
+	return lockedSpec(ctx, tx, t, s)
 }
 
 // cardOf resolves a writable spec and one of its cards; a card of another

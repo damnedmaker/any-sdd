@@ -79,8 +79,8 @@ func TestFinishFirstRoundTrip(t *testing.T) {
 		of(c.PublishOutline(ctx, none, name, sdd.CardKey{Kind: sdd.DocPlan}, nil, "")).must(t)
 		review := sdd.SpecReview
 		of(c.UpdateSpec(ctx, none, name, sdd.SpecPatch{Status: &review})).must(t)
-		of(c.Approve(ctx, none, name, sdd.ApprovalInput{Verdict: sdd.VerdictApprove})).must(t)
 		task := of(c.CreateTask(ctx, none, sdd.TaskInput{Spec: name, Title: "one"})).must(t)
+		of(c.Approve(ctx, none, name, sdd.ApprovalInput{Verdict: sdd.VerdictApprove})).must(t)
 		start := sdd.TaskInProgress
 		got = of(c.UpdateTask(ctx, none, task.ID, sdd.TaskPatch{Status: &start})).must(t).FinishFirst
 	}

@@ -172,8 +172,8 @@ func (r *rig) toReview(name string) {
 
 func (r *rig) toInProgress(name string) {
 	ctx := r.t.Context()
-	must(r.e.Approve(ctx, owner, name, sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
 	task := must(r.e.CreateTask(ctx, owner, sdd.TaskInput{Spec: name, Title: "t"}))
+	must(r.e.Approve(ctx, owner, name, sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
 	progress := sdd.TaskInProgress
 	must(r.e.UpdateTask(ctx, owner, task.ID, sdd.TaskPatch{Status: &progress}))
 }
