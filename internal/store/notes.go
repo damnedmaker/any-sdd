@@ -165,9 +165,10 @@ func (tx *Tx) SetDecisionOptions(ctx context.Context, t sdd.TenantID, id int64, 
 	return err
 }
 
-// SetInfoRequest stores the request for more information on decision id.
-func (tx *Tx) SetInfoRequest(ctx context.Context, t sdd.TenantID, id int64, request string) error {
-	n, err := tx.exec(ctx, `UPDATE decisions SET info_request = ? WHERE tenant_id = ? AND id = ?`, request, t, id)
+// SetInfoRequest stores the request for more information and the note on
+// decision id.
+func (tx *Tx) SetInfoRequest(ctx context.Context, t sdd.TenantID, id int64, request, note string) error {
+	n, err := tx.exec(ctx, `UPDATE decisions SET info_request = ?, note = ? WHERE tenant_id = ? AND id = ?`, request, note, t, id)
 	if err == nil && n == 0 {
 		return sdd.NotFound("decision %d", id)
 	}
@@ -175,7 +176,8 @@ func (tx *Tx) SetInfoRequest(ctx context.Context, t sdd.TenantID, id int64, requ
 }
 
 // RetireDecision marks decision id as replaced by replacedBy (when not 0) or
-// withdrawn, and replaces its note when note is not empty.
+// withdrawn, and replaces its note when note is not empty (the engine has
+// kept the old one in it).
 func (tx *Tx) RetireDecision(ctx context.Context, t sdd.TenantID, id, replacedBy int64, note string) error {
 	withdrawn := 0
 	if replacedBy == 0 {

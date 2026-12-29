@@ -88,7 +88,7 @@ func TestPublishedDocShowsDecisionsAtTheirMarkers(t *testing.T) {
 	f := newDecisionService()
 	_, body := get(t, start(t, f, local())+"/specs/alpha/outline/plan/doc?version=2")
 	wantAll(t, body, "<strong>text</strong>", "Decision 1", "Which &lt;b&gt;image&lt;/b&gt;?", `name="chosen" value="0"`, `name="chosen" value="1"`,
-		`action="/specs/alpha/decisions/1"`, `>context note</textarea>`, "recommended",
+		`action="/specs/alpha/decisions/1"`, `<span class="pre">context note</span>`, "recommended",
 		"Decision 2", "approvers", "kept &lt;i&gt;note&lt;/i&gt;", "owner", "2026-12-14", "Change answer", "[[decision:99]]")
 	if strings.Contains(body, "[[decision:1]]") || strings.Contains(body, "<b>image</b>") {
 		t.Errorf("marker left in or question not escaped:\n%s", body)
@@ -211,9 +211,9 @@ func TestReviewPageListsRetiredDecisionsApart(t *testing.T) {
 	f := newDecisionService()
 	f.decisions = append(f.decisions,
 		sdd.Decision{ID: 5, Spec: "alpha", Question: "Replaced one?", Options: []string{"a", "b"}, Chosen: -1, ReplacedBy: 1},
-		sdd.Decision{ID: 6, Spec: "alpha", Question: "Withdrawn one?", Options: []string{"a", "b"}, Chosen: -1, Withdrawn: true})
+		sdd.Decision{ID: 6, Spec: "alpha", Question: "Withdrawn one?", Options: []string{"a", "b"}, Chosen: -1, Withdrawn: true, Note: "why it was asked"})
 	_, body := get(t, start(t, f, local())+"/specs/alpha/approvals")
-	wantAll(t, body, "1 open decision", "Replaced one?", "replaced by decision 1", "Withdrawn one?", "withdrawn")
+	wantAll(t, body, "1 open decision", "Replaced one?", "replaced by decision 1", "Withdrawn one?", "withdrawn", "why it was asked")
 	if strings.Contains(body, `decisions/5"`) || strings.Contains(body, `decisions/6"`) {
 		t.Errorf("a retired decision has an answer form:\n%s", body)
 	}
@@ -223,7 +223,8 @@ func TestTheFormRecordsAnOwnAnswer(t *testing.T) {
 	f := newDecisionService()
 	base := start(t, f, local())
 	_, body := get(t, base+"/specs/S-1/approvals")
-	wantAll(t, body, `<textarea name="note" class="note" maxlength="8000">`, `name="chosen" value="other"`, `name="answer"`, `/static/note.js?v=`)
+	// the stored note is shown; the field adds to it, so it starts empty
+	wantAll(t, body, `<span class="pre">context note</span>`, `<textarea name="note" class="note" maxlength="8000"></textarea>`, `name="chosen" value="other"`, `name="answer"`, `/static/note.js?v=`)
 	resp, _ := post(t, base+"/specs/alpha/decisions/1", url.Values{"chosen": {"other"}, "answer": {"neither"}, "note": {"line one\nline two"}}, "tok")
 	if resp.StatusCode != http.StatusSeeOther || len(f.decided) != 1 || f.decided[0] != "1|a:neither|line one\nline two" {
 		t.Errorf("status %d, Decide calls %q", resp.StatusCode, f.decided)

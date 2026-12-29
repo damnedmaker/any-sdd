@@ -78,7 +78,7 @@ type DecisionInput struct {
 // DecideInput is one action on a decision: choose an option (Chosen), mark it
 // replaced by another decision of the spec (ReplacedBy), withdraw it, give an
 // own Answer, Ask for more information, or give the full new list of Options.
-// Exactly one of the six is set. Note, when not empty, replaces the stored note.
+// Exactly one of the six is set. Note, when not empty, is added to the stored note.
 type DecideInput struct {
 	Chosen     *int   `json:"chosen,omitempty"`
 	Answer     string `json:"answer,omitempty"`
