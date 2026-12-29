@@ -156,7 +156,7 @@ func renderDemo(t *testing.T) map[string][]byte {
 		body = strings.ReplaceAll(body, `<button type="submit"`, `<button type="submit" disabled`)
 		body = strings.ReplaceAll(body, "<main>\n", "<main>\n<p class=\"muted\">Read-only copy with invented data. Nothing you click is saved.</p>\n")
 		// Read-only: nothing to submit to, and nothing that asks a server.
-		if strings.Count(body, `<button type="submit"`) != strings.Count(body, `<button type="submit" disabled`) ||
+		if strings.Count(body, "<button") != strings.Count(body, `<button type="submit" disabled`) ||
 			strings.Contains(body, " action=") || strings.Contains(body, " hx-") {
 			t.Errorf("%s can still send something", name)
 		}
