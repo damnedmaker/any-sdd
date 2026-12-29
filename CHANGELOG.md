@@ -5,6 +5,7 @@
 ### Added
 
 - Approvals and decision answers record and show who gave them: `agent:<name>` for an agent, else the login's `preferred_username`, else the subject. API and MCP answer `by_name` on approvals and `decided_by_name` on decisions; web, CLI and the rag push name it. Older records read `unknown`, as do answers changed by an older binary after a rollback without `migrate down`. A web session started before the upgrade records the subject until it is renewed or the person logs in again. Migration 16; admin backups made by an older version do not restore into this one.
+- **Breaking:** a binary refuses to open a database that a newer release has migrated, naming both schema versions. `database.unsafe_allow_newer_schema` (chart value `database.unsafeAllowNewerSchema`) starts anyway.
 - `any-sdd migrate down <version>` takes the local database down to a schema version. Every migration after 15 carries a Down section; earlier ones are forward-only.
 
 ## v0.39.0 - 2026-12-28

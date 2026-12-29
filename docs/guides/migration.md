@@ -8,7 +8,7 @@ What the code does:
 
 - The database migrations are embedded in the binary. Those up to schema 15 are forward-only; later ones can be reverted with `migrate down` ([operations](operations.md#migrations)).
 - Every command that opens the local database applies the pending ones, `serve` and `admin export` included. `any-sdd migrate` applies them and exits ([operations](operations.md#migrations)).
-- An older binary does not refuse a database that a newer one has migrated, so do not count on an error to stop a rollback.
+- A binary [refuses a database that a newer one has migrated](operations.md#migrations), so a rollback fails at start until the database is taken down or restored. Releases up to 0.39 have no such check and start on it.
 
 So:
 

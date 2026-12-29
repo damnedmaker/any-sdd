@@ -104,6 +104,7 @@ func Load(opts Options) (*Config, []string, error) {
 			Metadata: &md,
 			DecodeHook: mapstructure.ComposeDecodeHookFunc(
 				mapstructure.StringToTimeDurationHookFunc(),
+				mapstructure.StringToBoolHookFunc(),
 				mapstructure.StringToSliceHookFunc(","),
 			),
 		},
