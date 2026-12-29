@@ -5,6 +5,7 @@ import (
 	"io"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/szymonrychu/any-sdd/internal/sdd"
 	"github.com/szymonrychu/any-sdd/internal/store"
@@ -91,6 +92,9 @@ func Fill(t *testing.T, s *store.Store) {
 				return err
 			}
 			if _, err := tx.UpsertSubscription(ctx, tenant, sp.ID, "kagent/x", "s1", sdd.OriginReview, sdd.LevelWork, 1, "alice"); err != nil {
+				return err
+			}
+			if err := tx.SaveIssueUpdate(ctx, tenant, sdd.IssueUpdate{Issue: "example.com/o/r#1", Labels: []string{"sdd: done"}, Attempts: 1, NextAttempt: time.UnixMilli(2), LastError: "status 500"}); err != nil {
 				return err
 			}
 			return tx.SetRAGCursor(ctx, tenant, 1)

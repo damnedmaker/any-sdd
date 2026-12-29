@@ -24,6 +24,7 @@ type Config struct {
 	Views    Views    `koanf:"views" yaml:"views"`       // View-model listener.
 	RAG      RAG      `koanf:"rag" yaml:"rag"`           // any-rag push target.
 	Notify   Notify   `koanf:"notify" yaml:"notify"`     // Wake target of spec subscriptions.
+	Issues   Issues   `koanf:"issues" yaml:"issues"`     // One-way labels on linked issues.
 }
 
 // ErrInvalid marks an error caused by invalid configuration; the CLI maps it to
@@ -172,6 +173,13 @@ type Notify struct {
 	SpecURL    string            `koanf:"spec_url" yaml:"spec_url"`       // Link template of a spec page in wake messages and approval errors, {spec} is replaced by the spec name, {tenant} by the tenant, and a decision link adds #decision-<id>, so the page must render those anchors; empty means server.public_url + "/specs/{spec}" with decision links to its /approvals page (relative links when public_url is empty too).
 }
 
+// Issues configures the labels written on linked issues.
+type Issues struct {
+	Tenants      []string      `koanf:"tenants" yaml:"tenants"`           // Tenants whose issue links get a status label; empty (the default) writes nothing.
+	Repositories []string      `koanf:"repositories" yaml:"repositories"` // Repositories that may be written to, each as host/owner/name (GitLab: host/group/project); any other is never touched.
+	Interval     time.Duration `koanf:"interval" yaml:"interval"`         // Pause between update passes, at least 1s.
+}
+
 // Default returns the configuration used when nothing else is set.
 func Default() Config {
 	return Config{
@@ -186,6 +194,7 @@ func Default() Config {
 		UI:       UI{SessionKey: varOpen + envSessionKey + "}"},
 		RAG:      RAG{Collection: "sdd", Interval: 30 * time.Second},
 		Notify:   Notify{Interval: 30 * time.Second},
+		Issues:   Issues{Interval: 30 * time.Second},
 	}
 }
 
