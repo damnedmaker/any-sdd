@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"unicode/utf8"
 
@@ -325,10 +326,23 @@ func agentOwns(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, v
 	return nil
 }
 
+// agentMayApprove refuses an agent whose login is not in
+// auth.agent_approval_group; no role, admin included, stands in for the group.
+func (e *Engine) agentMayApprove(p sdd.Principal) error {
+	group := e.cfg.Auth.AgentApprovalGroup
+	if p.Agent == "" || group != "" && slices.Contains(p.Groups, group) {
+		return nil
+	}
+	return sdd.ErrAgentApproval
+}
+
 // Approve decides on a spec in review: approve moves it to approved, reject
 // back to draft. The approval snapshots the latest document versions.
 func (e *Engine) Approve(ctx context.Context, p sdd.Principal, ref string, in sdd.ApprovalInput) (a sdd.Approval, err error) {
 	if err = e.allow(p, sdd.RoleApprove); err != nil {
+		return a, err
+	}
+	if err = e.agentMayApprove(p); err != nil {
 		return a, err
 	}
 	var to sdd.SpecStatus

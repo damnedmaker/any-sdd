@@ -35,6 +35,19 @@ A client that cannot send `X-Any-Sdd-Tenant` (a claude.ai connector) uses `https
 
 Both are ignored on any other token. Starting a task or calling `subscribe` binds the session to the spec, so that a wake receiver (`notify.url`) can reach it. Such an agent approves a spec or decides only on a spec it started a task of.
 
+### Which agents may approve
+
+By default no agent may approve or reject a spec; the refusal says so. To let some do it, put their logins in a group at your identity provider and name it, as it reads after `groups_prefix` and `groups_map` ([groups](oidc-and-tenants.md)):
+
+```yaml
+auth:
+  agent_clients:
+    agent-login: Agents
+  agent_approval_group: autonomous-agents
+```
+
+The login still needs the approvers (or admins) role, and the rule above still holds. The approval is recorded as `agent:<name>`. The group belongs to the login, so agents that share one login share the right. An agent whose token client is not in `auth.agent_clients` counts as a person and is not stopped: list every client agents use. The setting without that list is refused at start.
+
 ## Waking the implementor
 
 With `notify.wake_agents` naming an agent (`<namespace>/<name>`) for the spec's tenant, any-sdd subscribes that agent to a spec at level 2 when it moves to review (and again when it is approved, if the subscription is missing); a level 2 subscription wakes on an approval verdict (approve or reject; one made this way only on approve), and its `/wake` call, or its start path (below), spawns the run. A spec label `wake:<agent>` names another agent instead (the first such label wins) and `wake:none` means nobody; any other `wake:` label is refused as invalid; for a tenant without an entry nothing is subscribed. If the label changes during review, the old agent's review subscription is ended when the spec moves to review or is approved, so exactly the resolved agent is woken. A subscription made this way has origin `review`: until the spec is approved it wakes only on the approve verdict (not on answers, comments, questions or a reject); a real `subscribe` by the agent or an approver replaces it. While the spec is `approved` or `in_progress`, a level 2 subscription is woken by status changes of the spec and its tasks, comments, new blockers, information requests and the `ready` event (the last open decision answered); a plain answer is listed in the next wake but does not wake. In the other statuses only the owner's input wakes it: an approval verdict, an information request, or a changed answer the agent already acted on (it was woken after the earlier answer, or it gave an answer itself before the change; otherwise the change is only listed). Answers change only in `draft` or `review`, because they freeze at approval. The agent's own writes and links never wake it. The message names the spec with its link, the reason (`approved`, `follow-ups answered`, `answer changed`, `information requested`, `updates`), the decisions answered since the last wake that was delivered (the first wake lists every answer), oldest answer first, with their answers and the open tasks.

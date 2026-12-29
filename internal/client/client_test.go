@@ -216,6 +216,7 @@ func TestSentinelsSurviveTheHop(t *testing.T) {
 	}{
 		{http.StatusUnauthorized, "unauthenticated", sdd.ErrUnauthenticated},
 		{http.StatusForbidden, "forbidden", sdd.ErrForbidden},
+		{http.StatusForbidden, sdd.ErrAgentApproval.Error(), sdd.ErrAgentApproval},
 		{http.StatusNotFound, "not found", sdd.ErrNotFound},
 		{http.StatusConflict, "already exists", sdd.ErrExists},
 		{http.StatusConflict, "conflict", sdd.ErrConflict},

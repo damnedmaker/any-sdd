@@ -215,6 +215,14 @@ func TestInvalidInputBodyCarriesMessage(t *testing.T) {
 	}
 }
 
+func TestAgentApprovalRefusalBodyCarriesOnlyItsText(t *testing.T) {
+	f := &fake{err: fmt.Errorf("%w: secret", sdd.ErrAgentApproval)}
+	code, body, _ := do(t, "GET", newServer(t, f, nil).URL+"/api/v1/whoami", "")
+	if code != 403 || !strings.Contains(body, "auth.agent_approval_group") || strings.Contains(body, "secret") {
+		t.Errorf("= %d %s, want 403 with the fixed text", code, body)
+	}
+}
+
 func TestRefusedBearerTokenGetsInvalidTokenChallenge(t *testing.T) {
 	deny := func(*http.Request) (sdd.Principal, error) { return sdd.Principal{}, sdd.ErrUnauthenticated }
 	ts := newServer(t, &fake{}, func(o *api.Options) {

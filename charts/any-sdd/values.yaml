@@ -44,6 +44,8 @@ insecure: false
 # The YAML config mounted at /etc/any-sdd/config.yaml. Keys are documented in
 # docs/reference/config.md. Never put secret values here: reference them as
 # ${VAR} and provide VAR through secretEnv or extraEnv.
+# Agents may not approve specs unless config.auth.agent_approval_group names a
+# token group of theirs; it needs config.auth.agent_clients.
 config:
   server:
     roles: [api, mcp]

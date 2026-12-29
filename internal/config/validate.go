@@ -85,6 +85,12 @@ func (c Config) Validate() error {
 			p.add("auth.agent_clients.%s: the client and its display name may not be empty", azp)
 		}
 	}
+	if c.Auth.AgentApprovalGroup == wildcardGroup {
+		p.add("auth.agent_approval_group: group %q is reserved for local.principal.groups", wildcardGroup)
+	}
+	if c.Auth.AgentApprovalGroup != "" && len(c.Auth.AgentClients) == 0 {
+		p.add("auth.agent_approval_group: requires auth.agent_clients, without it every agent counts as a person")
+	}
 	if h := c.Auth.AgentSessionHeader; h != "" && !headerRe.MatchString(h) {
 		p.add("auth.agent_session_header: %q must match %s", h, headerRe)
 	}

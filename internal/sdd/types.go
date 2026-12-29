@@ -104,6 +104,11 @@ var (
 	ErrNotImplemented  = errors.New("not implemented yet")
 )
 
+// ErrAgentApproval is the ErrForbidden of an agent that may not approve or
+// reject on its own. Frontends show its text, so return it as it is and keep it
+// free of request data.
+var ErrAgentApproval = fmt.Errorf("%w: an agent approves or rejects a spec only when its login is in the group named by auth.agent_approval_group; the setting is empty or this login is not in that group, so a person has to do it", ErrForbidden)
+
 // Unauthenticated is an ErrUnauthenticated carrying a reason.
 type Unauthenticated struct{ Reason string }
 

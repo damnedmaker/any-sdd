@@ -134,6 +134,9 @@ func statusErr(code int, msg string) error {
 	case http.StatusUnauthorized:
 		return &sdd.Unauthenticated{Reason: "the remote rejected the credentials (run 'any-sdd login', or set remote.token or ANY_SDD_REMOTE__TOKEN)"}
 	case http.StatusForbidden:
+		if msg == sdd.ErrAgentApproval.Error() {
+			return sdd.ErrAgentApproval
+		}
 		return fmt.Errorf("%w: %s", sdd.ErrForbidden, msg)
 	case http.StatusNotFound:
 		return fmt.Errorf("%w: %s", sdd.ErrNotFound, msg)

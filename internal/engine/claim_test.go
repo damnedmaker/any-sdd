@@ -11,7 +11,7 @@ func TestAgentClaimBound(t *testing.T) {
 	ctx := t.Context()
 	inReview(t, e, "s")
 	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "t", Labels: []string{sdd.LabelResearch}}))
-	agent := who(tenantA, "w", "ap")
+	agent := who(tenantA, "w", "ap", "solo")
 	agent.Agent, agent.Session = "kagent/impl", "s1"
 
 	_, err := e.Approve(ctx, agent, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove})
