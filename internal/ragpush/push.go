@@ -267,46 +267,18 @@ func (p *Pusher) log() *slog.Logger {
 }
 
 func (p *Pusher) pushSpec(ctx context.Context, pr sdd.Principal, name string) (int, error) {
-	v, err := p.Svc.GetSpec(ctx, pr, name)
+	in, err := Load(ctx, p.Svc, pr, name)
 	if err != nil {
 		return 0, err
 	}
-	var docs []sdd.Document
-	for _, m := range v.Docs {
-		d, err := p.Svc.GetDoc(ctx, pr, name, m.Kind, m.Version)
-		if err != nil {
-			return 0, err
-		}
-		docs = append(docs, d)
-	}
-	trees := map[sdd.CardKey][]sdd.OutlineNode{}
-	for _, k := range v.Trees {
-		if trees[k], err = p.Svc.Outline(ctx, pr, name, k); err != nil {
-			return 0, err
-		}
-	}
-	tasks, err := p.Svc.ListTasks(ctx, pr, sdd.TaskFilter{Spec: name})
-	if err != nil {
+	if in.Comments, err = p.Src.RAGComments(ctx, pr.TenantID, name); err != nil {
 		return 0, err
 	}
-	g, err := p.Svc.Graph(ctx, pr, name)
-	if err != nil {
-		return 0, err
-	}
-	decisions, err := p.Svc.ListDecisions(ctx, pr, sdd.DecisionFilter{Spec: name})
-	if err != nil {
-		return 0, err
-	}
-	comments, err := p.Src.RAGComments(ctx, pr.TenantID, name)
-	if err != nil {
-		return 0, err
-	}
-	links := Links{Base: p.UIURL, Tenant: string(pr.TenantID)}
+	in.Links, in.RAGURL = Links{Base: p.UIURL, Tenant: string(pr.TenantID)}, p.URL
 	if p.LinkTenant != nil {
-		links.Query = p.LinkTenant(pr.TenantID)
+		in.Links.Query = p.LinkTenant(pr.TenantID)
 	}
-	files := Render(Input{View: v, Docs: docs, Trees: trees, Tasks: tasks, Graph: g, Decisions: decisions, Comments: comments,
-		Links: links, RAGURL: p.URL})
+	files := Render(in)
 	if err := p.upload(ctx, pr.TenantID, files); err != nil {
 		return 0, err
 	}
