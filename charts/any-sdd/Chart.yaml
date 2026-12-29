@@ -4,9 +4,9 @@ description: "Spec-driven development store, one any-sdd service (HTTP API and M
 type: application
 version: 0.0.0
 appVersion: "0.1.0"
-home: https://github.com/szymonrychu/any-sdd
+home: https://github.com/damnedmaker/any-sdd
 sources:
-  - https://github.com/szymonrychu/any-sdd
+  - https://github.com/damnedmaker/any-sdd
 license: Apache-2.0
 annotations:
-  org.opencontainers.image.source: https://github.com/szymonrychu/any-sdd
+  org.opencontainers.image.source: https://github.com/damnedmaker/any-sdd
