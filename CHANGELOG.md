@@ -11,6 +11,10 @@
 - Linked GitLab issues get the same label (`issues.gitlab.*`).
 - The chart mounts the GitHub and GitLab tokens from existing Secrets (`issues.github.token.secretName`, `issues.gitlab.token.secretName`).
 
+### Changed
+
+- CI and release checkouts leave no GitHub token in the working copy; only the tag workflow, which pushes, keeps it.
+
 ## v0.43.1 - 2026-12-29
 
 - Images and chart are published to `ghcr.io/damnedmaker/any-sdd` and `ghcr.io/damnedmaker/charts/any-sdd`.
