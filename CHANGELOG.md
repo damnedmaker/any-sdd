@@ -4,6 +4,7 @@
 
 ### Added
 
+- `any-sdd export <dir>` writes one folder per spec as Markdown: documents, questions with their answers, all approvals, tasks and comments. Comments may hold private text. One way only; `admin export` makes the copy that can be imported.
 - `GET /api/v1/version` answers the version the server runs, behind the same authentication as the rest of `/api/v1`.
 - With `rag.url` set, `/metrics` on the views listener serves `any_sdd_rag_last_push_timestamp_seconds` and `any_sdd_rag_backlog_events` per tenant.
 
