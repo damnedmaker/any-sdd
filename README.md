@@ -4,15 +4,16 @@ The plan, the open questions and the progress of your coding agent's work, writt
 
 ## Why
 
-Agents plan in a chat window, then the reasons are gone. In any-sdd each piece of work is a **spec**: a plan, questions with options, an approval, tasks and a retro, in one database that you and your agents reach over CLI, MCP, HTTP and a web UI. A question can have follow-ups that unlock only when their option is picked:
+Agents plan in a chat window, then the reasons are gone. In any-sdd each piece of work is a **spec**: a plan, questions with options, tasks, an approval and a retro, in one database that you and your agents reach over CLI, MCP, HTTP and a web UI. A question can have follow-ups that unlock only when their option is picked:
 
 ```mermaid
 flowchart TD
   Q1{"Where do the notes come from?"}
   Q1 -->|changelog file| Q2{"Which entries are shown?"}
   Q1 -.->|written by hand, locked| Q3{"Who writes them?"}
-  Q2 --> A["Approval: only when no question is open"]
-  A --> T["Tasks, then a retro"]
+  Q2 --> C["Implementation plan and tasks"]
+  C --> A["Approval: only when no question is open"]
+  A --> T["Work on the tasks, then a retro"]
 ```
 
 ## What you get

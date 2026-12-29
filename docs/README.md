@@ -7,7 +7,7 @@ Read in this order. Each step adds one idea to the one before. Steps 1 to 4 shar
 1. [One spec with one card](quickstart/1-first-spec.md)
 2. [One decision with options](quickstart/2-decision.md)
 3. [A decision tree](quickstart/3-decision-tree.md)
-4. [Approval, tasks, retro](quickstart/4-approve-and-deliver.md)
+4. [Tasks, approval, retro](quickstart/4-approve-and-deliver.md)
 5. [An agent does it over MCP](quickstart/mcp-stdio.md)
 6. [A service for a team, with logins and tenants](quickstart/service.md)
 7. [Specs searchable in any-rag](guides/rag.md)

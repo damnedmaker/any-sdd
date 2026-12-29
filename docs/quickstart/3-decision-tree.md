@@ -40,4 +40,4 @@ The review page of the [web UI](../running/web-ui.md) draws the same kind of tre
 
 The tree can go as deep as the work needs. An agent can add these questions while it questions your plan; any-sdd stores the tree and holds back approval while a question is open.
 
-Next: [step 4, approval, tasks and retro](4-approve-and-deliver.md).
+Next: [step 4, tasks, approval and retro](4-approve-and-deliver.md).

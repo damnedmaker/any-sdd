@@ -17,7 +17,7 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | `GET /api/v1/specs/{spec}/docs/{kind}?version=` | read a document (latest by default) | 200 |
 | `POST /api/v1/specs/{spec}/docs/{kind}` | store the next version `{body,note,topic,impl_plan,split_level}` of any kind (built-in or custom); the body's headings rebuild the kind's card tree and the compiled tree is stored | 201 |
 | `GET /api/v1/specs/{spec}/docs/{kind}/versions` | list versions | 200 |
-| `GET`, `POST /api/v1/specs/{spec}/approvals` | list; approve or reject `{verdict,note}` | 200, 201 |
+| `GET`, `POST /api/v1/specs/{spec}/approvals` | list; approve or reject `{verdict,note}`; 403 for an agent outside `auth.agent_approval_group` and for a tenant in `auth.web_only_approval` (the error links the approvals page) | 200, 201 |
 | `GET /api/v1/specs/{spec}/graph` | nodes, edges, rollup and Mermaid | 200 |
 | `POST /api/v1/specs/{spec}/cards` | add one card `{kind,topic,parent,position,title,body}`; the first card of a tree is its root (`parent` 0) | 201 |
 | `POST /api/v1/specs/{spec}/cards/tree` | add nested `nodes` (`{title,body,children}`) under `parent` at `position` in one call (`kind`, `topic` pick the tree); returns the new cards depth first | 201 |
