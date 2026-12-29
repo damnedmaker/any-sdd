@@ -388,7 +388,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 	add(s, t, rw("approve", "Approve or reject a spec in review (needs the approvers group). Approve only when the user has given their go-ahead for that spec, in the conversation or as a standing instruction. Approve is refused while the spec has open decisions: the error lists them with links; answer or withdraw them first (reject is not gated)."), func(ctx context.Context, p sdd.Principal, in approveIn) (sdd.Approval, error) {
 		return svc.Approve(ctx, p, in.Spec, sdd.ApprovalInput{Verdict: in.Verdict, Note: in.Note})
 	})
-	add(s, t, rw("task_create", "Create a task or blocker in a spec."), func(ctx context.Context, p sdd.Principal, in taskCreateIn) (sdd.Task, error) {
+	add(s, t, rw("task_create", "Create a task or blocker in a spec. Label it research only if it is research: such a task, like a blocker, may start before the spec is approved, and the label can be set only here."), func(ctx context.Context, p sdd.Principal, in taskCreateIn) (sdd.Task, error) {
 		ti := sdd.TaskInput{Spec: in.Spec, Title: in.Title, Body: in.Body, Kind: in.Kind, Assignee: in.Assignee,
 			Labels: in.Labels, ExternalRef: in.ExternalRef, Status: in.Status}
 		if in.PartOf != "" {
@@ -407,7 +407,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return svc.GetTask(ctx, p, id)
 	})
-	add(s, t, rw("task_update", "Change a task's title, body, assignee or status, one step at a time: todo->in_progress|dropped, in_progress->review|todo|dropped, review->done|in_progress, dropped->todo. Read the status first; an illegal move is a conflict naming the allowed next statuses. Starting a task of an approved spec is refused while a spec that spec depends on is not done or archived. A start may answer finish_first: your other started specs with a workable task; finish those first."), func(ctx context.Context, p sdd.Principal, in taskPatchIn) (sdd.Task, error) {
+	add(s, t, rw("task_update", "Change a task's title, body, assignee or status, one step at a time: todo->in_progress|dropped, in_progress->review|todo|dropped, review->done|in_progress, dropped->todo. Read the status first; an illegal move is a conflict naming the allowed next statuses. A task of a spec not yet approved (draft or review) starts only when it is a blocker or labelled research; the research label cannot be added here. Starting a task of an approved spec is refused while a spec that spec depends on is not done or archived. A start may answer finish_first: your other started specs with a workable task; finish those first."), func(ctx context.Context, p sdd.Principal, in taskPatchIn) (sdd.Task, error) {
 		id, err := taskID(in.Task)
 		if err != nil {
 			return sdd.Task{}, err
@@ -423,7 +423,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return list(v), err
 	})
-	treeCreate := rw("task_tree_create", "Create nested tasks in one call, all or nothing: children are part_of their parent, depends_on names a key of this call or an existing T-<id> / S-<id>. Use it to cut an impl_plan into tasks.")
+	treeCreate := rw("task_tree_create", "Create nested tasks in one call, all or nothing: children are part_of their parent, depends_on names a key of this call or an existing T-<id> / S-<id>. Use it to cut an impl_plan into tasks. The research label (start before approval) can be set only at creation.")
 	treeCreate.InputSchema = taskTreeSchema
 	add(s, t, treeCreate, func(ctx context.Context, p sdd.Principal, in taskTreeIn) (listOut[sdd.Task], error) {
 		var parent sdd.TaskID

@@ -179,7 +179,7 @@ func TestAChangeOfTheAgentsOwnAnswerWakesIt(t *testing.T) {
 	ctx := t.Context()
 	r.spec("alpha")
 	r.toReview("alpha")
-	task := must(r.e.CreateTask(ctx, owner, sdd.TaskInput{Spec: "alpha", Title: "build it"}))
+	task := must(r.e.CreateTask(ctx, owner, sdd.TaskInput{Spec: "alpha", Title: "build it", Labels: []string{sdd.LabelResearch}}))
 	progress := sdd.TaskInProgress
 	me := agent(implementor, "s1")
 	must(r.e.UpdateTask(ctx, me, task.ID, sdd.TaskPatch{Status: &progress}))
