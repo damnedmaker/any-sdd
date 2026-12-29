@@ -40,6 +40,7 @@ type Input struct {
 	Graph     sdd.Graph
 	Decisions []sdd.Decision
 	Comments  []sdd.Comment
+	Attached  []sdd.Link // the links of the spec and its tasks; only Export writes them
 	Links     Links
 	RAGURL    string // any-rag base URL for rag markers; empty writes <collection>/<path>
 	// Names replaces the file name of a kind; only Export sets it, as the path

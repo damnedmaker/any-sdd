@@ -70,6 +70,13 @@ func TestChangeAfterApprovalSendsTheSpecBack(t *testing.T) {
 			must(e.UpdateTask(t.Context(), writer, probe.ID, sdd.TaskPatch{Labels: &[]string{}}))
 		}, []string{"T-3 added: probe"}},
 
+		{"link added and removed", func(t *testing.T, e *engine.Engine, _, wait sdd.Task) {
+			l := must(e.AddLink(t.Context(), writer, wait.Ref().String(), sdd.LinkInput{Kind: sdd.LinkPullRequest, URL: prURL}))
+			must(e.AddLink(t.Context(), writer, "s", sdd.LinkInput{Kind: sdd.LinkIssue, URL: prURL}))
+			if err := e.RemoveLink(t.Context(), writer, l.ID); err != nil {
+				t.Fatal(err)
+			}
+		}, nil},
 		{"task status", func(t *testing.T, e *engine.Engine, run, wait sdd.Task) {
 			moveTask(t, e, run.ID, sdd.TaskReview, sdd.TaskDone)
 			moveTask(t, e, wait.ID, sdd.TaskInProgress)

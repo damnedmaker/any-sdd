@@ -316,6 +316,27 @@ func (s *Server) routes() {
 		v, err := svc.ListComments(r.Context(), p, r.URL.Query().Get("target"))
 		return nonNil(v), err
 	})
+	h("POST /api/v1/links", 201, func(p sdd.Principal, r *http.Request) (any, error) {
+		var in struct {
+			Target string `json:"target"`
+			sdd.LinkInput
+		}
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return svc.AddLink(r.Context(), p, in.Target, in.LinkInput)
+	})
+	h("GET /api/v1/links", 200, func(p sdd.Principal, r *http.Request) (any, error) {
+		v, err := svc.ListLinks(r.Context(), p, r.URL.Query().Get("target"))
+		return nonNil(v), err
+	})
+	h("DELETE /api/v1/links/{id}", 204, func(p sdd.Principal, r *http.Request) (any, error) {
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil {
+			return nil, badRequest{"link id must be a number"}
+		}
+		return nil, svc.RemoveLink(r.Context(), p, id)
+	})
 	h("POST /api/v1/decisions", 201, func(p sdd.Principal, r *http.Request) (any, error) {
 		in := struct {
 			Target string `json:"target"`

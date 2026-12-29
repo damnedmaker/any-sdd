@@ -420,6 +420,21 @@ func (s *Service) AddComment(ctx context.Context, _ sdd.Principal, target, body 
 	return v, s.call(ctx, http.MethodPost, "/comments", nil, map[string]any{"target": target, "body": body}, &v)
 }
 
+// AddLink implements sdd.Service.
+func (s *Service) AddLink(ctx context.Context, _ sdd.Principal, target string, in sdd.LinkInput) (v sdd.Link, err error) {
+	return v, s.call(ctx, http.MethodPost, "/links", nil, map[string]any{"target": target, "kind": in.Kind, "url": in.URL}, &v)
+}
+
+// ListLinks implements sdd.Service.
+func (s *Service) ListLinks(ctx context.Context, _ sdd.Principal, target string) (v []sdd.Link, err error) {
+	return v, s.call(ctx, http.MethodGet, "/links", url.Values{"target": {target}}, nil, &v)
+}
+
+// RemoveLink implements sdd.Service.
+func (s *Service) RemoveLink(ctx context.Context, _ sdd.Principal, id int64) error {
+	return s.call(ctx, http.MethodDelete, "/links/"+strconv.FormatInt(id, 10), nil, nil, nil)
+}
+
 // ListComments implements sdd.Service.
 func (s *Service) ListComments(ctx context.Context, _ sdd.Principal, target string) (v []sdd.Comment, err error) {
 	return v, s.call(ctx, http.MethodGet, "/comments", url.Values{"target": {target}}, nil, &v)

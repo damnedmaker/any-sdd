@@ -45,7 +45,8 @@ func TestExportMarkdown(t *testing.T) {
 			}
 			for file, want := range map[string][]string{
 				"index.md": {"spec remark", "Which road?", "- south (chosen)", "On task T-1.",
-					"reject by", "too wide", "approve by", "now fine"},
+					"reject by", "too wide", "approve by", "now fine",
+					"- pull_request on T-1, claimed by ", ": https://example.com/pull/2", "- issue on the spec, claimed by "},
 				"tasks/T-1.md": {"one", "task remark"},
 				"tasks.md":     {"T-1 one"},
 				"plan.md":      {"Plan"},
@@ -104,6 +105,12 @@ func annotate(t *testing.T, s *session) {
 	}
 	for target, body := range map[string]string{"alpha": "spec remark", "T-1": "task remark"} {
 		if _, err := svc.AddComment(t.Context(), p, target, body); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for target, in := range map[string]sdd.LinkInput{"alpha": {Kind: sdd.LinkIssue, URL: "https://example.com/issues/1"},
+		"T-1": {Kind: sdd.LinkPullRequest, URL: "https://example.com/pull/2"}} {
+		if _, err := svc.AddLink(t.Context(), p, target, in); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -26,7 +26,7 @@ func newExportCmd() *cobra.Command {
 		Use:   "export <dir>",
 		Short: "Write one folder per spec as Markdown; comments may hold private text",
 		Long: "Write every spec of the tenant, archived ones included, to <dir>/<spec>/ as Markdown files that any editor opens: " +
-			"index.md (status, decisions with their options and answers, all approvals, comments), " +
+			"index.md (status, decisions with their options and answers, all approvals, comments, links), " +
 			"one <kind>.md per document kind, tasks.md and one file per task with its comments. " +
 			"Where a kind has cards, <kind>.md is the outline of the working cards in <kind>/, which may hold unpublished changes, " +
 			"and <kind>.published.md is the latest published version; without cards <kind>.md is the latest published version. " +
@@ -129,6 +129,9 @@ func exportFiles(ctx context.Context, svc sdd.Service, p sdd.Principal, name str
 			return nil, err
 		}
 		in.Comments = append(in.Comments, cs...)
+	}
+	if in.Attached, err = svc.ListLinks(ctx, p, name); err != nil {
+		return nil, err
 	}
 	approvals, err := svc.ListApprovals(ctx, p, name)
 	if err != nil {
