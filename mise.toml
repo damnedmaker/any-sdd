@@ -123,8 +123,13 @@ run = "scripts/check-zips.sh dist"
 description = "Run an image, check /readyz and create and list one spec over the API: mise run smoke:image IMAGE"
 run = "scripts/smoke-image.sh"
 
+[tasks."test:dex"]
+description = "Sign in through a real Dex and check auth.oidc.token_type_check against its tokens (needs Docker)"
+run = "scripts/dex-test.sh"
+
 [tasks."smoke:compose"]
-description = "Run examples/with-any-rag with compose, create one spec and find it with an any-rag search (ANY_SDD_IMAGE, ANY_RAG_IMAGE pick images)"
+description = "Run examples/with-any-rag with compose, create one spec and find it with an any-rag search (ANY_SDD_IMAGE, ANY_RAG_IMAGE pick images); runs test:dex first"
+depends = ["test:dex"]
 run = "scripts/smoke-compose-rag.sh"
 
 [tasks."check:chart"]
