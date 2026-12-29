@@ -37,7 +37,7 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | `GET`, `PATCH /api/v1/tasks/{id}` | read; change `title`, `body`, `assignee`, `status` (a new `title` or `body` answers 409 once work on the task has started); the answer to a start (`in_progress`) may carry `finish_first`, the caller's other in_progress specs with a workable task (a warning only). A start answers 409 while an open decision is scoped to the task (also from `review`). A start on a spec in draft or review answers 409 unless the task is a blocker or labelled `research`; that label cannot be added by a change, nor removed once the task has left `todo` or was ever started | 200 |
 | `POST /api/v1/edges` | add `{from,relation,to}` (`S-1`, `T-2`, `part_of`, `depends_on`) | 201 |
 | `DELETE /api/v1/edges?from=&relation=&to=` | remove an edge | 204 |
-| `POST /api/v1/links` | add `{target,kind,url}` to a spec or task (`T-2`); kind is `pull_request`, `commit`, `ci_run`, `release` or `issue`, url http or https without a login | 201 |
+| `POST /api/v1/links` | add `{target,kind,url}` to a spec or task (`T-2`); kind is `pull_request`, `commit`, `ci_run`, `release` or `issue`, url http or https without a login and without a credential parameter (such as `token`, `key` or `sig`) in the query or fragment | 201 |
 | `GET /api/v1/links?target=` | links of a task, or of a spec and all its tasks, oldest first | 200 |
 | `DELETE /api/v1/links/{id}` | remove a link | 204 |
 | `POST /api/v1/subscriptions` | create or reuse the subscription `{spec,agent,level}` of an agent on a spec (`level` 1 watch, 2 work, the default, 3 delivery); an agent session leaves `agent` out, an approver names it; subscribing again changes the level, clears the `origin` (`review` marks a subscription any-sdd made when the spec moved to review) and resets a failed or ended subscription | 200 |
@@ -56,6 +56,6 @@ Errors are `{"error": "<message>"}` with 400 invalid input, 401 unauthenticated,
 | Route | Purpose | Success |
 |---|---|---|
 | `GET /views/board?label=` | `{columns}`: one column per spec status, each spec with `progress`, `blocked`, its allowed `actions` and the statuses a card can move to (`moves`) | 200 |
-| `GET /views/spec/{name}` | the spec page data (`view`, `docs`, lifecycle `steps`, next-step `actions`, `open_decisions`) plus the `graph` (nodes with status class, `blocked_by`, derived `contains` edges, open `depends_on`) and the `nodes` table, and `documents` grouped by kind and topic with their versions, newest first | 200 |
-| `GET /views/task/{id}` | the task page data (`task`, `blocked_by`, `depends_on`, `required_by`, `part_of`, `children` as `{edge,other,href}`, allowed `next` statuses) plus its `comments` | 200 |
+| `GET /views/spec/{name}` | the spec page data (`view`, `docs`, lifecycle `steps`, next-step `actions`, `open_decisions`) plus the `graph` (nodes with status class, `blocked_by`, derived `contains` edges, open `depends_on`), the `nodes` table, the `links` of the spec and its tasks, and `documents` grouped by kind and topic with their versions, newest first | 200 |
+| `GET /views/task/{id}` | the task page data (`task`, `blocked_by`, `depends_on`, `required_by`, `part_of`, `children` as `{edge,other,href}`, allowed `next` statuses) plus its `comments` and `links` | 200 |
 | `GET /views/graph-style` | selectors, status colour slots as Material 3 role names, progress fill, dashed `depends_on` and the dagre layout options | 200 |

@@ -71,3 +71,38 @@ func TestLinkRefused(t *testing.T) {
 	_, err = e.AddLink(ctx, writer, "s", sdd.LinkInput{Kind: sdd.LinkCommit, URL: prURL})
 	wantErr(t, err, sdd.ErrConflict)
 }
+
+// A secret in a URL would stay in history and backups.
+func TestLinkURLWithCredentialRefused(t *testing.T) {
+	const secret = "placeholder"
+	for _, suffix := range []string{
+		"?token=", "?access_token=", "?private_token=", "?secret=", "?password=", "?key=", "?api_key=",
+		"?sig=", "?signature=", "?X-Amz-Signature=", "?X-Amz-Credential=",
+		"?pr=1&TOKEN=", "?pr=1;token=", "?%74oken=", "#access_token=", "#state=1&token=", "#/run?token=",
+	} {
+		err := sdd.LinkInput{Kind: sdd.LinkCIRun, URL: prURL + suffix + secret}.Validate()
+		if !errors.Is(err, sdd.ErrInvalid) || strings.Contains(err.Error(), secret) || strings.Contains(err.Error(), "example.com") {
+			t.Errorf("%s: err = %v", suffix, err)
+		}
+	}
+	for _, suffix := range []string{"?pr=1", "?check_suite_focus=true", "?monkey=1", "#L10", "#password"} {
+		if err := (sdd.LinkInput{Kind: sdd.LinkCIRun, URL: prURL + suffix}).Validate(); err != nil {
+			t.Errorf("%s: err = %v", suffix, err)
+		}
+	}
+}
+
+func TestLinksStayInTheirTenant(t *testing.T) {
+	onBoth(t, func(t *testing.T, e *engine.Engine) {
+		ctx := t.Context()
+		newTask(t, e, "s", "t", 0)
+		l := must(e.AddLink(ctx, writer, "s", sdd.LinkInput{Kind: sdd.LinkCommit, URL: prURL}))
+		other := who("b", "w")
+		_, err := e.ListLinks(ctx, other, "s")
+		wantErr(t, err, sdd.ErrNotFound)
+		wantErr(t, e.RemoveLink(ctx, other, l.ID), sdd.ErrNotFound)
+		if got := must(e.ListLinks(ctx, writer, "s")); len(got) != 1 {
+			t.Errorf("links = %+v", got)
+		}
+	})
+}

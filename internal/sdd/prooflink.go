@@ -45,8 +45,28 @@ type LinkInput struct {
 	URL  string   `json:"url"`
 }
 
+// credentialParams are the lower-case query or fragment parameter names that
+// carry a credential.
+var credentialParams = []string{"token", "access_token", "private_token", "secret", "password", "key", "api_key", "sig", "signature", "x-amz-signature", "x-amz-credential"}
+
+// hasCredential reports whether a query or fragment sets one of
+// credentialParams. It splits by hand: url.ParseQuery drops pairs with a ';'.
+func hasCredential(s string) bool {
+	for _, pair := range strings.FieldsFunc(s, func(r rune) bool { return r == '&' || r == ';' || r == '?' }) {
+		name, _, ok := strings.Cut(pair, "=")
+		if n, err := url.QueryUnescape(name); err == nil {
+			name = n
+		}
+		if ok && slices.Contains(credentialParams, strings.ToLower(name)) {
+			return true
+		}
+	}
+	return false
+}
+
 // Validate checks the kind and that URL is an absolute http or https URL
-// without a login, which would be stored and shown to every reader.
+// without a login or a credential parameter, which would be stored, kept in
+// history and backups, and shown to every reader.
 func (in LinkInput) Validate() error {
 	if !slices.Contains(LinkKinds, in.Kind) {
 		return fmt.Errorf("%w: link kind %q, want one of %v", ErrInvalid, in.Kind, LinkKinds)
@@ -58,6 +78,9 @@ func (in LinkInput) Validate() error {
 	u, err := url.Parse(in.URL)
 	if err != nil || u.Scheme != "https" && u.Scheme != "http" || u.Host == "" || u.User != nil {
 		return fmt.Errorf("%w: a link needs an http or https URL without a user or password", ErrInvalid)
+	}
+	if hasCredential(u.RawQuery) || hasCredential(u.EscapedFragment()) {
+		return fmt.Errorf("%w: a link URL must not carry a token, key, password or signature in its query or fragment", ErrInvalid)
 	}
 	return nil
 }
