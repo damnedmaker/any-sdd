@@ -35,6 +35,10 @@ out=$(helm template rel $chart --set notify.token.enabled=true,notify.token.secr
 grep -q 'secretName: wake' <<<"$out" || { echo "notify.token.secretName mounts no Secret" >&2; exit 1; }
 ! grep -q 'serviceAccountToken' <<<"$out" || { echo "notify.token.secretName still projects a ServiceAccount token" >&2; exit 1; }
 
+out=$(helm template rel $chart -f $pg --set database.unsafeAllowNewerSchema=true)
+n=$(grep -c 'name: ANY_SDD_DATABASE__UNSAFE_ALLOW_NEWER_SCHEMA' <<<"$out")
+[ "$n" = 2 ] || { echo "unsafeAllowNewerSchema must reach the server and the migrate initContainer" >&2; exit 1; }
+
 must_fail() {
   if helm template rel $chart $base "$@" >/dev/null 2>&1; then
     echo "expected failure: $*" >&2
