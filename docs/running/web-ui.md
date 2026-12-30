@@ -43,6 +43,8 @@ The pictures on this page come from a demo of a small web shop with invented dat
 
 ![Deliverable graph of the checkout flow: tasks joined by part-of and dependency lines, one of them a blocker](../images/web-graph.png)
 
+![Spec graph of a larger invented spec: 19 tasks in four groups, done, in progress, blocked and two blockers, joined by part-of and dependency lines](../images/web-task-graph.png)
+
 ![Task page of the task that connects the payment provider, with its status and what blocks it](../images/web-task.png)
 
 ![History page: the event log of the demo, one row per change](../images/web-history.png)

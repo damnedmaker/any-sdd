@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: a picture of the spec graph of a larger demo spec (`web-task-graph.png`).
+
 ## v0.45.0 - 2026-12-30
 
 - The image, the Helm chart and `checksums.txt` are signed with cosign (keyless); the README says how to check them. The image has the label `io.modelcontextprotocol.server.name`.

@@ -104,6 +104,42 @@ async function seedDecisions() {
   await post(`decisions/${first.id}/decide`, { chosen: 1 });
 }
 
+// One large spec for the task graph picture, seeded after the other pictures
+// are taken so they do not show it. Tasks are T-6 onwards: title, parent,
+// dependencies and how far it got.
+function seedRelaunch() {
+  const tasks = [
+    ["Product catalogue", 0, [], ""], // T-6
+    ["Import the product data", 6, [], "done"],
+    ["Build the product page", 6, [7], "done"],
+    ["Add search and filters", 6, [8], "in_progress"],
+    ["Cart and checkout", 0, [], ""], // T-10
+    ["Sign the payment contract", 0, [], "done", "blocker"],
+    ["Keep the cart between visits", 10, [], "done"],
+    ["Connect the payment provider", 10, [11], "done"],
+    ["Build the checkout page", 10, [12, 13], "in_progress"],
+    ["Order fulfilment", 0, [], ""], // T-15
+    ["Get the carrier API key", 0, [], "", "blocker"],
+    ["Print shipping labels", 15, [16], ""],
+    ["Send order emails", 15, [14], ""],
+    ["Track parcels on the order page", 15, [17], ""],
+    ["Launch", 0, [], ""], // T-20
+    ["Load test the checkout", 20, [14], ""],
+    ["Redirect the old addresses", 20, [8], "review"],
+    ["Write the help pages", 20, [], "in_progress"],
+    ["Switch the domain", 20, [21, 22], ""],
+  ];
+  cli("spec", "create", "shop-relaunch", "--title", "Relaunch the web shop");
+  tasks.forEach(([title, parent, , , kind]) =>
+    cli("task", "create", "shop-relaunch", "--title", title, ...(parent ? ["--part-of", `T-${parent}`] : []), ...(kind ? ["--kind", kind] : [])));
+  tasks.forEach(([, , deps], i) => deps.forEach((d) => cli("edge", "add", `T-${i + 6}`, "depends_on", `T-${d}`)));
+  cli("spec", "update", "shop-relaunch", "--status", "review");
+  cli("approve", "shop-relaunch", "--verdict", "approve", "--note", "scope is clear");
+  const steps = ["in_progress", "review", "done"];
+  tasks.forEach(([, , , status], i) => steps.slice(0, steps.indexOf(status) + 1)
+    .forEach((to) => cli("task", "update", `T-${i + 6}`, "--status", to)));
+}
+
 // name, route, and an element that shows the page has its content.
 const shots = [
   ["board", "/", ".bcard"],
@@ -114,6 +150,7 @@ const shots = [
   ["graph", "/specs/checkout-flow/graph", "#graph canvas"],
   ["task", "/tasks/3", "h1"],
   ["history", "/history", "tbody tr"],
+  ["task-graph", "/specs/shop-relaunch/graph", "#graph canvas"], // keep last: it seeds a spec of its own
 ];
 
 // A PNG chunk other than these could carry metadata (text, time, EXIF).
@@ -140,9 +177,14 @@ try {
   const page = await context.newPage();
   const pictures = [];
   for (const [name, route, ready] of shots) {
+    if (name === "task-graph") {
+      seedRelaunch();
+      await page.setViewportSize({ width: 1440, height: 600 });
+    }
     const res = await page.goto(new URL(route, base).href, { waitUntil: "networkidle" });
     if (!res.ok()) throw new Error(`${name}: ${route} answered ${res.status()}`);
     await page.locator(ready).first().waitFor();
+    if (name === "task-graph") await page.click("#gfull");
     const text = await page.evaluate(() =>
       [document.title, document.body.textContent, ...[...document.querySelectorAll("input, textarea, select")].map((e) => e.value)].join("\n").toLowerCase());
     // The word stays out of the message: the log may be public.
