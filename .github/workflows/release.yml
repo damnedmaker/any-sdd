@@ -68,13 +68,10 @@ jobs:
           minor=${GITHUB_REF_NAME%.*}
           [ "$(printf '%s\n' "$all" | tail -n 1)" = "$GITHUB_REF_NAME" ] && echo "TAG_LATEST=true" >> "$GITHUB_ENV" || echo "TAG_LATEST=false" >> "$GITHUB_ENV"
           [ "$(printf '%s\n' "$all" | grep -E "^${minor//./\\.}\." | tail -n 1)" = "$GITHUB_REF_NAME" ] && echo "TAG_MINOR=true" >> "$GITHUB_ENV" || echo "TAG_MINOR=false" >> "$GITHUB_ENV"
-      - name: goreleaser
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DOCKERHUB_NAMESPACE: ${{ steps.hub.outputs.enabled == 'true' && secrets.DOCKERHUB_USERNAME || '' }}
-        run: goreleaser release --clean --release-notes "$RUNNER_TEMP/notes.md"
       # Chart version and appVersion equal the release version (Q19). The chart
       # is the one in charts/any-sdd; pushing needs only GITHUB_TOKEN.
+      # It runs before goreleaser: a failed chart signature leaves no GitHub release,
+      # so a re-run repeats everything.
       - name: Publish chart to GHCR (OCI)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -87,3 +84,8 @@ jobs:
           digest=$(helm push "$RUNNER_TEMP/any-sdd-$version.tgz" oci://ghcr.io/damnedmaker/charts 2>&1 \
             | tee /dev/stderr | sed -n 's/^Digest: //p')
           cosign sign --yes "ghcr.io/damnedmaker/charts/any-sdd@$digest"
+      - name: goreleaser
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKERHUB_NAMESPACE: ${{ steps.hub.outputs.enabled == 'true' && secrets.DOCKERHUB_USERNAME || '' }}
+        run: goreleaser release --clean --release-notes "$RUNNER_TEMP/notes.md"

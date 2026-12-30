@@ -15,7 +15,7 @@ Go is required only to build from source.
 
 From source: `go install github.com/damnedmaker/any-sdd/cmd/any-sdd@latest`.
 
-Each release also publishes one zip per platform (linux, darwin and windows on amd64 and arm64) and `checksums.txt` (SHA256) on the [releases page](https://github.com/damnedmaker/any-sdd/releases). A zip holds the binary (`any-sdd`, `any-sdd.exe` on Windows), `LICENSE`, `README.md` and `THIRD_PARTY_NOTICES/`. Replace the version and platform:
+Each release also publishes one zip per platform (linux, darwin and windows on amd64 and arm64) and `checksums.txt` (SHA256) on the [releases page](https://github.com/damnedmaker/any-sdd/releases). From v0.45.0 the release is signed with cosign; [Check a release](../../README.md#check-a-release) shows how to verify it. A zip holds the binary (`any-sdd`, `any-sdd.exe` on Windows), `LICENSE`, `README.md` and `THIRD_PARTY_NOTICES/`. Replace the version and platform:
 
 ```sh
 version=0.32.0

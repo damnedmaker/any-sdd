@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.45.0 - 2026-12-30
 
 - The image, the Helm chart and `checksums.txt` are signed with cosign (keyless); the README says how to check them. The image has the label `io.modelcontextprotocol.server.name`.
 - Go module path is now `github.com/damnedmaker/any-sdd`; `go install` with the new path works from the next release on.
