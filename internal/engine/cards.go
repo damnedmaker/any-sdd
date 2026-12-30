@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // AddCard adds a card to the tree of in.Kind and in.Topic. The first card

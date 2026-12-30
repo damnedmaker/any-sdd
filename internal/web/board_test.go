@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // boardService lists specs (one per status, the in_progress one blocked, when

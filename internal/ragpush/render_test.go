@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/ragpush"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/ragpush"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")

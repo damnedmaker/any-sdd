@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/damnedmaker/any-sdd/internal/auth/authtest"
+	"github.com/damnedmaker/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/skills"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/szymonrychu/any-sdd/internal/auth/authtest"
-	"github.com/szymonrychu/any-sdd/internal/cli"
-	"github.com/szymonrychu/any-sdd/internal/skills"
 )
 
 // startServe runs the real serve command with the extra config yaml and

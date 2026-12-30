@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const cardSelect = `SELECT c.id, s.name, c.kind, c.topic, c.parent_id, c.position, c.title, c.body, c.created_by, c.created_at, c.updated_at

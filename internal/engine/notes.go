@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"unicode/utf8"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // target resolves a comment or decision target: T-<id> is a task (with its

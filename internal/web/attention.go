@@ -3,7 +3,7 @@ package web
 import (
 	"strconv"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // mark is the red "!" of a spec that waits for a person.

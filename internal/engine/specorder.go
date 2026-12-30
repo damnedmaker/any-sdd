@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 func finished(s sdd.Spec) bool { return sdd.Satisfied(sdd.NodeSpec, string(s.Status)) }

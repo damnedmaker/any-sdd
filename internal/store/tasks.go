@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // TaskQuery narrows ListTasks; zero values mean any.

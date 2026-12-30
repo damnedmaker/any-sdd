@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // registerBoard adds the board, the home page.

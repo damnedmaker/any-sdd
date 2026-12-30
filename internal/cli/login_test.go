@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/auth/authtest"
-	"github.com/szymonrychu/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/auth/authtest"
+	"github.com/damnedmaker/any-sdd/internal/cli"
 )
 
 func TestLogoutDeletesEntry(t *testing.T) {

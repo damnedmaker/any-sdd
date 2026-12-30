@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/config"
 )
 
 // CheckBind refuses a listen address reachable beyond the host unless

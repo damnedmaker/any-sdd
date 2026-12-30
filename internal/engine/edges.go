@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // AddEdge links two nodes of the tenant; part_of stays within one spec, an

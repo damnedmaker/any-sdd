@@ -5,9 +5,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/issues"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/issues"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // issueUpdater builds the label writer and, out of the tenants all returns,

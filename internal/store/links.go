@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const linkSelect = `SELECT l.id, s.name, l.task_id, l.kind, l.url, l.created_by, l.created_at

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // ImportOutline builds the tree of in.CardKey from in.Markdown, or from the

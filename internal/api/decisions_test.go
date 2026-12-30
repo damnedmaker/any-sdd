@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/api"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/api"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // decisionSvc records the input of AddDecision.

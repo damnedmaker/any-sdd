@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/cli"
 )
 
 // run executes the CLI in an isolated environment and returns stdout, stderr and the error.

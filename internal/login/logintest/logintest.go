@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/login"
+	"github.com/damnedmaker/any-sdd/internal/login"
 )
 
 // Clock is a clock that starts at the real time and only moves when advanced.

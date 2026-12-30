@@ -3,7 +3,7 @@ package web
 import (
 	"html/template"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // blockedStatus is the pseudo-status of the spec filter and icons: blocked is

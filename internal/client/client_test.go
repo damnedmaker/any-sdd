@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/api"
-	"github.com/szymonrychu/any-sdd/internal/client"
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/login"
-	"github.com/szymonrychu/any-sdd/internal/login/logintest"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/api"
+	"github.com/damnedmaker/any-sdd/internal/client"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/login"
+	"github.com/damnedmaker/any-sdd/internal/login/logintest"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // fake records each call as "Method args" and returns err.

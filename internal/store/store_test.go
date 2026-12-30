@@ -7,9 +7,9 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/store"
-	"github.com/szymonrychu/any-sdd/internal/store/storetest"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/store/storetest"
 )
 
 func open(t *testing.T, d config.Database) *store.Store {

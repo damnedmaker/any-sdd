@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/szymonrychu/any-sdd/docs/reference"
-	"github.com/szymonrychu/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/docs/reference"
+	"github.com/damnedmaker/any-sdd/internal/config"
 )
 
 // addRootFlags registers the global flags.

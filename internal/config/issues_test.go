@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/config"
 )
 
 // An allowed repository that could never be written is a mistake to report, and

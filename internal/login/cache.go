@@ -16,7 +16,7 @@ import (
 
 	"github.com/gofrs/flock"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/config"
 )
 
 // Entry is the cached credential of one remote.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // Metrics serves the state of the issue updates in the Prometheus text format,

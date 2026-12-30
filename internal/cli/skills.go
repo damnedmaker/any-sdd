@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/szymonrychu/any-sdd/internal/skills"
+	"github.com/damnedmaker/any-sdd/internal/skills"
 )
 
 func newSkillsCmd() *cobra.Command {

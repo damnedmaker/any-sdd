@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // resolveMarkers replaces each decision marker line of body with the rendered

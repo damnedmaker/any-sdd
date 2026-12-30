@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // LockIssues takes the lock that lets one worker at a time write issue labels,

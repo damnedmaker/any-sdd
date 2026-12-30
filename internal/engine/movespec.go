@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // MoveReport describes a spec moved to another tenant and the rows of each

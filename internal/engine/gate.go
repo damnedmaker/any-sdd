@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // specLink is the page of spec name of tenant t for approval errors:

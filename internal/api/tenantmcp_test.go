@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/api"
-	"github.com/szymonrychu/any-sdd/internal/auth"
-	"github.com/szymonrychu/any-sdd/internal/auth/authtest"
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/api"
+	"github.com/damnedmaker/any-sdd/internal/auth"
+	"github.com/damnedmaker/any-sdd/internal/auth/authtest"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func TestMCPTenantPathSelectsOnlyAGrantedTenant(t *testing.T) {

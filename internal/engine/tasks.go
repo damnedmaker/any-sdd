@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // CreateTask adds a todo task to a non-archived spec; PartOf links it to a

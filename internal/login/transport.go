@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/config"
 )
 
 // Transport sends the bearer token of Source with every request. On a 401 to

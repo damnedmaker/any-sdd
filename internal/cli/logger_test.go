@@ -11,7 +11,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/szymonrychu/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/cli"
 )
 
 func TestSchemaWarningUsesConfiguredLogger(t *testing.T) {

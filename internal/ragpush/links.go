@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const relDerivedFrom = "derived_from"

@@ -4,8 +4,8 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // PutDoc stores the next version of a document and rebuilds the kind's card

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // RAGCursor returns the last event seq pushed to any-rag, 0 when unset.

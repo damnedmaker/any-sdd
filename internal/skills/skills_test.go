@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/skills"
+	"github.com/damnedmaker/any-sdd/internal/skills"
 )
 
 func TestInstallWritesSkillFile(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/oidcsession"
+	"github.com/damnedmaker/any-sdd/internal/oidcsession"
 )
 
 // shortStage makes a stage of a refresh 300 ms, so that a slow issuer needs no real seconds.

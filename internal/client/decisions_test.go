@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/client"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/client"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func TestAddDecisionSendsCardOnlyWhenSet(t *testing.T) {

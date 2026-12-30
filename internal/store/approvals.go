@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const approvalSelect = `SELECT a.id, s.name, a.verdict, a.note, a.by_subject, a.by_name, a.at, a.versions FROM approvals a

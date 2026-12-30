@@ -1,4 +1,4 @@
-module github.com/szymonrychu/any-sdd
+module github.com/damnedmaker/any-sdd
 
 go 1.27.0
 

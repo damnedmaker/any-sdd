@@ -4,8 +4,8 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // linkEvent keeps the URL in the history, which outlives a removed link.

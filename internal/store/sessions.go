@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/oidcsession"
+	"github.com/damnedmaker/any-sdd/internal/oidcsession"
 )
 
 // Sessions is the store of the web UI's browser sessions (ui_sessions). The

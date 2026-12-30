@@ -3,7 +3,7 @@ package web_test
 import (
 	"context"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // The pages that show decisions list them; these fakes have none.

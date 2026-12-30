@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func TestWakeAgentOf(t *testing.T) {

@@ -3,7 +3,7 @@ package notify
 import (
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func decision(op string, kv ...string) sdd.Event {

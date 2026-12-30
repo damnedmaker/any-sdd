@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // File is one Markdown document for any-rag.

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/issues"
+	"github.com/damnedmaker/any-sdd/internal/issues"
 )
 
 func TestGitLabSetLabel(t *testing.T) {

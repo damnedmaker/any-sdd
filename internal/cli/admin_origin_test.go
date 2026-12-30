@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const originLine = `{"external_ref":"lab:S-1","name":"old","title":"Old","status":"archived","origin":{"author":"alice","created_at":"2024-01-02T03:04:05Z","updated_at":"2024-02-03T04:05:06Z"},

@@ -5,7 +5,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // taskRef is the task of a comment or decision; 0 is the spec itself.

@@ -3,8 +3,8 @@ package engine
 import (
 	"context"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // History limits: a filter without a positive limit gets historyDefault, and
