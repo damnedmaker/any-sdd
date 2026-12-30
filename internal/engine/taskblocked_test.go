@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func blockedIDs(t *testing.T, ts []sdd.Task) []sdd.TaskID {

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // TenantMCPPath is MCPPath for one tenant, for clients that cannot send

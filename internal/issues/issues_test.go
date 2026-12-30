@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/issues"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/issues"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 type memStore struct {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // writeOutline prints one line per card, indented by depth: id and title.

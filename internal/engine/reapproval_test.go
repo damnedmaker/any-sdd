@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/engine"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/engine"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // running creates spec s, approved and in progress, with a running build task

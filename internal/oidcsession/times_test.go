@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/oidcsession"
+	"github.com/damnedmaker/any-sdd/internal/oidcsession"
 )
 
 func TestRefreshExpiresInMayBeANumberAStringOrJSONNumber(t *testing.T) {

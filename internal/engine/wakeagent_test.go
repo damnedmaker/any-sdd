@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/engine"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/engine"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // wakeEngine is an engine whose notify.wake_agent is agent.

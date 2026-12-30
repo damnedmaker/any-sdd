@@ -15,13 +15,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/api"
-	"github.com/szymonrychu/any-sdd/internal/auth"
-	"github.com/szymonrychu/any-sdd/internal/auth/authtest"
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
-	"github.com/szymonrychu/any-sdd/internal/web"
+	"github.com/damnedmaker/any-sdd/internal/api"
+	"github.com/damnedmaker/any-sdd/internal/auth"
+	"github.com/damnedmaker/any-sdd/internal/auth/authtest"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/web"
 )
 
 // testKey is a placeholder session key, not a secret.

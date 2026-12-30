@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/login"
+	"github.com/damnedmaker/any-sdd/internal/login"
 )
 
 // resource records "authorization body" of each request and answers 401 to a

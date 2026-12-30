@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/api"
-	"github.com/szymonrychu/any-sdd/internal/client"
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/engine"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/api"
+	"github.com/damnedmaker/any-sdd/internal/client"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/engine"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // realServe serves a real engine through the api and returns a client for it

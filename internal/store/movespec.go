@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // MoveSpecTenant moves s with every row belonging to it from one tenant to

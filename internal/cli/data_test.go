@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/cli"
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // session runs commands against one temp data dir, so state persists between calls.

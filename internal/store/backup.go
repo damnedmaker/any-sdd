@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // Kind is the portable type of a backed-up column. JSON columns are TEXT in

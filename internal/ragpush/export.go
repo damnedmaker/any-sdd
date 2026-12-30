@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // Load reads what Render needs of one spec, except the comments and the links.

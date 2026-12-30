@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/engine"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/engine"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // specReads returns spec "s" as ListSpecs and as GetSpec answer it.

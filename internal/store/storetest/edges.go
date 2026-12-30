@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 func task(id sdd.TaskID) sdd.Ref { return sdd.Ref{Type: sdd.NodeTask, ID: int64(id)} }

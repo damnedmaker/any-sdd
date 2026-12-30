@@ -3,8 +3,8 @@ package engine_test
 import (
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/engine"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/engine"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // The any-rag push of the new tenant finds a moved spec by an event newer than

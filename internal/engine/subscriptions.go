@@ -8,8 +8,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // subscriber resolves who a Subscribe call is for and checks the caller may

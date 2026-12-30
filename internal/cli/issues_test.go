@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // An absent tenant is not one without links: its labels must not be removed.

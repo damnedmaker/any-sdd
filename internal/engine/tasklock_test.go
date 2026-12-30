@@ -3,7 +3,7 @@ package engine_test
 import (
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func TestTaskTextIsLockedOnceWorkStarted(t *testing.T) {

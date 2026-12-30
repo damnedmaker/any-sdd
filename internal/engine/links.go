@@ -3,8 +3,8 @@ package engine
 import (
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // LinkTenant is the tenant links name: t when the server is configured for

@@ -31,7 +31,7 @@ flowchart TD
 
 Install with Go (no cgo), from a [release zip](docs/running/install.md), or use the image `ghcr.io/damnedmaker/any-sdd`:
 
-    go install github.com/szymonrychu/any-sdd/cmd/any-sdd@latest
+    go install github.com/damnedmaker/any-sdd/cmd/any-sdd@latest
 
 Then, in an empty folder ([step 1](docs/quickstart/1-first-spec.md)):
 

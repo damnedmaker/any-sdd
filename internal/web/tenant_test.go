@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // betaGamma signs in a login granted beta and gamma and picks tenant.

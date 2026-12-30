@@ -14,14 +14,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/api"
-	"github.com/szymonrychu/any-sdd/internal/cli"
-	"github.com/szymonrychu/any-sdd/internal/client"
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/engine"
-	"github.com/szymonrychu/any-sdd/internal/login"
-	"github.com/szymonrychu/any-sdd/internal/login/logintest"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/api"
+	"github.com/damnedmaker/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/client"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/engine"
+	"github.com/damnedmaker/any-sdd/internal/login"
+	"github.com/damnedmaker/any-sdd/internal/login/logintest"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // loggedInRemote serves a real engine behind the fake issuer's access tokens

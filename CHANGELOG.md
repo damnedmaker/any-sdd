@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Go module path is now `github.com/damnedmaker/any-sdd`; `go install` with the new path works from the next release on.
+
 ## v0.44.0 - 2026-12-29
 
 ### Added

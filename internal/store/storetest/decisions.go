@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 func decisionRetire(t *testing.T, s *store.Store) {

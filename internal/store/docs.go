@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // docTable maps a document kind to its append-only table and kind-only

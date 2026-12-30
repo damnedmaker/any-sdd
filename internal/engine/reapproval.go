@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // sendBack moves s, read under the spec lock, back to review when it was

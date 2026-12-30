@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func TestNoBuildTaskStartsBeforeApproval(t *testing.T) {

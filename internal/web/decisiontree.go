@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // fillTreeHint sets where a follow-up hangs (the parent option) and, when it

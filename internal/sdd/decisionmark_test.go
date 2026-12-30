@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func TestSplitDecisions(t *testing.T) {

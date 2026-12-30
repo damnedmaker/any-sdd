@@ -8,8 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/szymonrychu/any-sdd/internal/cli"
-	"github.com/szymonrychu/any-sdd/internal/client"
+	"github.com/damnedmaker/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/client"
 )
 
 func main() {

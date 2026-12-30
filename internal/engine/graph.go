@@ -3,8 +3,8 @@ package engine
 import (
 	"context"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // blockers returns the edges touching refs and, per node, its unsatisfied

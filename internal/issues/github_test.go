@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/issues"
+	"github.com/damnedmaker/any-sdd/internal/issues"
 )
 
 const testToken = "placeholder-token"

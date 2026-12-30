@@ -1,6 +1,6 @@
 package engine
 
-import "github.com/szymonrychu/any-sdd/internal/sdd"
+import "github.com/damnedmaker/any-sdd/internal/sdd"
 
 // estimate returns the lines changed for base plus the options of ds, the
 // decisions of one spec: the chosen option of a decided question, the smallest

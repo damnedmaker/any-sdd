@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 type specDocsService struct {

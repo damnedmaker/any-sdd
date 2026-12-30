@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/engine"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/engine"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func taskStatus(s sdd.TaskStatus) sdd.TaskPatch { return sdd.TaskPatch{Status: &s} }

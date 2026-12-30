@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const tenantParam = "tenant"

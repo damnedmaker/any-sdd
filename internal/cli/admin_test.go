@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/cli"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func seeded(t *testing.T) *session {

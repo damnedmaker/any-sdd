@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/auth/authtest"
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/oidcsession"
-	"github.com/szymonrychu/any-sdd/internal/oidcsession/storetest"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/auth/authtest"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/oidcsession"
+	"github.com/damnedmaker/any-sdd/internal/oidcsession/storetest"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 func openSQLite(t *testing.T) *store.Store {

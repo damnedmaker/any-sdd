@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/auth"
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/engine"
-	"github.com/szymonrychu/any-sdd/internal/login"
-	"github.com/szymonrychu/any-sdd/internal/migrations"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/auth"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/engine"
+	"github.com/damnedmaker/any-sdd/internal/login"
+	"github.com/damnedmaker/any-sdd/internal/migrations"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // TestDexLogin signs in through a running Dex (testdata/dex.yaml, started by

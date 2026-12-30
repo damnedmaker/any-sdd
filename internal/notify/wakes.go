@@ -3,7 +3,7 @@ package notify
 import (
 	"slices"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func isLink(k sdd.EventKind) bool { return k == sdd.EvEdgeAdded || k == sdd.EvEdgeRemoved }

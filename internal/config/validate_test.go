@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/config"
 )
 
 func TestValidateRejects(t *testing.T) {

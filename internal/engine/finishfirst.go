@@ -4,8 +4,8 @@ import (
 	"context"
 	"slices"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // finishFirst names the in_progress specs other than started that are p's and

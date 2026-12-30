@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // settleWindow holds back fresh events: events.at is the transaction start on

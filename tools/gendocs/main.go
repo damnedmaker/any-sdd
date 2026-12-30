@@ -15,11 +15,11 @@ import (
 	"github.com/invopop/jsonschema"
 	"github.com/spf13/cobra/doc"
 
-	"github.com/szymonrychu/any-sdd/internal/cli"
-	"github.com/szymonrychu/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/config"
 )
 
-const modulePath = "github.com/szymonrychu/any-sdd"
+const modulePath = "github.com/damnedmaker/any-sdd"
 
 var durationType = reflect.TypeOf(time.Duration(0))
 

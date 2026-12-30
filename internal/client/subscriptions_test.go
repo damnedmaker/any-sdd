@@ -3,7 +3,7 @@ package client_test
 import (
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 func TestSubscriptionsRoundTripOverTheAPI(t *testing.T) {

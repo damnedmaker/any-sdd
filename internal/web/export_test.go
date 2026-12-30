@@ -3,7 +3,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // NewWithPostPage is New plus POST /_test/post, a page that exists only to

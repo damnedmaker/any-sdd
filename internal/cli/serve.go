@@ -13,18 +13,18 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/szymonrychu/any-sdd/internal/api"
-	"github.com/szymonrychu/any-sdd/internal/auth"
-	"github.com/szymonrychu/any-sdd/internal/config"
-	"github.com/szymonrychu/any-sdd/internal/engine"
-	"github.com/szymonrychu/any-sdd/internal/issues"
-	"github.com/szymonrychu/any-sdd/internal/mcpserver"
-	"github.com/szymonrychu/any-sdd/internal/notify"
-	"github.com/szymonrychu/any-sdd/internal/ragpush"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/skills"
-	"github.com/szymonrychu/any-sdd/internal/tenancyfeed"
-	"github.com/szymonrychu/any-sdd/internal/web"
+	"github.com/damnedmaker/any-sdd/internal/api"
+	"github.com/damnedmaker/any-sdd/internal/auth"
+	"github.com/damnedmaker/any-sdd/internal/config"
+	"github.com/damnedmaker/any-sdd/internal/engine"
+	"github.com/damnedmaker/any-sdd/internal/issues"
+	"github.com/damnedmaker/any-sdd/internal/mcpserver"
+	"github.com/damnedmaker/any-sdd/internal/notify"
+	"github.com/damnedmaker/any-sdd/internal/ragpush"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/skills"
+	"github.com/damnedmaker/any-sdd/internal/tenancyfeed"
+	"github.com/damnedmaker/any-sdd/internal/web"
 )
 
 // WithOnListen registers a callback that serve calls with the bound address

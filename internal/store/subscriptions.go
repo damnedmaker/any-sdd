@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const subscriptionSelect = `SELECT u.id, u.spec_id, s.name, u.agent, u.session, u.origin, u.level, u.state, u.cursor, u.woke_to, u.pending_from, u.pending_to,

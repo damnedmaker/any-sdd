@@ -8,7 +8,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const (

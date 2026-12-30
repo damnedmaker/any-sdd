@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/szymonrychu/any-sdd/internal/api"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/api"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 type views struct {

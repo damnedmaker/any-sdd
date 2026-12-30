@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // registerSpecEdit adds creating, editing, status changes and approvals.

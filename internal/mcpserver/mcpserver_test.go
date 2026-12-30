@@ -15,8 +15,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/szymonrychu/any-sdd/internal/mcpserver"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/mcpserver"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // fakeSvc embeds the interface: a test overrides only what it calls, any other

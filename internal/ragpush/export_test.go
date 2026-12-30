@@ -6,8 +6,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/szymonrychu/any-sdd/internal/ragpush"
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/ragpush"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // Export shortens and disambiguates file names; Render, which the push uses,

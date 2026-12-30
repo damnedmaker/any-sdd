@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const edgeSelect = `SELECT from_type, from_id, relation, to_type, to_id FROM edges WHERE tenant_id = ?`

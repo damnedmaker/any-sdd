@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
-	"github.com/szymonrychu/any-sdd/internal/store"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 func addCard(t *testing.T, s *store.Store, tenant sdd.TenantID, spec sdd.SpecID, in sdd.CardInput) sdd.Card {

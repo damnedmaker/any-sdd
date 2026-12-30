@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/skills"
+	"github.com/damnedmaker/any-sdd/internal/skills"
 )
 
 // Clients cut server instructions after about 2,100 characters.

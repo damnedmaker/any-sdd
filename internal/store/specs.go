@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 const specCols = `id, name, title, status, labels, external_ref, priority, created_by, created_at, updated_at, base_loc`

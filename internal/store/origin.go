@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // Origin is who made an imported row, and when, in its source system.

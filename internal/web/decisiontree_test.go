@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // treeService is a spec with decision 1 (roots), follow-ups 2 (under option 1,

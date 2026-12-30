@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/backup"
+	"github.com/damnedmaker/any-sdd/internal/backup"
 )
 
 type entry struct{ name, body string }

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/szymonrychu/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
 // registerOutline adds the document view of a card tree and its publish form.

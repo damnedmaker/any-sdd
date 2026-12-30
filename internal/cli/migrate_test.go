@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/szymonrychu/any-sdd/internal/cli"
+	"github.com/damnedmaker/any-sdd/internal/cli"
 )
 
 func TestMigrateCreatesDatabaseAndExits(t *testing.T) {
