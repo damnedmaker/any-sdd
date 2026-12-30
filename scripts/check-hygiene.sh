@@ -11,7 +11,7 @@ bad() { echo "hygiene: $*" >&2; fail=1; }
 # Hosts in tracked text files. github.com, gitlab.com and the registries are limited to the
 # owner paths this project uses; Go module paths in .go, go.mod and go.sum are
 # covered by `go list -m all` below and the licenses job.
-public='www.apache.org|json-schema.org|www.w3.org|api.github.com' # w3.org: the SVG namespace; api.github.com: issue labels
+public='www.apache.org|json-schema.org|www.w3.org|api.github.com|token.actions.githubusercontent.com' # w3.org: the SVG namespace; api.github.com: issue labels; token.actions: the signing issuer in README
 # The README lists the other any projects, one line each, so their public
 # repositories may be linked. Links only: the module check below still holds.
 siblings='any-rag|any-skills|any-secrets|any-agents-session-operator|any-agents-matrix-connector'
