@@ -16,5 +16,10 @@ DROP TABLE todo_numbers;
 
 -- +goose Down
 -- The numbers stay: the older schema only asks that they differ between to-dos.
--- Its own counter moves past them.
+-- Its own counter moves past them. Events name them bare again, as the older
+-- release compares them.
+UPDATE events SET detail = json_set(detail, '$.todo', substr(json_extract(detail, '$.todo'), 3))
+    WHERE kind = 'todo' AND json_extract(detail, '$.todo') LIKE 'T-%';
+UPDATE events SET detail = json_set(detail, '$.unblocked_by', 'to-do ' || substr(json_extract(detail, '$.unblocked_by'), 9))
+    WHERE kind = 'decision' AND json_extract(detail, '$.unblocked_by') LIKE 'to-do T-%';
 UPDATE sqlite_sequence SET seq = MAX(seq, (SELECT COALESCE(MAX(id), 0) FROM todos)) WHERE name = 'todos';

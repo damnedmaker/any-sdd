@@ -37,7 +37,7 @@ type principalService struct {
 	fakeService
 	mu  sync.Mutex
 	got sdd.Principal
-	in  sdd.TenantID // the one tenant that has S-1 and T-1
+	in  sdd.TenantID // the one tenant that has S-1, task T-1 and to-do T-1
 }
 
 func (s *principalService) GetSpec(ctx context.Context, p sdd.Principal, ref string) (sdd.SpecView, error) {
@@ -57,6 +57,14 @@ func (s *principalService) GetTask(_ context.Context, p sdd.Principal, id sdd.Ta
 		return sdd.Task{}, sdd.ErrNotFound
 	}
 	return sdd.Task{ID: id, Spec: "alpha"}, nil
+}
+
+// The to-do is found only by a list of every state: the menu count stays 0.
+func (s *principalService) ListTodos(_ context.Context, p sdd.Principal, f sdd.TodoFilter) ([]sdd.Todo, error) {
+	if f.State != "" || p.TenantID != s.in {
+		return nil, nil
+	}
+	return []sdd.Todo{{ID: 1, Spec: "alpha", State: sdd.TodoOpen}}, nil
 }
 
 func (s *principalService) ListSpecs(ctx context.Context, p sdd.Principal, f sdd.SpecFilter) ([]sdd.Spec, error) {

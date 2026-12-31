@@ -534,7 +534,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 	add(s, t, rw("todo_add", "Put a to-do on a person's list: a step of a spec that only a person can do and that can be done now; a later step stays written in its task. Name the tasks that wait for it and go on with the others. It gets a T-number like a task and the url of its page: give that link when you ask for the step. A choice a person must make is a decision_add, and a wait on a date, soak, release or another agent's work is the spec's waiting note (spec_update), not a to-do. An agent may only add to a spec it has started a task of. It never sends an approved spec back to review; only a person ticks it."), func(ctx context.Context, p sdd.Principal, in todoAddIn) (sdd.Todo, error) {
 		return svc.AddTodo(ctx, p, in.Target, sdd.TodoInput{Title: in.Title, Body: in.Body, Tasks: in.Tasks})
 	})
-	add(s, t, ro("todo_list", "List to-dos, the steps only a person can do, by spec rank and then age."), func(ctx context.Context, p sdd.Principal, in todoListIn) (listOut[sdd.Todo], error) {
+	add(s, t, ro("todo_list", "List to-dos, the steps only a person can do, by spec rank and then age. The id n of a to-do is its T-n."), func(ctx context.Context, p sdd.Principal, in todoListIn) (listOut[sdd.Todo], error) {
 		v, err := svc.ListTodos(ctx, p, sdd.TodoFilter{Spec: in.Spec, State: in.State})
 		return list(v), err
 	})
