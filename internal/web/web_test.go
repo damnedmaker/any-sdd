@@ -250,14 +250,29 @@ func TestCSRFGuardOnPost(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = resp.Body.Close()
-	var tok string
-	for _, c := range resp.Cookies() {
-		if c.Name == "anysdd_csrf" {
-			tok = c.Value
+	// A token that the browser drops or withholds gets replaced, and open pages then fail.
+	issued := func(resp *http.Response) string {
+		for _, c := range resp.Cookies() {
+			if c.Name == "anysdd_csrf" {
+				if c.SameSite != http.SameSiteLaxMode || c.MaxAge <= 0 {
+					t.Errorf("csrf cookie is not Lax and persistent: %s", c)
+				}
+				return c.Value
+			}
 		}
-	}
-	if tok == "" {
 		t.Fatal("no csrf cookie issued")
+		return ""
+	}
+	tok := issued(resp)
+	again, _ := http.NewRequest(http.MethodGet, ts.URL+"/specs", nil)
+	again.AddCookie(&http.Cookie{Name: "anysdd_csrf", Value: tok})
+	resp, err = http.DefaultClient.Do(again)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if got := issued(resp); got != tok {
+		t.Errorf("renewed token = %q, want %q", got, tok)
 	}
 	post := func(cookie, field, site string) int {
 		req, _ := http.NewRequest(http.MethodPost, ts.URL+"/_test/post", strings.NewReader(url.Values{"csrf": {field}}.Encode()))

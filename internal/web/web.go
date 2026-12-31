@@ -38,6 +38,9 @@ const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 's
 
 const csrfCookie = "anysdd_csrf"
 
+// csrfMaxAge is one year in seconds, counted from the last page view.
+const csrfMaxAge = 365 * 24 * 60 * 60
+
 // Options configure New.
 type Options struct {
 	Service sdd.Service
@@ -230,15 +233,20 @@ func (h *handler) checkCSRF(r *http.Request) error {
 	return nil
 }
 
-// csrfToken returns the request's token, issuing the cookie when absent.
+// csrfToken returns the request's token, a new one when absent, and (re)sets
+// the cookie, so that its lifetime slides. A browser session cookie or a Strict
+// one gets dropped or withheld, and the new token breaks every open page.
 func csrfToken(w http.ResponseWriter, r *http.Request) string {
-	if c, err := r.Cookie(csrfCookie); err == nil && c.Value != "" {
-		return c.Value
+	var tok string
+	if c, err := r.Cookie(csrfCookie); err == nil {
+		tok = c.Value
 	}
-	b := make([]byte, 32)
-	_, _ = rand.Read(b)
-	tok := base64.RawURLEncoding.EncodeToString(b)
-	http.SetCookie(w, &http.Cookie{Name: csrfCookie, Value: tok, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil})
+	if tok == "" {
+		b := make([]byte, 32)
+		_, _ = rand.Read(b)
+		tok = base64.RawURLEncoding.EncodeToString(b)
+	}
+	http.SetCookie(w, &http.Cookie{Name: csrfCookie, Value: tok, Path: "/", MaxAge: csrfMaxAge, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil})
 	return tok
 }
 

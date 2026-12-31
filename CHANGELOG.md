@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## v0.45.1 - 2026-12-31
+
+- Web UI: pages left open no longer fail with "missing or wrong CSRF token" after a browser restart or after opening the UI through a link from another site.
 - Docs: a picture of the spec graph of a larger demo spec (`web-task-graph.png`).
 
 ## v0.45.0 - 2026-12-30
