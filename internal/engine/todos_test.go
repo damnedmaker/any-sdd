@@ -173,3 +173,27 @@ func TestTodosAreListedBySpecPriorityThenAge(t *testing.T) {
 		t.Fatalf("order = %v, want %v", got, want)
 	}
 }
+
+func TestOpenTodosOfAnArchivedSpecAreNotListed(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	newTodo(t, e)
+	must(e.UpdateSpec(ctx, writer, "s", status(sdd.SpecArchived)))
+	if got := must(e.ListTodos(ctx, writer, sdd.TodoFilter{State: sdd.TodoOpen})); len(got) != 0 {
+		t.Fatalf("open = %+v", got)
+	}
+}
+
+func TestAFullNoteDropsItsOldestTextInsteadOfRefusing(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	d, _ := newTodo(t, e)
+	for _, c := range []string{"a", "b", "c", "d", "e"} {
+		must(e.TodoProblem(ctx, writer, d.ID, strings.Repeat(c, 2000)))
+	}
+	must(e.WithdrawTodo(ctx, writer, d.ID, "gone"))
+	got := must(e.ReopenTodo(ctx, writer, d.ID, "redo"))
+	if len([]rune(got.Note)) != 8000 || !strings.HasSuffix(got.Note, "e\n\ngone\n\nredo") || strings.Contains(got.Note, "a") {
+		t.Fatalf("note of %d runes ends %q", len([]rune(got.Note)), got.Note[max(0, len(got.Note)-20):])
+	}
+}

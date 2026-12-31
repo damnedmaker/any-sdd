@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -21,11 +22,8 @@ func todoEvent(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, i
 // mayAddTodo lets a person, and an agent that started a task of s, put an item
 // on the person's list.
 func mayAddTodo(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec) error {
-	if p.Agent == "" {
-		return nil
-	}
-	ok, err := tx.StartedTask(ctx, p.TenantID, s.ID, p)
-	if err == nil && !ok {
+	err := agentOwns(ctx, tx, p, s)
+	if errors.Is(err, sdd.ErrForbidden) {
 		err = sdd.ErrTodoAgent
 	}
 	return err
@@ -45,7 +43,7 @@ func (e *Engine) AddTodo(ctx context.Context, p sdd.Principal, ref string, in sd
 		if err != nil {
 			return err
 		}
-		if err := writable(s); err != nil {
+		if s, err = writableSpec(ctx, tx, p.TenantID, s.Name); err != nil {
 			return err
 		}
 		if err := mayAddTodo(ctx, tx, p, s); err != nil {
@@ -138,35 +136,25 @@ func (e *Engine) changeTodo(ctx context.Context, p sdd.Principal, id int64, note
 		if d, err = tx.GetTodo(ctx, p.TenantID, id); err != nil {
 			return err
 		}
-		s, err := tx.SpecByName(ctx, p.TenantID, d.Spec)
+		s, err := writableSpec(ctx, tx, p.TenantID, d.Spec)
 		if err != nil {
-			return err
-		}
-		if err := writable(s); err != nil {
 			return err
 		}
 		if err := c.allowed(ctx, tx, p, s); err != nil {
 			return err
 		}
 		// read again under the lock: two changes would both see the old state
-		if err := tx.LockSpec(ctx, p.TenantID, s.ID); err != nil {
-			return err
-		}
 		if d, err = tx.GetTodo(ctx, p.TenantID, id); err != nil {
 			return err
 		}
 		if !slices.Contains(c.from, d.State) {
 			return fmt.Errorf("%w: to-do %d is %s", sdd.ErrConflict, id, d.State)
 		}
-		kept, err := keepNote(d.Note, note)
-		if err != nil {
-			return err
-		}
 		doneBy := ""
 		if c.to == sdd.TodoDone {
 			doneBy = p.Who()
 		}
-		if err := tx.SetTodo(ctx, p.TenantID, id, c.to, kept, doneBy); err != nil {
+		if err := tx.SetTodo(ctx, p.TenantID, id, c.to, appendNote(d.Note, note), doneBy); err != nil {
 			return err
 		}
 		if d, err = tx.GetTodo(ctx, p.TenantID, id); err != nil {
@@ -175,4 +163,17 @@ func (e *Engine) changeTodo(ctx context.Context, p sdd.Principal, id int64, note
 		return todoEvent(ctx, tx, p, s, id, c.op, note)
 	})
 	return d, err
+}
+
+// appendNote puts added below old. Unlike keepNote it never refuses: a to-do
+// whose note is full loses its oldest text, which the events still hold.
+func appendNote(old, added string) string {
+	switch {
+	case added == "" || added == old:
+		return old
+	case old == "":
+		return added
+	}
+	r := []rune(old + "\n\n" + added)
+	return string(r[max(0, len(r)-8000):])
 }

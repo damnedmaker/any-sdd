@@ -41,10 +41,12 @@ func (tx *Tx) GetTodo(ctx context.Context, t sdd.TenantID, id int64) (sdd.Todo, 
 }
 
 // ListTodos returns the to-dos of spec (0 for all) in state ("" for any), by
-// the rank of their spec, oldest first within one.
+// the rank of their spec, oldest first within one. Open to-dos of an archived
+// spec are left out when state is open: nobody can tick or withdraw them.
 func (tx *Tx) ListTodos(ctx context.Context, t sdd.TenantID, spec sdd.SpecID, state sdd.TodoState) ([]sdd.Todo, error) {
-	return collect(ctx, tx, scanTodo, todoSelect+` AND (? = 0 OR d.spec_id = ?) AND (? = '' OR d.state = ?) ORDER BY s.priority, s.id, d.id`,
-		t, spec, spec, state, state)
+	return collect(ctx, tx, scanTodo, todoSelect+` AND (? = 0 OR d.spec_id = ?) AND (? = '' OR d.state = ?)
+		AND (? <> 'open' OR s.status <> 'archived') ORDER BY s.priority, s.id, d.id`,
+		t, spec, spec, state, state, state)
 }
 
 // SetTodo stores the state and note of a to-do. doneBy and the time are kept
