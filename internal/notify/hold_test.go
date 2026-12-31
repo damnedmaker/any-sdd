@@ -202,3 +202,47 @@ func TestArchivingAHeldSpecEndsTheSubscription(t *testing.T) {
 		t.Fatalf("paths = %s, subscription = %+v", h.paths(), got)
 	}
 }
+
+func TestChangesFreedBeforeApprovalGoInTheApprovalStart(t *testing.T) {
+	h := newHeldRig(t, "", func(h *heldRig) {
+		waitsForTask(h)
+		// a fresh subscription, so no owner input waits and the batch does not wake in review
+		must(h.e.EndSubscription(h.t.Context(), owner, h.sub.ID))
+		h.sub = must(h.e.Subscribe(h.t.Context(), owner, sdd.SubscribeInput{Spec: "alpha", Agent: starter}))
+	})
+	h.backToReview()
+	h.drop(h.dep.ID)
+	h.waits("")
+	must(h.e.Approve(t.Context(), owner, "alpha", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+	h.startsOnce("/start-x")
+}
+
+func TestARejectedReviewSubscriptionKeepsItsChangesUntilApproval(t *testing.T) {
+	h := &heldRig{rig: startRig(t)}
+	ctx := t.Context()
+	h.spec("alpha")
+	h.toReview("alpha")
+	h.sub = must(h.e.ListSubscriptions(ctx, owner, "alpha"))[0]
+	must(h.e.AddComment(ctx, owner, "alpha", "a note"))
+	must(h.e.Approve(ctx, owner, "alpha", sdd.ApprovalInput{Verdict: sdd.VerdictReject, Note: "redo"}))
+	h.waits("")
+	h.setStatus("alpha", sdd.SpecReview)
+	must(h.e.Approve(ctx, owner, "alpha", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+	h.startsOnce("/start-x")
+}
+
+func TestAnApprovalBehindAFullBatchStillStarts(t *testing.T) {
+	r := startRig(t)
+	r.spec("alpha")
+	r.subscribe("alpha", starter, sdd.LevelWork)
+	for range batchLimit {
+		must(r.e.AddComment(t.Context(), owner, "alpha", "more"))
+	}
+	r.toReview("alpha")
+	must(r.e.Approve(t.Context(), owner, "alpha", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+	r.pass()
+	r.pass()
+	if r.paths() != "/start-x" {
+		t.Fatalf("paths = %s", r.paths())
+	}
+}

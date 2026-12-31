@@ -162,6 +162,9 @@ func (n *Notifier) handle(ctx context.Context, t sdd.TenantID, u sdd.Subscriptio
 		}
 	}
 	if !wake {
+		if keep, err := n.keep(ctx, t, u, status, len(events)); err != nil || keep {
+			return err
+		}
 		if _, err := n.Src.AdvanceCursor(ctx, t, u.ID, u.Cursor, to); err != nil {
 			return err
 		}
@@ -180,6 +183,18 @@ func (n *Notifier) held(ctx context.Context, t sdd.TenantID, u sdd.Subscription,
 		return false, nil
 	}
 	return n.Src.HoldStart(ctx, t, u.Spec, u.Agent, after)
+}
+
+// keep tells whether a batch that does not wake stays unread, so that the start
+// on approval holds it. A full batch is passed over, or the approval behind it
+// would never be read; so is that of a wake:none spec, which Startable refuses.
+func (n *Notifier) keep(ctx context.Context, t sdd.TenantID, u sdd.Subscription, spec sdd.SpecStatus, events int) (bool, error) {
+	if u.Session != "" || u.Level != sdd.LevelWork || n.Start[u.Agent] == "" || events >= batchLimit ||
+		spec != sdd.SpecDraft && spec != sdd.SpecReview {
+		return false, nil
+	}
+	_, allowed, err := n.Src.Startable(ctx, t, u.ID, u.Session, true)
+	return allowed, err
 }
 
 // acted reads the decisions the agent already acted on when the batch holds a
