@@ -117,7 +117,7 @@ func freeing(ctx context.Context, tx *store.Tx, p sdd.Principal, by sdd.Ref, spe
 		if err != nil {
 			return err
 		}
-		if slices.ContainsFunc(tr.tasks, openTask) && !workable(tr, true) {
+		if slices.ContainsFunc(tr.tasks, openTask) && !workable(tr) {
 			waiting = append(waiting, s)
 		}
 	}
@@ -130,7 +130,7 @@ func freeing(ctx context.Context, tx *store.Tx, p sdd.Principal, by sdd.Ref, spe
 		if err != nil {
 			return err
 		}
-		if !workable(tr, true) {
+		if !workable(tr) {
 			continue
 		}
 		if err := event(ctx, tx, p, s, sdd.EvDecision, map[string]string{"op": sdd.OpReady, sdd.DetailUnblockedBy: by.String()}); err != nil {

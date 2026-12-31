@@ -16,7 +16,7 @@ type mark struct {
 
 // attention is the mark of a spec that is not finished and waits, nil
 // otherwise. The "!" leads to the oldest open question, else to the to-dos,
-// else to the oldest open blocker.
+// else to what it depends on.
 func attention(s sdd.Spec) *mark {
 	if s.Status == sdd.SpecDone || s.Status == sdd.SpecArchived {
 		return nil
@@ -31,9 +31,6 @@ func attention(s sdd.Spec) *mark {
 	case len(s.OpenTodos) > 0:
 		n, what = len(s.OpenTodos), "open to-do"
 		m.Href = todoURL(s.OpenTodos[0].ID)
-	case len(s.OpenBlockers) > 0:
-		n, what = len(s.OpenBlockers), "open blocker"
-		m.Href = taskURL(s.OpenBlockers[0])
 	case specBlocked(s) && len(s.BlockedBy) > 0:
 		m = mark{Href: refURL(s.BlockedBy[0]), Count: after(s.BlockedBy), Chain: true}
 		m.Label = s.Ref().String() + ": " + m.Count
@@ -68,7 +65,7 @@ type reason struct {
 }
 
 // reasons lists what the unfinished spec s waits for: the open questions, the
-// open to-dos, the open blockers and then what it depends on.
+// open to-dos and then what it depends on.
 func reasons(s sdd.Spec, questions []sdd.Decision) []reason {
 	if s.Status == sdd.SpecDone || s.Status == sdd.SpecArchived {
 		return nil
@@ -79,9 +76,6 @@ func reasons(s sdd.Spec, questions []sdd.Decision) []reason {
 	}
 	for _, d := range s.OpenTodos {
 		out = append(out, reason{"To do: " + d.Title, todoURL(d.ID)})
-	}
-	for _, id := range s.OpenBlockers {
-		out = append(out, reason{"Open blocker " + sdd.Ref{Type: sdd.NodeTask, ID: int64(id)}.String(), taskURL(id)})
 	}
 	for _, r := range s.BlockedBy {
 		out = append(out, reason{"After " + r.String(), refURL(r)})

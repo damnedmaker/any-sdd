@@ -40,24 +40,6 @@ func TestSpecReadsCarryOpenDecisionsOldestFirst(t *testing.T) {
 	}
 }
 
-func TestSpecReadsCarryOpenBlockerTasks(t *testing.T) {
-	e, _ := newEngine(t)
-	ctx := t.Context()
-	newTask(t, e, "s", "plain", 0)
-	blocker := func(title string) sdd.TaskID {
-		return must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: title, Kind: sdd.KindBlocker})).ID
-	}
-	todo, review, done, dropped := blocker("todo"), blocker("review"), blocker("done"), blocker("dropped")
-	moveTask(t, e, review, sdd.TaskInProgress, sdd.TaskReview)
-	moveTask(t, e, done, sdd.TaskInProgress, sdd.TaskReview, sdd.TaskDone)
-	moveTask(t, e, dropped, sdd.TaskDropped)
-	for read, s := range specReads(t, e) {
-		if want := []sdd.TaskID{todo, review}; !slices.Equal(s.OpenBlockers, want) {
-			t.Errorf("%s: open blockers = %v, want %v", read, s.OpenBlockers, want)
-		}
-	}
-}
-
 func TestListSpecsNamesWhatABlockedSpecWaitsFor(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()

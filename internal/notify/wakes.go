@@ -33,8 +33,6 @@ func levelTwo(ev sdd.Event) bool {
 	switch ev.Kind {
 	case sdd.EvSpecStatus, sdd.EvTaskStatus, sdd.EvComment:
 		return true
-	case sdd.EvTaskCreated:
-		return ev.Detail["kind"] == string(sdd.KindBlocker)
 	}
 	return ownerAnswer(ev)
 }

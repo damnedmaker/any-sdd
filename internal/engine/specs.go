@@ -134,15 +134,10 @@ func markOpen(s *sdd.Spec, ds []sdd.Decision, todos []sdd.Todo, tasks []sdd.Task
 			s.OpenTodos = append(s.OpenTodos, sdd.SpecTodo{ID: d.ID, Title: d.Title})
 		}
 	}
-	for _, t := range tasks {
-		if t.Kind == sdd.KindBlocker && t.Status != sdd.TaskDone && t.Status != sdd.TaskDropped {
-			s.OpenBlockers = append(s.OpenBlockers, t.ID)
-		}
-	}
 }
 
 // withProgress sets Progress, Blocked, BlockedBy and the open decisions and
-// blockers on each spec, from the tenant's tasks, edges and decisions loaded once
+// to-dos on each spec, from the tenant's tasks, edges and decisions loaded once
 // instead of one tree per spec.
 func withProgress(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, specs []sdd.Spec) error {
 	tasks, err := tx.ListTasks(ctx, tenant, store.TaskQuery{})

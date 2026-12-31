@@ -128,12 +128,11 @@ type (
 	}
 	taskCreateIn struct {
 		specIn
-		Title    string       `json:"title"`
-		Body     string       `json:"body,omitempty"`
-		Kind     sdd.TaskKind `json:"kind,omitempty" jsonschema:"task (default); blocker is being removed: create none"`
-		Assignee string       `json:"assignee,omitempty"`
-		PartOf   string       `json:"part_of,omitempty" jsonschema:"parent task, T-<id>"`
-		Labels   []string     `json:"labels,omitempty"`
+		Title    string   `json:"title"`
+		Body     string   `json:"body,omitempty"`
+		Assignee string   `json:"assignee,omitempty"`
+		PartOf   string   `json:"part_of,omitempty" jsonschema:"parent task, T-<id>"`
+		Labels   []string `json:"labels,omitempty"`
 		// ExternalRef and Status serve imports.
 		ExternalRef string         `json:"external_ref,omitempty" jsonschema:"id or URL of the task in the system it is imported from; a task already holding it is returned instead of a new one"`
 		Status      sdd.TaskStatus `json:"status,omitempty" jsonschema:"initial status of an imported task (default todo), set directly and recorded as imported"`
@@ -324,7 +323,6 @@ var taskTreeSchema = map[string]any{
 				"key":          map[string]any{"type": "string", "description": "local name that depends_on of other nodes in this call may use"},
 				"title":        map[string]any{"type": "string"},
 				"body":         map[string]any{"type": "string"},
-				"kind":         map[string]any{"type": "string", "enum": []string{"task", "blocker"}},
 				"assignee":     map[string]any{"type": "string"},
 				"labels":       map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 				"external_ref": map[string]any{"type": "string", "description": "id or URL in the source system; an existing task holding it is reused (its edges too)"},
@@ -411,7 +409,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		return svc.Approve(ctx, p, in.Spec, sdd.ApprovalInput{Verdict: in.Verdict, Note: in.Note})
 	})
 	add(s, t, rw("task_create", "Create a task in a spec. A step only a person can do is no task: use todo_add, or decision_add for a choice. Label it research only if it is research: such a task may start before the spec is approved, and the label can be set only here. Any other task added to an approved spec sends it back to review, so cut all tasks before approval."), func(ctx context.Context, p sdd.Principal, in taskCreateIn) (sdd.Task, error) {
-		ti := sdd.TaskInput{Spec: in.Spec, Title: in.Title, Body: in.Body, Kind: in.Kind, Assignee: in.Assignee,
+		ti := sdd.TaskInput{Spec: in.Spec, Title: in.Title, Body: in.Body, Assignee: in.Assignee,
 			Labels: in.Labels, ExternalRef: in.ExternalRef, Status: in.Status}
 		if in.PartOf != "" {
 			id, err := taskID(in.PartOf)
@@ -429,7 +427,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return svc.GetTask(ctx, p, id)
 	})
-	add(s, t, rw("task_update", "Change a task's title, body, assignee or status (title and body are locked once work on the task has started; use comment_add then), one step at a time: todo->in_progress|dropped, in_progress->review|todo|dropped, review->done|in_progress, dropped->todo. Read the status first; an illegal move is a conflict naming the allowed next statuses. A task of a spec not yet approved (draft or review) starts only when it is a blocker or labelled research, or when the server lists your login in auth.autonomous_agents; the research label cannot be added here. Starting a task, also from review, is refused while an open decision is scoped to it. Starting a task of an approved spec is refused while a spec that spec depends on is not done or archived. A start may answer finish_first: your other started specs with a workable task; finish those first. On an approved spec, new text for a build task (not a blocker or research), dropping one or restoring one sends the spec back to review: running tasks may finish, others wait for the next approval."), func(ctx context.Context, p sdd.Principal, in taskPatchIn) (sdd.Task, error) {
+	add(s, t, rw("task_update", "Change a task's title, body, assignee or status (title and body are locked once work on the task has started; use comment_add then), one step at a time: todo->in_progress|dropped, in_progress->review|todo|dropped, review->done|in_progress, dropped->todo. Read the status first; an illegal move is a conflict naming the allowed next statuses. A task of a spec not yet approved (draft or review) starts only when it is labelled research, or when the server lists your login in auth.autonomous_agents; the research label cannot be added here. Starting a task, also from review, is refused while an open decision is scoped to it. Starting a task of an approved spec is refused while a spec that spec depends on is not done or archived. A start may answer finish_first: your other started specs with a workable task; finish those first. On an approved spec, new text for a build task (not research), dropping one or restoring one sends the spec back to review: running tasks may finish, others wait for the next approval."), func(ctx context.Context, p sdd.Principal, in taskPatchIn) (sdd.Task, error) {
 		id, err := taskID(in.Task)
 		if err != nil {
 			return sdd.Task{}, err
@@ -571,7 +569,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		v, err := svc.ListDecisions(ctx, p, sdd.DecisionFilter{Spec: in.Spec, Open: in.Open})
 		return list(v), err
 	})
-	add(s, t, rw("subscribe", "Subscribe an agent to a spec so any-sdd wakes it, or spawns a new session of it when the old one is gone, when the spec changes. Subscribe when you start a spec's task (starting a task does it for you at level 2). Levels: 1 watch (any event about the spec, for research that needs outside updates), 2 work (the default: status and task changes, blockers and comments by others while the spec is approved or in_progress; approvals, questions to you, problems reported on a to-do, changed answers to decisions you already acted on whatever the status, and the ready event (on an approved or in_progress spec: the last open decision answered with no open to-do; the last open to-do ticked or withdrawn with no open question, or another change freeing its waiting tasks, both wake reason unblocked, which removing your own depends_on edge can also do; or the date of its waiting note, wake reason waiting date), except that a subscription any-sdd created at review time wakes only on the approve verdict until the spec is approved, and calling subscribe removes that limit; a plain answer only joins the next wake), 3 delivery (only the move to done, for sessions waiting for a spec to be delivered). Your own writes and graph edges never wake you; a link added by someone else wakes level 1 watchers only. Subscribing again changes the level."), func(ctx context.Context, p sdd.Principal, in subscribeIn) (sdd.Subscription, error) {
+	add(s, t, rw("subscribe", "Subscribe an agent to a spec so any-sdd wakes it, or spawns a new session of it when the old one is gone, when the spec changes. Subscribe when you start a spec's task (starting a task does it for you at level 2). Levels: 1 watch (any event about the spec, for research that needs outside updates), 2 work (the default: status changes and comments by others while the spec is approved or in_progress; approvals, questions to you, problems reported on a to-do, changed answers to decisions you already acted on whatever the status, and the ready event (on an approved or in_progress spec: the last open decision answered with no open to-do; the last open to-do ticked or withdrawn with no open question, or another change freeing its waiting tasks, both wake reason unblocked, which removing your own depends_on edge can also do; or the date of its waiting note, wake reason waiting date), except that a subscription any-sdd created at review time wakes only on the approve verdict until the spec is approved, and calling subscribe removes that limit; a plain answer only joins the next wake), 3 delivery (only the move to done, for sessions waiting for a spec to be delivered). Your own writes and graph edges never wake you; a link added by someone else wakes level 1 watchers only. Subscribing again changes the level."), func(ctx context.Context, p sdd.Principal, in subscribeIn) (sdd.Subscription, error) {
 		return svc.Subscribe(ctx, p, sdd.SubscribeInput{Spec: in.Spec, Agent: in.Agent, Level: in.Level})
 	})
 	add(s, t, rw("unsubscribe", "End your own subscription to a spec; an approver may name another agent."), func(ctx context.Context, p sdd.Principal, in unsubscribeIn) (sdd.Subscription, error) {
@@ -692,7 +690,6 @@ var inputTypes = map[reflect.Type]*jsonschema.Schema{
 	reflect.TypeFor[sdd.SpecStatus](): enum(sdd.SpecDraft, sdd.SpecReview, sdd.SpecApproved, sdd.SpecInProgress, sdd.SpecDone, sdd.SpecArchived),
 	reflect.TypeFor[sdd.TaskStatus](): enum(sdd.TaskTodo, sdd.TaskInProgress, sdd.TaskReview, sdd.TaskDone, sdd.TaskDropped),
 	reflect.TypeFor[sdd.DocKind]():    {Type: "string", Pattern: sdd.CustomKindPattern, Description: "plan, research, impl_plan, retro or a custom kind name"},
-	reflect.TypeFor[sdd.TaskKind]():   enum(sdd.KindTask, sdd.KindBlocker),
 	reflect.TypeFor[sdd.Relation]():   enum(sdd.RelPartOf, sdd.RelDependsOn),
 	reflect.TypeFor[sdd.LinkKind]():   enum(sdd.LinkKinds...),
 	reflect.TypeFor[sdd.TodoState]():  enum(sdd.TodoStates...),

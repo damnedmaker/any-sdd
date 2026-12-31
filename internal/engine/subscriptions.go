@@ -209,7 +209,7 @@ func (e *Engine) HoldStart(ctx context.Context, t sdd.TenantID, specName, agent 
 			return err
 		}
 		tr, err := loadTree(ctx, tx, t, s)
-		if err != nil || !slices.ContainsFunc(tr.tasks, openTask) || workable(tr, true) {
+		if err != nil || !slices.ContainsFunc(tr.tasks, openTask) || workable(tr) {
 			return err
 		}
 		evs, err := tx.Events(ctx, t, store.EventQuery{SpecID: s.ID, After: after})

@@ -51,15 +51,13 @@ func newTaskCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "task", Short: "Create, list, show and update tasks"}
 	create := &cobra.Command{
 		Use:   "create <spec>",
-		Short: "Create a task or blocker in a spec",
+		Short: "Create a task in a spec",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in := sdd.TaskInput{Spec: args[0]}
 			in.Title, _ = cmd.Flags().GetString("title")
 			in.Assignee, _ = cmd.Flags().GetString("assignee")
 			in.Labels, _ = cmd.Flags().GetStringSlice("label")
-			kind, _ := cmd.Flags().GetString("kind")
-			in.Kind = sdd.TaskKind(kind)
 			if file, _ := cmd.Flags().GetString("body-file"); file != "" {
 				b, err := readInput(cmd, file)
 				if err != nil {
@@ -85,7 +83,6 @@ func newTaskCmd() *cobra.Command {
 	}
 	create.Flags().String("title", "", "task title (required)")
 	create.Flags().String("body-file", "", "file with the task body (- for stdin)")
-	create.Flags().String("kind", "", "task or blocker (default task)")
 	create.Flags().String("assignee", "", "assignee")
 	create.Flags().String("part-of", "", "parent task, T-n")
 	create.Flags().StringSlice("label", nil, "label, repeatable (research starts before approval and cannot be added later)")

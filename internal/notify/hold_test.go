@@ -133,10 +133,6 @@ func TestAStartThatIsNotHeld(t *testing.T) {
 			waitsForTask(h)
 			must(h.e.CreateTask(h.t.Context(), owner, sdd.TaskInput{Spec: "alpha", Title: "free"}))
 		}},
-		{name: "a free blocker task", block: func(h *heldRig) {
-			waitsForTask(h)
-			must(h.e.CreateTask(h.t.Context(), owner, sdd.TaskInput{Spec: "alpha", Title: "b", Kind: sdd.KindBlocker}))
-		}},
 		{name: "no open task", block: func(h *heldRig) {
 			h.drop(h.task.ID)
 			h.dependsOn(h.specRef("alpha"), h.specRef("else"))

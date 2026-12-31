@@ -83,7 +83,7 @@ function seed() {
   cli("task", "create", "checkout-flow", "--title", "Show the cart summary", "--part-of", "T-1"); // T-2
   cli("task", "create", "checkout-flow", "--title", "Connect the payment provider", "--part-of", "T-1"); // T-3
   cli("task", "create", "checkout-flow", "--title", "Send the confirmation email"); // T-4
-  cli("task", "create", "checkout-flow", "--title", "Sign the payment provider contract", "--kind", "blocker"); // T-5
+  cli("task", "create", "checkout-flow", "--title", "Sign the payment provider contract"); // T-5
   cli("edge", "add", "T-3", "depends_on", "T-5");
   cli("edge", "add", "T-4", "depends_on", "T-3");
   for (const name of ["order-emails", "gift-cards", "checkout-flow"]) cli("spec", "update", name, "--status", "review");
@@ -114,12 +114,12 @@ function seedRelaunch() {
     ["Build the product page", 6, [7], "done"],
     ["Add search and filters", 6, [8], "in_progress"],
     ["Cart and checkout", 0, [], ""], // T-10
-    ["Sign the payment contract", 0, [], "done", "blocker"],
+    ["Sign the payment contract", 0, [], "done"],
     ["Keep the cart between visits", 10, [], "done"],
     ["Connect the payment provider", 10, [11], "done"],
     ["Build the checkout page", 10, [12, 13], "in_progress"],
     ["Order fulfilment", 0, [], ""], // T-15
-    ["Get the carrier API key", 0, [], "", "blocker"],
+    ["Get the carrier API key", 0, [], ""],
     ["Print shipping labels", 15, [16], ""],
     ["Send order emails", 15, [14], ""],
     ["Track parcels on the order page", 15, [17], ""],
@@ -130,8 +130,8 @@ function seedRelaunch() {
     ["Switch the domain", 20, [21, 22], ""],
   ];
   cli("spec", "create", "shop-relaunch", "--title", "Relaunch the web shop");
-  tasks.forEach(([title, parent, , , kind]) =>
-    cli("task", "create", "shop-relaunch", "--title", title, ...(parent ? ["--part-of", `T-${parent}`] : []), ...(kind ? ["--kind", kind] : [])));
+  tasks.forEach(([title, parent]) =>
+    cli("task", "create", "shop-relaunch", "--title", title, ...(parent ? ["--part-of", `T-${parent}`] : [])));
   tasks.forEach(([, , deps], i) => deps.forEach((d) => cli("edge", "add", `T-${i + 6}`, "depends_on", `T-${d}`)));
   cli("spec", "update", "shop-relaunch", "--status", "review");
   cli("approve", "shop-relaunch", "--verdict", "approve", "--note", "scope is clear");

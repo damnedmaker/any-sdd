@@ -33,7 +33,6 @@ func TestNoBuildTaskStartsBeforeApproval(t *testing.T) {
 	wantErr(t, err, sdd.ErrConflict)
 	for _, in := range []sdd.TaskInput{
 		{Spec: "s", Title: "probe", Labels: research},
-		{Spec: "s", Title: "blocker", Kind: sdd.KindBlocker},
 	} {
 		moveTask(t, e, must(e.CreateTask(ctx, writer, in)).ID, sdd.TaskInProgress)
 	}

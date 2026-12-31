@@ -37,8 +37,7 @@
       draft: v("--sunk", "--muted"), todo: v("--sunk", "--muted"),
       in_progress: v("--run-soft", "--run"), review: v("--rev-soft", "--rev"),
       approved: v("--accent-soft", "--accent"), done: v("--ok-soft", "--ok"),
-      dropped: v("--sunk", "--line-2"), archived: v("--sunk", "--line-2"),
-      blocker: v("--warn-soft", "--warn")
+      dropped: v("--sunk", "--line-2"), archived: v("--sunk", "--line-2")
     };
   }
 
@@ -68,7 +67,6 @@
   function cardLabel(d) {
     var spec = d.id.charAt(0) === "S";
     var head = d.id + "  " + d.status.replace("_", " ");
-    if (d.kind === "blocker") head += "  blocker";
     if (d.blocked_by && d.blocked_by.length) head += d.after ? "  AFTER " + d.blocked_by.join(", ") : "  BLOCKED";
     var lines = [head].concat(wrap(d.title, spec ? 38 : 33));
     if (d.parent && d.total) lines.push(d.done + "/" + d.total + " done (" + Math.floor(d.done * 100 / d.total) + "%)");
@@ -79,7 +77,7 @@
   function style() {
     var t = tones(), ink = cssVar("--ink"), ink2 = cssVar("--ink-2"), surface = cssVar("--surface"), edge = cssVar("--edge"),
       err = cssVar("--err"), errSoft = cssVar("--err-soft"), accent = cssVar("--accent"), okSoft = cssVar("--ok-soft"), warn = cssVar("--warn");
-    var tone = function (n) { return n.hasClass("blocker") ? t.blocker : (t[n.data("status")] || t.todo); };
+    var tone = function (n) { return t[n.data("status")] || t.todo; };
     var pct = function (n) { return n.data("total") ? Math.round(n.data("done") * 100 / n.data("total")) : 0; };
     return [
       { selector: "node", style: {
@@ -115,7 +113,7 @@
   var parents = [];
   function progressFills(t, okSoft) {
     return parents.map(function (d) {
-      var c = (d.kind === "blocker" ? t.blocker : t[d.status] || t.todo)[0];
+      var c = (t[d.status] || t.todo)[0];
       var p = Math.round(d.done * 100 / d.total);
       return { selector: 'node[id = "' + d.id + '"]', style: {
         "background-fill": "linear-gradient", "background-gradient-direction": "to-right",
@@ -207,7 +205,6 @@
     info.appendChild(el("h2", null, d.title || "(untitled)"));
     var badges = el("div", "badges");
     badges.appendChild(el("span", "badge " + d.status, d.status));
-    if (d.kind === "blocker") badges.appendChild(el("span", "badge blocker", "blocker"));
     if (d.blocked_by && d.blocked_by.length) {
       var waits = d.after ? el("a", "badge after", "after " + d.blocked_by.join(", ")) : el("a", "badge blocked", "blocked");
       waits.href = cy.getElementById(d.blocked_by[0]).data("url");

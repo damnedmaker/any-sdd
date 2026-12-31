@@ -141,7 +141,6 @@ var graphStyleDoc = graphStyle{
 		"done":        {Fill: "primary-container", Border: "primary"},
 		"dropped":     {Fill: "surface-container-high", Border: "outline-variant"},
 		"archived":    {Fill: "surface-container-high", Border: "outline-variant"},
-		"blocker":     {Fill: "error-container", Border: "error"},
 	},
 	Progress: map[string]string{"direction": "to-right", "done": "primary-container"},
 	Selectors: []styleRule{

@@ -33,9 +33,8 @@ func TestTaskStartListsUnfinishedSpecs(t *testing.T) {
 			must(e.AddDecision(t.Context(), writer, "old", question()))
 		}, true},
 		"nothing left": {func(*testing.T, *engine.Engine) {}, false},
-		"dropped and blocker": {func(t *testing.T, e *engine.Engine) {
+		"dropped": {func(t *testing.T, e *engine.Engine) {
 			moveTask(t, e, newTask(t, e, "old", "no", 0).ID, sdd.TaskDropped)
-			must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: "old", Title: "b", Kind: sdd.KindBlocker}))
 		}, false},
 		"waits for an answer": {func(t *testing.T, e *engine.Engine) {
 			id := newTask(t, e, "old", "rest", 0).ID

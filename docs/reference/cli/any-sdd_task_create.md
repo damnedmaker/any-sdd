@@ -1,6 +1,6 @@
 ## any-sdd task create
 
-Create a task or blocker in a spec
+Create a task in a spec
 
 ```
 any-sdd task create <spec> [flags]
@@ -12,7 +12,6 @@ any-sdd task create <spec> [flags]
       --assignee string     assignee
       --body-file string    file with the task body (- for stdin)
   -h, --help[=true|false]   help for create
-      --kind string         task or blocker (default task)
       --label strings       label, repeatable (research starts before approval and cannot be added later)
       --part-of string      parent task, T-n
       --title string        task title (required)
