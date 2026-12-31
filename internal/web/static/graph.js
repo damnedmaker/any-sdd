@@ -69,7 +69,7 @@
     var spec = d.id.charAt(0) === "S";
     var head = d.id + "  " + d.status.replace("_", " ");
     if (d.kind === "blocker") head += "  blocker";
-    if (d.blocked_by && d.blocked_by.length) head += "  BLOCKED";
+    if (d.blocked_by && d.blocked_by.length) head += d.after ? "  AFTER " + d.blocked_by.join(", ") : "  BLOCKED";
     var lines = [head].concat(wrap(d.title, spec ? 38 : 33));
     if (d.parent && d.total) lines.push(d.done + "/" + d.total + " done (" + Math.floor(d.done * 100 / d.total) + "%)");
     if (d.external) lines.push("other spec");
@@ -209,7 +209,7 @@
     badges.appendChild(el("span", "badge " + d.status, d.status));
     if (d.kind === "blocker") badges.appendChild(el("span", "badge blocker", "blocker"));
     if (d.blocked_by && d.blocked_by.length) {
-      var waits = el("a", "badge blocked", "blocked");
+      var waits = d.after ? el("a", "badge after", "after " + d.blocked_by.join(", ")) : el("a", "badge blocked", "blocked");
       waits.href = cy.getElementById(d.blocked_by[0]).data("url");
       badges.appendChild(waits);
     }
@@ -258,7 +258,7 @@
 
   function summary(cy) {
     var nodes = cy.nodes(), spec = nodes.filter(function (n) { return n.hasClass("spec") && !n.hasClass("external"); }).first();
-    var blocked = nodes.filter(function (n) { return (n.data("blocked_by") || []).length > 0; }).length;
+    var blocked = nodes.filter(function (n) { return (n.data("blocked_by") || []).length > 0 && !n.data("after"); }).length;
     var parts = [nodes.length + " nodes"];
     if (spec.nonempty() && spec.data("total")) parts.push(spec.data("done") + "/" + spec.data("total") + " leaf tasks done");
     if (blocked) parts.push(blocked + " blocked");

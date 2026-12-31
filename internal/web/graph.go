@@ -30,8 +30,8 @@ func (h *handler) graphPage(p sdd.Principal, w http.ResponseWriter, r *http.Requ
 type nodeRow struct {
 	sdd.Node
 	URL string `json:"url"`
-	// Waits is where the blocked badge leads.
-	Waits string `json:"-"`
+	// Badge is shown while the node is blocked.
+	Badge badge `json:"-"`
 }
 
 func nodeRows(g sdd.Graph) []nodeRow {
@@ -42,9 +42,12 @@ func nodeRows(g sdd.Graph) []nodeRow {
 	blockedBy := sdd.BlockedBy(g.Edges, status)
 	rows := make([]nodeRow, 0, len(g.Nodes))
 	for _, n := range g.Nodes {
-		r := nodeRow{Node: n, URL: nodeURL(g, n), Waits: waitURL(g.Spec, blockedBy[n.Ref], nil)}
-		if r.Waits == "" {
-			r.Waits = specURL(g.Spec) + "/approvals" // blocked by a decision scoped to it
+		r := nodeRow{Node: n, URL: nodeURL(g, n), Badge: badge{"blocked", "blocked", waitURL(g.Spec, blockedBy[n.Ref], nil)}}
+		switch by := blockedBy[n.Ref]; {
+		case len(by) > 0 && !n.Asks:
+			r.Badge = badge{"after", after(by), refURL(by[0])}
+		case r.Badge.Href == "":
+			r.Badge.Href = specURL(g.Spec) + "/approvals" // an open question or to-do holds it
 		}
 		rows = append(rows, r)
 	}
@@ -64,6 +67,7 @@ type graphNode struct {
 	Parent    bool     `json:"parent,omitempty"` // has part_of children (or is the spec)
 	External  bool     `json:"external,omitempty"`
 	BlockedBy []string `json:"blocked_by,omitempty"`
+	After     bool     `json:"after,omitempty"` // only task order holds it
 	URL       string   `json:"url"`
 }
 
@@ -118,7 +122,9 @@ func buildGraph(g sdd.Graph) graphOut {
 		if n.Kind == sdd.KindBlocker {
 			gn.Slot = "blocker"
 		}
-		if n.Blocked {
+		// held by task order alone is no block
+		gn.After = len(blockedBy[n.Ref]) > 0 && !n.Asks
+		if n.Blocked && !gn.After {
 			gn.Class += " blocked"
 		}
 		if n.Kind == sdd.KindBlocker {

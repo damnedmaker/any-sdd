@@ -53,6 +53,7 @@ func TestGraphDataJSONShape(t *testing.T) {
 			ID, Class, URL string
 			Parent         bool
 			BlockedBy      []string `json:"blocked_by"`
+			After          bool
 		}
 		Edges []struct {
 			Source, Target, Label string
@@ -72,8 +73,8 @@ func TestGraphDataJSONShape(t *testing.T) {
 	if n := g.Nodes[1]; n.Class != "done" || !n.Parent {
 		t.Errorf("parent node %+v", n)
 	}
-	if n := g.Nodes[2]; n.Class != "todo blocked" || !slices.Equal(n.BlockedBy, []string{"S-9"}) {
-		t.Errorf("blocked node %+v", n)
+	if n := g.Nodes[2]; n.Class != "todo" || !n.After || !slices.Equal(n.BlockedBy, []string{"S-9"}) {
+		t.Errorf("waiting node %+v", n)
 	}
 	if n := g.Nodes[3]; n.Class != "review external" {
 		t.Errorf("external node %+v", n)
@@ -97,7 +98,7 @@ func TestGraphDataJSONShape(t *testing.T) {
 
 func TestGraphPageListsNodesAndMermaid(t *testing.T) {
 	_, body := get(t, start(t, &graphService{}, local())+"/specs/alpha/graph")
-	wantAll(t, body, `data-src="/specs/alpha/graph/data"`, "build &lt;it&gt;", `<a class="badge blocked" href="/specs/S-9">blocked</a>`, "1/1",
+	wantAll(t, body, `data-src="/specs/alpha/graph/data"`, "build &lt;it&gt;", `<a class="badge after" href="/specs/S-9">after S-9</a>`, "1/1",
 		`<a href="/specs/S-9">S-9</a>`, "(other spec)", "<summary>Mermaid source</summary>", "flowchart TD\n  T1 --&gt; T2")
 }
 
@@ -112,4 +113,11 @@ func TestHistoryPageFilters(t *testing.T) {
 	if resp, _ := get(t, base+"/history?after=x"); resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("bad after = %d, want 400", resp.StatusCode)
 	}
+}
+
+func TestTodoListOnTaskPageLinksEachTodo(t *testing.T) {
+	task := sdd.Task{ID: 2, Spec: "s", Status: sdd.TaskTodo, Blocked: true, BlockedByTodos: []int64{4}}
+	svc := &attentionService{boardService: boardService{specs: []sdd.Spec{{ID: 1, Name: "s"}}}, task: task}
+	_, body := get(t, start(t, svc, local())+"/tasks/2")
+	wantAll(t, body, `<a href="/todo#todo-4">to-do 4</a>`)
 }

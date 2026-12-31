@@ -140,7 +140,7 @@ func (e *Engine) Graph(ctx context.Context, p sdd.Principal, ref string) (g sdd.
 			own[t.Ref()] = true
 			g.Nodes = append(g.Nodes, sdd.Node{
 				Ref: t.Ref(), Title: t.Title, Status: string(t.Status), Kind: t.Kind,
-				Blocked: t.Blocked || len(tr.blocked[t.Ref()]) > 0, Done: per[t.ID].Done, Total: per[t.ID].Total,
+				Blocked: t.Blocked || len(tr.blocked[t.Ref()]) > 0, Asks: t.Blocked, Done: per[t.ID].Done, Total: per[t.ID].Total,
 			})
 		}
 		var ext []sdd.Ref

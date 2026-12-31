@@ -121,6 +121,15 @@ func TestAnAnswerIsNotReadyWhileATodoIsOpen(t *testing.T) {
 	}
 }
 
+func TestGraphSaysWhichTasksAskForSomething(t *testing.T) {
+	e, task, _ := waiting(t)
+	for _, n := range must(e.Graph(t.Context(), writer, "s")).Nodes {
+		if n.Asks != (n.Ref == task.Ref()) {
+			t.Errorf("node %+v", n)
+		}
+	}
+}
+
 func TestAProblemLiftsTheHoldPastAnApprovalWhileTheTodoIsOpen(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()

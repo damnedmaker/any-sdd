@@ -86,19 +86,19 @@ func build(o Options, areas ...func(pageRegistrar)) http.Handler {
 		panic(err)
 	}
 	h := &handler{o: o, tmpl: template.Must(template.New("").Funcs(template.FuncMap{
-		"specURL":    specURL,
-		"refURL":     refURL,
-		"waitURL":    waitURL,
-		"attention":  attention,
-		"needs":      needs,
-		"edgeCtx":    pair,
-		"linkKinds":  func() []sdd.LinkKind { return sdd.LinkKinds },
-		"ctx":        pair,
-		"docURL":     docURL,
-		"markdown":   renderMarkdown,
-		"specIcon":   specIcon,
-		"statusIcon": statusIcon,
-		"asset":      assetURLs(static),
+		"specURL":     specURL,
+		"refURL":      refURL,
+		"attention":   attention,
+		"needs":       needs,
+		"edgeCtx":     pair,
+		"linkKinds":   func() []sdd.LinkKind { return sdd.LinkKinds },
+		"ctx":         pair,
+		"docURL":      docURL,
+		"markdown":    renderMarkdown,
+		"firstReason": firstReason,
+		"taskBadge":   taskBadge,
+		"statusIcon":  statusIcon,
+		"asset":       assetURLs(static),
 	}).ParseFS(templateFS, "templates/*.html"))}
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cached(http.FileServerFS(static))))

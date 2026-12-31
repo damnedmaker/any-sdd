@@ -44,7 +44,7 @@ func (f *boardService) ListSpecs(context.Context, sdd.Principal, sdd.SpecFilter)
 		{ID: 1, Name: "s-draft", Title: "T1", Status: sdd.SpecDraft},
 		{ID: 2, Name: "s-review", Title: "T2", Status: sdd.SpecReview},
 		{ID: 3, Name: "s-approved", Title: "T3", Status: sdd.SpecApproved},
-		{ID: 4, Name: "s-running", Title: "T4", Status: sdd.SpecInProgress, Blocked: true, Progress: &sdd.Progress{Done: 1, Total: 4, Percent: 25}},
+		{ID: 4, Name: "s-running", Title: "T4", Status: sdd.SpecInProgress, Blocked: true, BlockedBy: []sdd.Ref{{Type: sdd.NodeSpec, ID: 9}}, Progress: &sdd.Progress{Done: 1, Total: 4, Percent: 25}},
 		{ID: 5, Name: "s-done", Title: "T5", Status: sdd.SpecDone},
 		{ID: 6, Name: "s-archived", Title: "T6", Status: sdd.SpecArchived},
 	}, nil
@@ -76,7 +76,7 @@ func TestBoardGroupsSpecsByStatus(t *testing.T) {
 	if d := strings.LastIndex(body[:at(`id="col-archived"`)], "<details"); d < 0 || strings.Contains(body[d:at(`id="col-archived"`)], "open") {
 		t.Errorf("archived column is not a collapsed details:\n%s", body)
 	}
-	wantAll(t, body, `<span class="badge blocked">blocked</span>`, `<progress max="100" value="25">`)
+	wantAll(t, body, `class="qmark chain"`, `<progress max="100" value="25">`)
 }
 
 func TestBoardCardMoves(t *testing.T) {
@@ -180,8 +180,8 @@ func TestBoardCardNamesUnfinishedDependencies(t *testing.T) {
 		{ID: 3, Name: "old", Title: "O", Status: sdd.SpecArchived, Priority: 4, BlockedBy: []sdd.Ref{{Type: sdd.NodeSpec, ID: 9}}},
 	}}
 	_, body := get(t, start(t, f, local())+"/")
-	wantAll(t, body, `data-ref="S-1" data-needs="S-9 "`, `data-ref="S-9" data-needs=""`, `data-ref="S-2" data-needs="S-9 "`, `<p class="muted">needs <a href="/specs/S-9">S-9</a></p>`)
-	if n := strings.Count(body, ">needs "); n != 1 {
-		t.Errorf("%d needs lines, want 1", n)
+	wantAll(t, body, `data-ref="S-1" data-needs="S-9 "`, `data-ref="S-9" data-needs=""`, `data-ref="S-2" data-needs="S-9 "`, `<p class="reason"><a href="/specs/S-9">After S-9</a></p>`)
+	if n := strings.Count(body, `class="reason"`); n != 1 {
+		t.Errorf("%d reason lines, want 1", n)
 	}
 }

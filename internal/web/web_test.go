@@ -125,7 +125,7 @@ func TestSpecListStatusFilter(t *testing.T) {
 		{"", []string{"/specs/alpha", "/specs/bravo", `value="draft" checked`, `value="blocked" checked`, "Default view"}, []string{"/specs/charlie", "/specs/delta", `value="done" checked`}},
 		{"?status=done&status=archived", []string{"/specs/charlie", "/specs/delta"}, []string{"/specs/alpha", "/specs/bravo"}},
 		// blocked matches unfinished specs only
-		{"?status=blocked", []string{"/specs/bravo", `aria-label="blocked (draft)"`}, []string{"/specs/alpha", "/specs/charlie", "/specs/delta"}},
+		{"?status=blocked", []string{"/specs/bravo"}, []string{"/specs/alpha", "/specs/charlie", "/specs/delta"}},
 		// a submitted form with nothing checked shows everything
 		{"?filtered=1", []string{"/specs/alpha", "/specs/bravo", "/specs/charlie", "/specs/delta"}, []string{"hidden by the status filter"}},
 		{"?status=bogus", []string{"/specs/alpha", "Default view"}, []string{"/specs/charlie"}},

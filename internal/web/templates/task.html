@@ -1,7 +1,7 @@
 {{template "head" .}}
 <div class="crumbs"><a href="/tasks">Tasks</a> / <a href="{{specURL .Task.Spec}}">{{.Task.Spec}}</a></div>
 {{with .Error}}<p class="err">{{.}}</p>{{end}}
-<h1>T-{{.Task.ID}} <span class="badge {{.Task.Kind}}">{{.Task.Kind}}</span> <span class="badge {{.Task.Status}}">{{.Task.Status}}</span>{{if .Task.Blocked}} {{template "blockedbadge" (waitURL .Task.Spec .Task.BlockedBy .Task.BlockedByDecisions)}}{{end}}</h1>
+<h1>T-{{.Task.ID}} <span class="badge {{.Task.Kind}}">{{.Task.Kind}}</span> <span class="badge {{.Task.Status}}">{{.Task.Status}}</span>{{if .Task.Blocked}} {{template "blockedbadge" (taskBadge .Task)}}{{end}}</h1>
 <p>{{.Task.Title}}</p>
 <p class="muted">Spec <a href="{{specURL .Task.Spec}}">{{.Task.Spec}}</a>, assignee {{if .Task.Assignee}}{{.Task.Assignee}}{{else}}none{{end}}</p>
 <p>{{.Task.Body}}</p>
@@ -12,6 +12,7 @@
 <h2>Blocked by</h2>
 <ul>{{range .BlockedBy}}<li>{{template "node" .}} {{template "edgeform" (edgeCtx $ .)}}</li>{{else}}<li class="muted">none</li>{{end}}</ul>
 {{with .Task.BlockedByDecisions}}<p>Open decisions on this task:{{range .}} <a href="{{specURL $.Task.Spec}}/approvals#decision-{{.}}">decision {{.}}</a>{{end}}</p>{{end}}
+{{with .Task.BlockedByTodos}}<p>Waits for open to-dos:{{range .}} <a href="/todo#todo-{{.}}">to-do {{.}}</a>{{end}}</p>{{end}}
 <h2>Depends on (satisfied)</h2>
 <ul>{{range .DependsOn_}}<li>{{template "node" .}} {{template "edgeform" (edgeCtx $ .)}}</li>{{else}}<li class="muted">none</li>{{end}}</ul>
 <h2>Required by</h2>

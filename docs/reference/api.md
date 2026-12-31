@@ -59,6 +59,6 @@ Errors are `{"error": "<message>"}` with 400 invalid input, 401 unauthenticated,
 | Route | Purpose | Success |
 |---|---|---|
 | `GET /views/board?label=` | `{columns}`: one column per spec status, each spec with `progress`, `blocked`, its allowed `actions` and the statuses a card can move to (`moves`) | 200 |
-| `GET /views/spec/{name}` | the spec page data (`view`, `docs`, lifecycle `steps`, next-step `actions`, `open_decisions`) plus the `graph` (nodes with status class, `blocked_by`, derived `contains` edges, open `depends_on`), the `nodes` table, the `links` of the spec and its tasks, and `documents` grouped by kind and topic with their versions, newest first | 200 |
+| `GET /views/spec/{name}` | the spec page data (`view`, `docs`, lifecycle `steps`, next-step `actions`, `open_decisions`, `reasons` (`text`, `href`)) plus the `graph` (nodes with status class, `blocked_by`, derived `contains` edges, open `depends_on`), the `nodes` table, the `links` of the spec and its tasks, and `documents` grouped by kind and topic with their versions, newest first | 200 |
 | `GET /views/task/{id}` | the task page data (`task`, `blocked_by`, `depends_on`, `required_by`, `part_of`, `children` as `{edge,other,href}`, allowed `next` statuses) plus its `comments` and `links` | 200 |
 | `GET /views/graph-style` | selectors, status colour slots as Material 3 role names, progress fill, dashed `depends_on` and the dagre layout options | 200 |

@@ -2,7 +2,7 @@
 <div class="crumbs"><a href="/specs">Specs</a> / {{$s.Name}}</div>
 {{with .Error}}<p class="err">{{.}}</p>{{end}}
 <div class="ed-head">
-<h1 class="si-cell">{{specIcon $s}}{{template "qmark" $s}}{{$s.Name}} <span class="badge {{$s.Status}}">{{$s.Status}}</span></h1>
+<h1 class="si-cell">{{statusIcon (printf "%s" $s.Status) (printf "%s" $s.Status)}}{{template "qmark" $s}}{{$s.Name}} <span class="badge {{$s.Status}}">{{$s.Status}}</span></h1>
 <div class="push"><a class="btn" href="{{$o}}/graph">Graph</a> <a class="btn" href="{{$o}}/approvals">Review{{with .OpenDecisions}} ({{.}} open decision{{if ne . 1}}s{{end}}){{end}}</a> <a class="btn" href="{{$o}}/edit">Edit</a> <a class="btn primary" href="{{$o}}/outline/plan">Open editor</a></div>
 </div>
 <p>{{$s.Title}}</p>
@@ -20,8 +20,8 @@
 <p><b>{{.View.Progress.Done}} / {{.View.Progress.Total}} tasks</b> <span class="muted">{{.View.Progress.Percent}}%</span></p>
 <progress max="100" value="{{.View.Progress.Percent}}">{{.View.Progress.Percent}}%</progress>
 <p class="muted">{{range $st, $n := .View.Progress.ByStatus}}{{$st}}: {{$n}} {{else}}no tasks{{end}}</p></section>
-<section class="panel"><h2>Blockers</h2>
-<ul>{{range .View.BlockedBy}}<li><a href="{{refURL .}}">{{.}}</a></li>{{else}}<li class="muted">none</li>{{end}}</ul></section>
+<section class="panel"><h2>Waits for</h2>
+<ul>{{range .Reasons}}<li><a href="{{.Href}}">{{.Text}}</a></li>{{else}}<li class="muted">none</li>{{end}}</ul></section>
 <section class="panel"><h2>Depends on</h2>
 <ul>{{range .DependsOn}}<li>{{template "node" .}} {{template "edgeform" (edgeCtx $ .)}}</li>{{else}}<li class="muted">none</li>{{end}}</ul>
 <form method="post" action="/edges" class="bar"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Back}}"><input type="hidden" name="from" value="{{$s.Ref}}"><input type="hidden" name="relation" value="depends_on"><label>Spec <input name="to" required pattern="S-[0-9]+" placeholder="S-3" size="6" title="the ID of a spec, like S-3"></label> <button>Add</button></form></section>

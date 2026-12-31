@@ -17,7 +17,7 @@ func TestTaskFlowThroughCLI(t *testing.T) {
 	s.mustRun("task", "create", "alpha", "--title", "one", "--body-file", "-", "--assignee", "bob")
 	s.mustRun("task", "create", "alpha", "--title", "two", "--kind", "blocker")
 	s.mustRun("edge", "add", "T-1", "depends_on", "T-2")
-	if out := s.mustRun("task", "list", "--blocked"); !strings.Contains(out, "T-1") || strings.Contains(out, "T-2") {
+	if out := s.mustRun("task", "list", "--blocked"); !strings.Contains(out, "T-1\ttodo\ttask\tbob\tafter T-2") || strings.Contains(out, "\nT-2") {
 		t.Fatalf("blocked list %q", out)
 	}
 	for _, st := range []string{"in_progress", "review", "done"} {
@@ -105,5 +105,16 @@ func TestHistoryAfterCursor(t *testing.T) {
 	}
 	if out := s.mustRun("history", "--task", "T-2"); !strings.Contains(out, "task_created") || strings.Contains(out, "spec_created") {
 		t.Fatalf("task history %q", out)
+	}
+}
+
+func TestGraphTextSaysAfterForTaskOrder(t *testing.T) {
+	s := newSession(t, "")
+	s.mustRun("spec", "create", "alpha", "--title", "A")
+	s.mustRun("task", "create", "alpha", "--title", "one")
+	s.mustRun("task", "create", "alpha", "--title", "two")
+	s.mustRun("edge", "add", "T-1", "depends_on", "T-2")
+	if out := s.mustRun("graph", "alpha"); !strings.Contains(out, "T-1 [todo] (after T-2) ") {
+		t.Fatalf("graph %q", out)
 	}
 }
