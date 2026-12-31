@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/damnedmaker/any-sdd/internal/sdd"
@@ -16,11 +17,14 @@ func TestTodoCommands(t *testing.T) {
 			s := open(t)
 			s.mustRun("spec", "create", "alpha", "--title", "Alpha")
 			s.mustRun("task", "create", "alpha", "--title", "one")
-			s.mustRun("todo", "add", "alpha", "--title", "Set the key", "--body", "run it", "--task", "T-1")
-			s.mustRun("todo", "problem", "1", "--note", "no access")
-			s.mustRun("todo", "done", "1")
-			s.mustRun("todo", "reopen", "1", "--note", "still off")
-			s.mustRun("todo", "withdraw", "1", "--note", "not needed")
+			out := s.mustRun("todo", "add", "alpha", "--title", "Set the key", "--body", "run it", "--task", "T-1")
+			if !strings.Contains(out, "added to-do T-2") {
+				t.Fatalf("add said %q", out)
+			}
+			s.mustRun("todo", "problem", "T-2", "--note", "no access")
+			s.mustRun("todo", "done", "T-2")
+			s.mustRun("todo", "reopen", "T-2", "--note", "still off")
+			s.mustRun("todo", "withdraw", "T-2", "--note", "not needed")
 			var got []sdd.Todo
 			if err := json.Unmarshal([]byte(s.mustRun("-o", "json", "todo", "list", "alpha", "--state", "withdrawn")), &got); err != nil {
 				t.Fatal(err)

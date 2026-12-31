@@ -49,8 +49,8 @@ func attention(s sdd.Spec) *mark {
 	return &m
 }
 
-// todoURL is the place of a to-do on the page of the to-dos.
-func todoURL(id int64) string { return "/todo#todo-" + strconv.FormatInt(id, 10) }
+// todoURL is the page of a to-do.
+func todoURL(id int64) string { return "/todo/T-" + strconv.FormatInt(id, 10) }
 
 // after names what something waits for by order alone.
 func after(by []sdd.Ref) string {

@@ -25,19 +25,44 @@ func (tx *Tx) InsertTodo(ctx context.Context, t sdd.TenantID, spec sdd.SpecID, i
 	for _, r := range in.Tasks {
 		tasks = append(tasks, int(r.ID))
 	}
-	var id int64
-	err := tx.row(ctx, `INSERT INTO todos (tenant_id, spec_id, title, body, tasks, created_by) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
-		t, spec, in.Title, in.Body, intList{&tasks}, by).Scan(&id)
+	id, err := tx.todoNumber(ctx)
 	if err != nil {
+		return sdd.Todo{}, err
+	}
+	if _, err = tx.exec(ctx, `INSERT INTO todos (id, tenant_id, spec_id, title, body, tasks, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		id, t, spec, in.Title, in.Body, intList{&tasks}, by); err != nil {
 		return sdd.Todo{}, err
 	}
 	return tx.GetTodo(ctx, t, id)
 }
 
+// todoNumber draws the id of a new to-do from the counter of the task ids, so
+// a T-number is one or the other.
+func (tx *Tx) todoNumber(ctx context.Context) (int64, error) {
+	if !tx.pg {
+		return tx.sqliteTaskCounter(ctx, 1)
+	}
+	var id int64
+	return id, tx.row(ctx, `SELECT nextval('tasks_id_seq')`).Scan(&id)
+}
+
+// sqliteTaskCounter moves the SQLite counter of the task ids past every to-do,
+// then take numbers further, and returns it.
+func (tx *Tx) sqliteTaskCounter(ctx context.Context, take int) (int64, error) {
+	if _, err := tx.exec(ctx, `INSERT INTO sqlite_sequence (name, seq) SELECT 'tasks', 0
+		WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'tasks')`); err != nil {
+		return 0, err
+	}
+	var n int64
+	err := tx.row(ctx, `UPDATE sqlite_sequence SET seq = MAX(seq, (SELECT COALESCE(MAX(id), 0) FROM todos)) + ?
+		WHERE name = 'tasks' RETURNING seq`, take).Scan(&n)
+	return n, err
+}
+
 // GetTodo returns the to-do with id, else sdd.ErrNotFound.
 func (tx *Tx) GetTodo(ctx context.Context, t sdd.TenantID, id int64) (sdd.Todo, error) {
 	d, err := scanTodo(tx.row(ctx, todoSelect+` AND d.id = ?`, t, id))
-	return d, notFound(err, sdd.NotFound("to-do %d", id))
+	return d, notFound(err, sdd.NotFound("to-do T-%d", id))
 }
 
 // ListTodos returns the to-dos of spec (0 for all) in state ("" for any), by

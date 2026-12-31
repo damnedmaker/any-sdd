@@ -2,6 +2,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/damnedmaker/any-sdd/internal/sdd"
@@ -46,6 +49,11 @@ func (tx *Tx) InsertTask(ctx context.Context, t sdd.TenantID, spec sdd.SpecID, i
 // GetTask returns the task with id, else sdd.ErrNotFound.
 func (tx *Tx) GetTask(ctx context.Context, t sdd.TenantID, id sdd.TaskID) (sdd.Task, error) {
 	task, err := scanTask(tx.row(ctx, taskSelect+` AND t.id = ?`, t, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		if _, e := tx.GetTodo(ctx, t, int64(id)); e == nil {
+			return task, fmt.Errorf("%w: T-%d is a to-do, not a task", sdd.ErrInvalid, id)
+		}
+	}
 	return task, notFound(err, sdd.NotFound("task T-%d", id))
 }
 

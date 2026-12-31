@@ -89,7 +89,7 @@ var BackupTables = []BackupTable{
 		cols(Text, "kind", "topic"), cols(Int, "parent_id", "position"), cols(Text, "title", "body", "created_by"), cols(Time, "created_at", "updated_at"))},
 	{Name: "comments", OrderBy: "id", Identity: "id", Columns: join(cols(Int, "id"), cols(Text, "tenant_id"), cols(Int, "spec_id", "task_id"),
 		cols(Text, "body", "created_by", "external_ref"), cols(Time, "created_at"))},
-	{Name: "todos", OrderBy: "id", Identity: "id", Columns: join(cols(Int, "id"), cols(Text, "tenant_id"), cols(Int, "spec_id"),
+	{Name: "todos", OrderBy: "id", Columns: join(cols(Int, "id"), cols(Text, "tenant_id"), cols(Int, "spec_id"),
 		cols(Text, "title", "body", "state", "note", "tasks", "created_by"), cols(Time, "created_at"), cols(Text, "done_by"), cols(NullTime, "done_at"))},
 	{Name: "links", OrderBy: "id", Identity: "id", Columns: join(cols(Int, "id"), cols(Text, "tenant_id"), cols(Int, "spec_id", "task_id"),
 		cols(Text, "kind", "url", "created_by"), cols(Time, "created_at"))},
@@ -246,7 +246,10 @@ func (s *Store) ImportBackup(ctx context.Context, replace bool, next func() (str
 			return err
 		}
 		if !tx.pg {
-			return nil // AUTOINCREMENT counters follow the inserted ids
+			// AUTOINCREMENT counters follow the inserted ids; that of the
+			// tasks has to pass the to-dos too
+			_, err := tx.sqliteTaskCounter(ctx, 0)
+			return err
 		}
 		for _, t := range BackupTables {
 			if t.Identity == "" {
@@ -257,7 +260,9 @@ func (s *Store) ImportBackup(ctx context.Context, replace bool, next func() (str
 				return err
 			}
 		}
-		return nil
+		_, err := tx.exec(ctx, `SELECT setval('tasks_id_seq', COALESCE(MAX(id), 0) + 1, false)
+			FROM (SELECT id FROM tasks UNION ALL SELECT id FROM todos) n`)
+		return err
 	})
 }
 

@@ -5,14 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 
 	"github.com/damnedmaker/any-sdd/internal/sdd"
 	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
-func todoEvent(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, id int64, op, note string) error {
-	detail := map[string]string{"todo": strconv.FormatInt(id, 10), "op": op}
+func todoEvent(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t sdd.Todo, op, note string) error {
+	detail := map[string]string{"todo": t.Ref().String(), "op": op}
 	if note != "" {
 		detail["note"] = note
 	}
@@ -64,8 +63,11 @@ func (e *Engine) AddTodo(ctx context.Context, p sdd.Principal, ref string, in sd
 		if d, err = tx.InsertTodo(ctx, p.TenantID, s.ID, in, p.Subject); err != nil {
 			return err
 		}
-		return todoEvent(ctx, tx, p, s, d.ID, "added", "")
+		return todoEvent(ctx, tx, p, s, d, "added", "")
 	})
+	if err == nil {
+		d = e.withTodoURL(p.TenantID, d)
+	}
 	return d, err
 }
 
@@ -85,6 +87,9 @@ func (e *Engine) ListTodos(ctx context.Context, p sdd.Principal, f sdd.TodoFilte
 			id = s.ID
 		}
 		out, err = tx.ListTodos(ctx, p.TenantID, id, f.State)
+		for i := range out {
+			out[i] = e.withTodoURL(p.TenantID, out[i])
+		}
 		return err
 	})
 	return out, err
@@ -148,7 +153,7 @@ func (e *Engine) changeTodo(ctx context.Context, p sdd.Principal, id int64, note
 			return err
 		}
 		if !slices.Contains(c.from, d.State) {
-			return fmt.Errorf("%w: to-do %d is %s", sdd.ErrConflict, id, d.State)
+			return fmt.Errorf("%w: to-do %s is %s", sdd.ErrConflict, d.Ref(), d.State)
 		}
 		doneBy := ""
 		if c.to == sdd.TodoDone {
@@ -160,18 +165,21 @@ func (e *Engine) changeTodo(ctx context.Context, p sdd.Principal, id int64, note
 		if d, err = tx.GetTodo(ctx, p.TenantID, id); err != nil {
 			return err
 		}
-		if err := todoEvent(ctx, tx, p, s, id, c.op, note); err != nil || c.to == sdd.TodoOpen {
+		if err := todoEvent(ctx, tx, p, s, d, c.op, note); err != nil || c.to == sdd.TodoOpen {
 			return err
 		}
-		return readyAfterTodo(ctx, tx, p, s, id)
+		return readyAfterTodo(ctx, tx, p, s, d)
 	})
+	if err == nil {
+		d = e.withTodoURL(p.TenantID, d)
+	}
 	return d, err
 }
 
-// readyAfterTodo records the ready event when closing to-do id left an
+// readyAfterTodo records the ready event when closing to-do t left an
 // approved or in_progress spec with no open to-do and no open question. As in
 // freeing, it names no agent: a withdrawing agent is often the one to wake.
-func readyAfterTodo(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, id int64) error {
+func readyAfterTodo(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t sdd.Todo) error {
 	if s.Status != sdd.SpecApproved && s.Status != sdd.SpecInProgress {
 		return nil
 	}
@@ -180,7 +188,7 @@ func readyAfterTodo(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Sp
 		return err
 	}
 	p.Agent, p.Session = "", ""
-	return event(ctx, tx, p, s, sdd.EvDecision, map[string]string{"op": sdd.OpReady, sdd.DetailUnblockedBy: "to-do " + strconv.FormatInt(id, 10)})
+	return event(ctx, tx, p, s, sdd.EvDecision, map[string]string{"op": sdd.OpReady, sdd.DetailUnblockedBy: "to-do " + t.Ref().String()})
 }
 
 // appendNote puts added below old. Unlike keepNote it never refuses: a to-do

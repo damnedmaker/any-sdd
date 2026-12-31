@@ -33,6 +33,7 @@ The `ui` role (on by default: `server.roles` is `api,mcp,ui`) serves a server-re
 | `/tasks`, `/tasks/{id}` | tasks filtered by spec, status, assignee, blocked; create, edit, status, edges; once work on a task has started the edit form shows title and body read-only |
 | `/history` | the event log, filtered by spec or task |
 | `/todo` | "User ToDo": the open to-dos of the selected tenant, specs in board order and oldest first within one, each with its instructions as Markdown (a Copy button under every code block, on https and localhost), its spec and the tasks that wait for it. "Done" (note optional) takes it off the list; "I have a problem" (note required) keeps it open and shows the note. Only a person may do either. The menu entry on every page shows how many are open |
+| `/todo/T-<n>` | that one to-do in any state, also ticked or withdrawn, with the same buttons while it is open; titles on `/todo` and every to-do mark lead here |
 
 The pictures on this page come from a demo of a small web shop with invented data.
 

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/damnedmaker/any-sdd/internal/sdd"
@@ -224,7 +223,7 @@ func (e *Engine) HoldStart(ctx context.Context, t sdd.TenantID, specName, agent 
 				lifted = true
 			}
 			problem = problem || ev.IsTodoProblem() && slices.ContainsFunc(tr.todos, func(d sdd.Todo) bool {
-				return ev.Detail["todo"] == strconv.FormatInt(d.ID, 10)
+				return ev.Detail["todo"] == d.Ref().String()
 			})
 		}
 		hold = !lifted && !problem

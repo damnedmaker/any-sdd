@@ -179,6 +179,26 @@ func backupRoundTrip(t *testing.T, s *store.Store) {
 	if sp := mkSpec(t, s, tenantA, "after"); sp.ID != last+1 {
 		t.Fatalf("new spec id %d, want %d", sp.ID, last+1)
 	}
+	// Tasks and to-dos draw from one counter, past both after an import.
+	var num int64
+	for _, r := range want {
+		if r.Table == "tasks" || r.Table == "todos" {
+			num = max(num, r.Row["id"].(int64))
+		}
+	}
+	if err := s.Tx(t.Context(), func(tx *store.Tx) error {
+		sp, err := tx.SpecByName(t.Context(), tenantA, "after")
+		if err != nil {
+			return err
+		}
+		task, err := tx.InsertTask(t.Context(), tenantA, sp.ID, sdd.TaskInput{Title: "n"}, "alice")
+		if err == nil && int64(task.ID) != num+1 {
+			t.Errorf("new task id %d, want %d", task.ID, num+1)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func backupNeedsReplace(t *testing.T, s *store.Store) {

@@ -119,5 +119,5 @@ func TestTodoListOnTaskPageLinksEachTodo(t *testing.T) {
 	task := sdd.Task{ID: 2, Spec: "s", Status: sdd.TaskTodo, Blocked: true, BlockedByTodos: []int64{4}}
 	svc := &attentionService{boardService: boardService{specs: []sdd.Spec{{ID: 1, Name: "s"}}}, task: task}
 	_, body := get(t, start(t, svc, local())+"/tasks/2")
-	wantAll(t, body, `<a href="/todo#todo-4">to-do 4</a>`)
+	wantAll(t, body, `<a href="/todo/T-4">to-do T-4</a>`)
 }
