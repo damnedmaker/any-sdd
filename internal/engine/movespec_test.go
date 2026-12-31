@@ -30,3 +30,18 @@ func TestAdminMoveSpecIsTheNewestEventOfTheNewTenant(t *testing.T) {
 		}
 	})
 }
+
+func TestAdminMoveSpecTakesItsTodos(t *testing.T) {
+	onBoth(t, func(t *testing.T, e *engine.Engine) {
+		ctx := t.Context()
+		from := sdd.Principal{Subject: "root", TenantID: "from", AllGroups: true, Admin: true}
+		to := from
+		to.TenantID = "to"
+		must(e.CreateSpec(ctx, from, sdd.SpecInput{Name: "alpha", Title: "A"}))
+		must(e.AddTodo(ctx, from, "alpha", todoIn))
+		must(e.AdminMoveSpec(ctx, from, "alpha", "to", false))
+		if got := must(e.ListTodos(ctx, to, sdd.TodoFilter{})); len(got) != 1 || got[0].Spec != "alpha" {
+			t.Fatalf("to-dos = %+v", got)
+		}
+	})
+}

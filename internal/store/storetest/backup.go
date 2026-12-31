@@ -62,6 +62,13 @@ func Fill(t *testing.T, s *store.Store) {
 			if _, err := tx.InsertComment(ctx, tenant, sp.ID, a.ID, "a comment", "bob"); err != nil {
 				return err
 			}
+			d, err := tx.InsertTodo(ctx, tenant, sp.ID, sdd.TodoInput{Title: "todo", Body: "do it", Tasks: []sdd.Ref{{Type: sdd.NodeTask, ID: int64(a.ID)}}}, "alice")
+			if err != nil {
+				return err
+			}
+			if err := tx.SetTodo(ctx, tenant, d.ID, sdd.TodoDone, "done", "bob"); err != nil {
+				return err
+			}
 			for _, task := range []sdd.TaskID{0, a.ID} {
 				if _, err := tx.InsertLink(ctx, tenant, sp.ID, task, sdd.LinkInput{Kind: sdd.LinkCommit, URL: "https://example.com/c/1"}, "bob"); err != nil {
 					return err
