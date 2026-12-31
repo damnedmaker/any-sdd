@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.52.0 - 2026-12-31
+
 ### Changed
 
 - To-dos are numbered `T-<n>` from the same counter as tasks, so a number is a task or a to-do, never both. Each has its own page `/todo/T-<n>` that shows it in any state, with "Done" and "I have a problem" while open; the User ToDo list and every to-do mark link to it, and to-do answers carry it in `url`. `todo done|problem|withdraw|reopen` and the `todo` argument of `todo_withdraw` and `todo_reopen` take `T-<n>`; a task lookup of a to-do number says it is a to-do. Database migration 20 gives existing to-dos new numbers, so old `#todo-<id>` links stop working; `migrate down 19` keeps the new numbers. On SQLite run `migrate down 19` before running an older release: with `database.unsafe_allow_newer_schema` it would give new to-dos numbers tasks use. [Web UI](docs/running/web-ui.md#pages)
