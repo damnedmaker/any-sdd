@@ -195,6 +195,37 @@ func (e *Engine) Startable(ctx context.Context, t sdd.TenantID, id int64, sessio
 	return bound, allowed, err
 }
 
+// HoldStart tells whether a start of agent for spec has to wait: the spec has
+// open tasks and none can be worked on. A spec labeled wake:none is never held,
+// or later events would join a batch that is dropped, and neither is one with a
+// question of a person after seq, as replying is work.
+func (e *Engine) HoldStart(ctx context.Context, t sdd.TenantID, specName, agent string, after int64) (hold bool, err error) {
+	err = e.st.Read(ctx, func(tx *store.Tx) error {
+		s, err := tx.SpecByName(ctx, t, specName)
+		if err != nil || sdd.WakeAgentOf(s.Labels, agent) == "" {
+			return err
+		}
+		tr, err := loadTree(ctx, tx, t, s)
+		if err != nil || !slices.ContainsFunc(tr.tasks, openTask) || workable(tr, true) {
+			return err
+		}
+		evs, err := tx.Events(ctx, t, store.EventQuery{SpecID: s.ID, Kind: sdd.EvDecision, After: after})
+		hold = !slices.ContainsFunc(evs, func(ev sdd.Event) bool {
+			return ev.IsInfoRequest() && ev.Detail["agent"] != agent
+		})
+		return err
+	})
+	return hold, err
+}
+
+// ReleaseGoneBatch drops the pending batch ending at to and clears the gone
+// session, unless either changed meanwhile; the cursor stays, so the events are
+// read again.
+func (e *Engine) ReleaseGoneBatch(ctx context.Context, t sdd.TenantID, id, to int64, session string) (ok bool, err error) {
+	err = e.st.Tx(ctx, func(tx *store.Tx) error { ok, err = tx.ReleaseGoneBatch(ctx, t, id, to, session); return err })
+	return ok, err
+}
+
 // FailUnnamedStart fails a subscription whose start named no session, unless a
 // subscribe has bound one meanwhile.
 func (e *Engine) FailUnnamedStart(ctx context.Context, t sdd.TenantID, id int64, msg string) error {

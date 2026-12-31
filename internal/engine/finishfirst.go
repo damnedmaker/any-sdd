@@ -29,7 +29,7 @@ func (e *Engine) finishFirst(ctx context.Context, p sdd.Principal, started strin
 			if err != nil {
 				return err
 			}
-			if !workable(tr) {
+			if !workable(tr, false) {
 				continue
 			}
 			mine := slices.ContainsFunc(tr.tasks, func(t sdd.Task) bool { return t.Assignee == me })
@@ -50,17 +50,19 @@ func (e *Engine) finishFirst(ctx context.Context, p sdd.Principal, started strin
 	return out, nil
 }
 
-// workable reports whether a task of tr can be worked on now: neither finished
-// nor a blocker, not waiting for a decision or a dependency (its own or the
-// spec's), and not only waiting for its unfinished subtasks.
-func workable(tr tree) bool {
+// openTask reports whether t is neither done nor dropped.
+func openTask(t sdd.Task) bool { return !sdd.Satisfied(sdd.NodeTask, string(t.Status)) }
+
+// workable reports whether a task of tr can be worked on now: not finished, not
+// waiting for a decision or a dependency (its own or the spec's), and not only
+// waiting for its unfinished subtasks. A blocker task counts when blockers is set.
+func workable(tr tree, blockers bool) bool {
 	if len(tr.blocked[tr.spec.Ref()]) > 0 {
 		return false
 	}
-	open := func(t sdd.Task) bool { return !sdd.Satisfied(sdd.NodeTask, string(t.Status)) }
 	unfinished := map[sdd.Ref]bool{}
 	for _, t := range tr.tasks {
-		unfinished[t.Ref()] = open(t)
+		unfinished[t.Ref()] = openTask(t)
 	}
 	parents := map[sdd.Ref]bool{}
 	for _, e := range tr.edges {
@@ -70,7 +72,7 @@ func workable(tr tree) bool {
 	}
 	for _, t := range tr.tasks {
 		r := t.Ref()
-		if open(t) && t.Kind != sdd.KindBlocker && !t.Blocked && len(tr.blocked[r]) == 0 && !parents[r] {
+		if openTask(t) && (blockers || t.Kind != sdd.KindBlocker) && !t.Blocked && len(tr.blocked[r]) == 0 && !parents[r] {
 			return true
 		}
 	}
