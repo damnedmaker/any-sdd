@@ -100,7 +100,7 @@ stop
 {
   any-sdd task create notes-page --title "Build the page"
   any-sdd task create notes-page --title "Write the template" --part-of T-1
-  any-sdd task create notes-page --title "Legal sign-off" --kind blocker
+  any-sdd task create notes-page --title "Collect the entries"
   any-sdd edge add T-1 depends_on T-3
   any-sdd spec update notes-page --status review
   any-sdd approve notes-page --verdict approve --note "scope is clear"

@@ -6,6 +6,10 @@
 
 - A spec can carry a grey note "Waiting: <text>" with an optional date, shown on the board card and the spec page. It blocks nothing and keeps the approval. On the date (UTC) the worker records a `ready` event once, which wakes the subscribed developer (reason `waiting date`). Set and clear it with `PATCH /api/v1/specs/{spec}` (`waiting`, `waiting_date`), `spec update --waiting --waiting-date` or the MCP tool `spec_update`. Database migration 19; `migrate down 18` drops the notes. [Waiting note](docs/reference/api.md#waiting-note)
 
+### Changed
+
+- The server instructions, the skill, the MCP tool descriptions and the docs tell agents to add a to-do (only a person can do it) or a decision (a person must choose) instead of a blocker task, and to set the waiting note for a date, soak, release or another agent's work.
+
 ## v0.50.0 - 2026-12-31
 
 ### Added

@@ -89,7 +89,7 @@ func TaskStartAllowed(p Principal, s Spec, t Task) error {
 	if p.Autonomous || s.Status != SpecDraft && s.Status != SpecReview || !t.Builds() {
 		return nil
 	}
-	return conflict("task %q cannot start: spec %s is %s, not approved; get the spec approved first (only blocker tasks and tasks labelled %s at creation start before approval)", t.Title, s.Name, s.Status, LabelResearch)
+	return conflict("task %q cannot start: spec %s is %s, not approved; get the spec approved first (only tasks labelled %s at creation start before approval)", t.Title, s.Name, s.Status, LabelResearch)
 }
 
 // joinStatuses lists the next statuses of a transition table row.
