@@ -62,7 +62,7 @@ func TestEdgeAddCycleIsRuntimeError(t *testing.T) {
 	s := newSession(t, "")
 	s.mustRun("spec", "create", "alpha", "--title", "A")
 	s.mustRun("task", "create", "alpha", "--title", "one")
-	s.mustRun("task", "create", "alpha", "--title", "two", "--label", "research")
+	s.mustRun("task", "create", "alpha", "--title", "two")
 	s.mustRun("edge", "add", "T-1", "depends_on", "T-2")
 	_, err := s.run("edge", "add", "T-2", "depends_on", "T-1")
 	if err == nil || cli.ExitCode(err) != cli.ExitRuntime {
@@ -90,7 +90,7 @@ func TestHistoryAfterCursor(t *testing.T) {
 	s := newSession(t, "")
 	s.mustRun("spec", "create", "alpha", "--title", "A")
 	s.mustRun("task", "create", "alpha", "--title", "one")
-	s.mustRun("task", "create", "alpha", "--title", "two", "--label", "research")
+	s.mustRun("task", "create", "alpha", "--title", "two")
 	var all []sdd.Event
 	if err := json.Unmarshal([]byte(s.mustRun("-o", "json", "history", "--spec", "alpha")), &all); err != nil || len(all) < 3 {
 		t.Fatalf("history %v %v", all, err)
@@ -112,7 +112,7 @@ func TestGraphTextSaysAfterForTaskOrder(t *testing.T) {
 	s := newSession(t, "")
 	s.mustRun("spec", "create", "alpha", "--title", "A")
 	s.mustRun("task", "create", "alpha", "--title", "one")
-	s.mustRun("task", "create", "alpha", "--title", "two", "--label", "research")
+	s.mustRun("task", "create", "alpha", "--title", "two")
 	s.mustRun("edge", "add", "T-1", "depends_on", "T-2")
 	if out := s.mustRun("graph", "alpha"); !strings.Contains(out, "T-1 [todo] (after T-2) ") {
 		t.Fatalf("graph %q", out)

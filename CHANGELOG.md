@@ -6,7 +6,7 @@
 
 ### Removed
 
-- The task kind `blocker`: what only a person can do is a to-do, a choice a person must make is a decision. Database migration 20 turns every remaining blocker task, also of archived specs, into an ordinary task, so it now needs the approval of its spec to start and a change to it sends an approved spec back to review. Spec reads no longer carry `open_blockers`, and `task create --kind`, the `kind` argument of `task_create` and `task_tree_create` and the kind choice of the web form are gone. `migrate down 19` allows the kind again but does not restore which tasks were blockers. An admin archive written before this release is restored with the release that wrote it, then upgraded.
+- The task kind `blocker`: what only a person can do is a to-do, a choice a person must make is a decision. Database migration 20 turns every remaining blocker task, also of archived specs, into an ordinary task, so it now needs the approval of its spec to start and a change to it sends an approved spec back to review. Spec reads no longer carry `open_blockers`, and `task create --kind`, the `kind` argument of `task_create` and `task_tree_create` and the kind choice of the web form are gone, and `admin import-origin` refuses `"kind": "blocker"`. `migrate down 19` allows the kind again but does not restore which tasks were blockers. An admin archive written before this release is restored with the release that wrote it, then upgraded.
 
 ## v0.51.0 - 2026-12-31
 

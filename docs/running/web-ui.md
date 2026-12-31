@@ -44,7 +44,7 @@ The pictures on this page come from a demo of a small web shop with invented dat
 
 ![Deliverable graph of the checkout flow: tasks joined by part-of and dependency lines](../images/web-graph.png)
 
-![Spec graph of a larger invented spec: 19 tasks in four groups, done, in progress and blocked, joined by part-of and dependency lines](../images/web-task-graph.png)
+![Spec graph of a larger invented spec: 19 tasks in four groups, done, in progress, in review and waiting for others, joined by part-of and dependency lines](../images/web-task-graph.png)
 
 ![Task page of the task that connects the payment provider, with its status and what blocks it](../images/web-task.png)
 
