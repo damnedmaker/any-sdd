@@ -121,3 +121,20 @@ func TestTheFreeingEventJoinsTheKeptChanges(t *testing.T) {
 		t.Fatalf("text = %s", text)
 	}
 }
+
+func TestRemovingASubtaskLinkTellsNothing(t *testing.T) {
+	var part sdd.Edge
+	h := newHeldRig(t, "s1", func(h *heldRig) {
+		// the subtask waits for dep, the task only for the subtask
+		sub := must(h.e.CreateTask(h.t.Context(), owner, sdd.TaskInput{Spec: "alpha", Title: "sub", PartOf: h.task.ID}))
+		h.dependsOn(sub.Ref(), h.dep.Ref())
+		part = sdd.Edge{From: sub.Ref(), Relation: sdd.RelPartOf, To: h.task.Ref()}
+		must(h.e.Approve(h.t.Context(), owner, "alpha", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+	})
+	if err := h.e.RemoveEdge(h.t.Context(), same, part); err != nil {
+		t.Fatal(err)
+	}
+	if n := h.freed(); n != 0 {
+		t.Fatalf("ready events = %d", n)
+	}
+}
