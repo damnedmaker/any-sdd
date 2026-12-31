@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.48.0 - 2026-12-31
+
 - To-dos: what only a person can do for a spec, with a title, instructions and the tasks that wait for it. Database migration 18; `migrate down 17` drops them. `admin export`, `import` and `move-spec` carry them.
 - `POST`, `GET /api/v1/todos` and `POST /api/v1/todos/{id}/{done,problem,withdraw,reopen}`, the commands `todo add|list|done|problem|withdraw|reopen` and the MCP tools `todo_add`, `todo_list`, `todo_withdraw` and `todo_reopen`. Only a person ticks a to-do or reports a problem with it, so those two have no MCP tool. `export` and the any-rag push list a spec's to-dos in `index.md`.
 
