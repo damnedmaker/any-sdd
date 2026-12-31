@@ -25,6 +25,8 @@ var (
 	ready   = decision("ready")
 	info    = decision("info_requested")
 	comment = sdd.Event{Kind: sdd.EvComment}
+	problem = sdd.Event{Kind: sdd.EvTodo, Detail: map[string]string{"op": "problem", "note": "failed"}}
+	added   = sdd.Event{Kind: sdd.EvTodo, Detail: map[string]string{"op": "added"}}
 	status  = sdd.Event{Kind: sdd.EvSpecStatus, Detail: map[string]string{"to": "in_progress"}}
 )
 
@@ -61,6 +63,8 @@ func TestWakes(t *testing.T) {
 		{"normal level 2 in review: info requested wakes", "", sdd.SpecReview, []sdd.Event{info}, 1, true, nil},
 		{"normal level 2 in review: approval wakes", "", sdd.SpecReview, []sdd.Event{approval("reject")}, 1, true, nil},
 		{"normal level 2 in review: comment does not wake", "", sdd.SpecReview, []sdd.Event{comment}, 1, false, nil},
+		{"a to-do problem wakes in review", "", sdd.SpecReview, []sdd.Event{problem}, 1, true, nil},
+		{"another to-do change is not listed", "", sdd.SpecInProgress, []sdd.Event{added}, 0, false, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			listed, wake := wakes(sdd.LevelWork, "kagent/x", tc.origin, tc.status, tc.batch, tc.acted)
@@ -97,6 +101,12 @@ func TestReasonCountsOnlyTriggeringEvents(t *testing.T) {
 func withSeq(ev sdd.Event, seq int64) sdd.Event {
 	ev.Seq = seq
 	return ev
+}
+
+func TestReasonNamesAToDoProblem(t *testing.T) {
+	if got := reason(sdd.LevelWork, []sdd.Event{problem}, nil); got != "to-do problem" {
+		t.Fatalf("reason = %q", got)
+	}
 }
 
 func TestReasonOfALevelOneWakeNamesAChangedAnswer(t *testing.T) {

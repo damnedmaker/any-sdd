@@ -115,7 +115,7 @@ func (e *Engine) TickTodo(ctx context.Context, p sdd.Principal, id int64, note s
 
 // TodoProblem records why a person cannot do a to-do, which stays open.
 func (e *Engine) TodoProblem(ctx context.Context, p sdd.Principal, id int64, note string) (sdd.Todo, error) {
-	return e.changeTodo(ctx, p, id, note, todoChange{op: "problem", from: []sdd.TodoState{sdd.TodoOpen}, to: sdd.TodoOpen, required: true, allowed: personOnly})
+	return e.changeTodo(ctx, p, id, note, todoChange{op: sdd.OpTodoProblem, from: []sdd.TodoState{sdd.TodoOpen}, to: sdd.TodoOpen, required: true, allowed: personOnly})
 }
 
 // WithdrawTodo takes an open to-do off the list.
@@ -160,9 +160,27 @@ func (e *Engine) changeTodo(ctx context.Context, p sdd.Principal, id int64, note
 		if d, err = tx.GetTodo(ctx, p.TenantID, id); err != nil {
 			return err
 		}
-		return todoEvent(ctx, tx, p, s, id, c.op, note)
+		if err := todoEvent(ctx, tx, p, s, id, c.op, note); err != nil || c.to == sdd.TodoOpen {
+			return err
+		}
+		return readyAfterTodo(ctx, tx, p, s, id)
 	})
 	return d, err
+}
+
+// readyAfterTodo records the ready event when closing to-do id left an
+// approved or in_progress spec with no open to-do and no open question. As in
+// freeing, it names no agent: a withdrawing agent is often the one to wake.
+func readyAfterTodo(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, id int64) error {
+	if s.Status != sdd.SpecApproved && s.Status != sdd.SpecInProgress {
+		return nil
+	}
+	tr, err := loadTree(ctx, tx, p.TenantID, s)
+	if err != nil || len(tr.todos) > 0 || openDecisions(tr.decisions) > 0 {
+		return err
+	}
+	p.Agent, p.Session = "", ""
+	return event(ctx, tx, p, s, sdd.EvDecision, map[string]string{"op": sdd.OpReady, sdd.DetailUnblockedBy: "to-do " + strconv.FormatInt(id, 10)})
 }
 
 // appendNote puts added below old. Unlike keepNote it never refuses: a to-do

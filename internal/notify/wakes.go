@@ -11,7 +11,7 @@ func isLink(k sdd.EventKind) bool { return k == sdd.EvEdgeAdded || k == sdd.EvEd
 // ownerAnswer is owner input the agent may wait on; it is listed at level 2
 // whatever the spec's status.
 func ownerAnswer(ev sdd.Event) bool {
-	return ev.Kind == sdd.EvApproval || ev.IsAnswer() || ev.IsReady() || ev.IsInfoRequest()
+	return ev.Kind == sdd.EvApproval || ev.IsAnswer() || ev.IsReady() || ev.IsInfoRequest() || ev.IsTodoProblem()
 }
 
 // ownerTrigger is the part of ownerAnswer that wakes: a plain answer is only

@@ -39,19 +39,32 @@ func openByTask(ds []sdd.Decision) map[sdd.Ref][]int64 {
 	return out
 }
 
-// markDecisionBlocked sets Blocked on the tasks that an open decision is scoped to.
-func markDecisionBlocked(ts []sdd.Task, ds []sdd.Decision) {
-	by := openByTask(ds)
+// markBlocked sets Blocked on the tasks that an open decision is scoped to or
+// an open to-do names, and says which.
+func markBlocked(ts []sdd.Task, ds []sdd.Decision, todos []sdd.Todo) {
+	byDecision := openByTask(ds)
+	byTodo := map[sdd.Ref][]int64{}
+	for _, d := range todos {
+		for _, r := range d.Tasks {
+			byTodo[r] = append(byTodo[r], d.ID)
+		}
+	}
 	for i, t := range ts {
-		ts[i].Blocked = len(by[t.Ref()]) > 0
+		ts[i].BlockedByDecisions = byDecision[t.Ref()]
+		ts[i].BlockedByTodos = byTodo[t.Ref()]
+		ts[i].Blocked = len(ts[i].BlockedByDecisions) > 0 || len(ts[i].BlockedByTodos) > 0
 	}
 }
 
 // withBlocked sets Blocked, BlockedBy, BlockedByDecisions, PartOf and DependsOn
 // on each task; ds are the decisions of the tasks' specs, and an open one scoped
-// to a task blocks it.
+// to a task blocks it, as does an open to-do that names it.
 func withBlocked(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, ts []sdd.Task, ds []sdd.Decision) ([]sdd.Task, error) {
-	byDecision := openByTask(ds)
+	todos, err := tx.ListTodos(ctx, tenant, 0, sdd.TodoOpen)
+	if err != nil {
+		return ts, err
+	}
+	markBlocked(ts, ds, todos)
 	refs := make([]sdd.Ref, len(ts))
 	for i, t := range ts {
 		refs[i] = t.Ref()
@@ -60,8 +73,7 @@ func withBlocked(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, ts []sd
 	for i := range ts {
 		r := ts[i].Ref()
 		ts[i].BlockedBy = blocked[r]
-		ts[i].BlockedByDecisions = byDecision[r]
-		ts[i].Blocked = len(blocked[r]) > 0 || len(byDecision[r]) > 0
+		ts[i].Blocked = ts[i].Blocked || len(blocked[r]) > 0
 		ts[i].PartOf, ts[i].DependsOn = nil, nil
 		for _, e := range edges {
 			switch {
@@ -83,6 +95,7 @@ type tree struct {
 	edges     []sdd.Edge
 	blocked   map[sdd.Ref][]sdd.Ref
 	decisions []sdd.Decision
+	todos     []sdd.Todo // open ones
 }
 
 func loadTree(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec) (tr tree, err error) {
@@ -97,8 +110,11 @@ func loadTree(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec
 	if tr.edges, tr.blocked, err = blockers(ctx, tx, tenant, refs); err != nil {
 		return tr, err
 	}
-	tr.decisions, err = decisionsOf(ctx, tx, tenant, s)
-	markDecisionBlocked(tr.tasks, tr.decisions)
+	if tr.decisions, err = decisionsOf(ctx, tx, tenant, s); err != nil {
+		return tr, err
+	}
+	tr.todos, err = tx.ListTodos(ctx, tenant, s.ID, sdd.TodoOpen)
+	markBlocked(tr.tasks, tr.decisions, tr.todos)
 	return tr, err
 }
 

@@ -422,7 +422,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return svc.CreateTask(ctx, p, ti)
 	})
-	add(s, t, ro("task_get", "Get a task with its derived blocked flag (blocked_by for depends_on, blocked_by_decisions for open decisions scoped to it)."), func(ctx context.Context, p sdd.Principal, in taskIn) (sdd.Task, error) {
+	add(s, t, ro("task_get", "Get a task with its derived blocked flag (blocked_by for depends_on, blocked_by_decisions for open decisions scoped to it, blocked_by_todos for open to-dos that name it)."), func(ctx context.Context, p sdd.Principal, in taskIn) (sdd.Task, error) {
 		id, err := taskID(in.Task)
 		if err != nil {
 			return sdd.Task{}, err
@@ -436,7 +436,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		}
 		return svc.UpdateTask(ctx, p, id, in.TaskPatch)
 	})
-	add(s, t, ro("task_list", "List tasks by spec, status, assignee or blocked, with part_of, depends_on, blocked_by and blocked_by_decisions. brief omits bodies."), func(ctx context.Context, p sdd.Principal, in taskListIn) (listOut[sdd.Task], error) {
+	add(s, t, ro("task_list", "List tasks by spec, status, assignee or blocked, with part_of, depends_on, blocked_by, blocked_by_decisions and blocked_by_todos. brief omits bodies."), func(ctx context.Context, p sdd.Principal, in taskListIn) (listOut[sdd.Task], error) {
 		v, err := svc.ListTasks(ctx, p, sdd.TaskFilter{Spec: in.Spec, Status: in.Status, Assignee: in.Assignee, Blocked: in.Blocked, Label: in.Label})
 		if in.Brief {
 			for i := range v {
@@ -538,7 +538,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		v, err := svc.ListTodos(ctx, p, sdd.TodoFilter{Spec: in.Spec, State: in.State})
 		return list(v), err
 	})
-	add(s, t, rw("todo_withdraw", "Take an open to-do that is no longer needed off the list, saying why."), func(ctx context.Context, p sdd.Principal, in todoChangeIn) (sdd.Todo, error) {
+	add(s, t, rw("todo_withdraw", "Take an open to-do that is no longer needed off the list, saying why. To replace one, add the new to-do first, then withdraw the old."), func(ctx context.Context, p sdd.Principal, in todoChangeIn) (sdd.Todo, error) {
 		return svc.WithdrawTodo(ctx, p, in.Todo, in.Reason)
 	})
 	add(s, t, rw("todo_reopen", "Return a done or withdrawn to-do to the list, saying what was found and what to do now. An agent may only on a spec it has started a task of."), func(ctx context.Context, p sdd.Principal, in todoChangeIn) (sdd.Todo, error) {
