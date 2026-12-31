@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -316,6 +317,38 @@ func (s *Server) routes() {
 		v, err := svc.ListComments(r.Context(), p, r.URL.Query().Get("target"))
 		return nonNil(v), err
 	})
+	h("POST /api/v1/todos", 201, func(p sdd.Principal, r *http.Request) (any, error) {
+		var in struct {
+			Target string `json:"target"`
+			sdd.TodoInput
+		}
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return svc.AddTodo(r.Context(), p, in.Target, in.TodoInput)
+	})
+	h("GET /api/v1/todos", 200, func(p sdd.Principal, r *http.Request) (any, error) {
+		q := r.URL.Query()
+		v, err := svc.ListTodos(r.Context(), p, sdd.TodoFilter{Spec: q.Get("spec"), State: sdd.TodoState(q.Get("state"))})
+		return nonNil(v), err
+	})
+	for action, change := range map[string]func(sdd.Service, context.Context, sdd.Principal, int64, string) (sdd.Todo, error){
+		"done": sdd.Service.TickTodo, "problem": sdd.Service.TodoProblem, "withdraw": sdd.Service.WithdrawTodo, "reopen": sdd.Service.ReopenTodo,
+	} {
+		h("POST /api/v1/todos/{id}/"+action, 200, func(p sdd.Principal, r *http.Request) (any, error) {
+			id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+			if err != nil {
+				return nil, badRequest{"to-do id must be a number"}
+			}
+			var in struct {
+				Note string `json:"note"`
+			}
+			if err := decode(r, &in); err != nil {
+				return nil, err
+			}
+			return change(svc, r.Context(), p, id, in.Note)
+		})
+	}
 	h("POST /api/v1/links", 201, func(p sdd.Principal, r *http.Request) (any, error) {
 		var in struct {
 			Target string `json:"target"`
@@ -465,6 +498,8 @@ func (s *Server) failFor(w http.ResponseWriter, r *http.Request, err error, res 
 	case errors.Is(err, sdd.ErrAgentApproval):
 		code, msg = http.StatusForbidden, sdd.ErrAgentApproval.Error()
 	case errors.Is(err, sdd.ErrWebApproval):
+		code, msg = http.StatusForbidden, err.Error()
+	case errors.Is(err, sdd.ErrTodoAgent), errors.Is(err, sdd.ErrTodoPerson):
 		code, msg = http.StatusForbidden, err.Error()
 	case errors.Is(err, sdd.ErrForbidden):
 		code, msg = http.StatusForbidden, "forbidden"

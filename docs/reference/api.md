@@ -37,6 +37,9 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | `GET`, `PATCH /api/v1/tasks/{id}` | read; change `title`, `body`, `assignee`, `status` (a new `title` or `body` answers 409 once work on the task has started); the answer to a start (`in_progress`) may carry `finish_first`, the caller's other in_progress specs with a workable task (a warning only). A start answers 409 while an open decision is scoped to the task (also from `review`). A start on a spec in draft or review answers 409 unless the task is a blocker or labelled `research`; that label cannot be added by a change, nor removed once the task has left `todo` or was ever started | 200 |
 | `POST /api/v1/edges` | add `{from,relation,to}` (`S-1`, `T-2`, `part_of`, `depends_on`) | 201 |
 | `DELETE /api/v1/edges?from=&relation=&to=` | remove an edge | 204 |
+| `POST /api/v1/todos` | add a to-do, something only a person can do, `{target,title,body,tasks}`; `tasks` (`T-2`) are tasks of the spec that wait for it; an agent only on a spec it started a task of | 201 |
+| `GET /api/v1/todos?spec=&state=` | to-dos by spec rank, then age; `state` is `open`, `done` or `withdrawn` | 200 |
+| `POST /api/v1/todos/{id}/{done,problem,withdraw,reopen}` | `{note}`, required except for `done`; `done` and `problem` are refused to agents; `reopen` for an agent only on a spec it started a task of | 200 |
 | `POST /api/v1/links` | add `{target,kind,url}` to a spec or task (`T-2`); kind is `pull_request`, `commit`, `ci_run`, `release` or `issue`, url http or https without a login and without a credential parameter (such as `token`, `key` or `sig`) in the query or fragment | 201 |
 | `GET /api/v1/links?target=` | links of a task, or of a spec and all its tasks, oldest first | 200 |
 | `DELETE /api/v1/links/{id}` | remove a link | 204 |

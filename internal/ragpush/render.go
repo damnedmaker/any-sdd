@@ -39,6 +39,7 @@ type Input struct {
 	Tasks     []sdd.Task
 	Graph     sdd.Graph
 	Decisions []sdd.Decision
+	Todos     []sdd.Todo
 	Comments  []sdd.Comment
 	Attached  []sdd.Link // the links of the spec and its tasks; only Export writes them
 	Links     Links
@@ -210,6 +211,7 @@ func renderIndex(in Input) string {
 		fmt.Fprintf(&b, "- %s version %d: %s\n", kind, d.Version, l.doc(v.Spec, d))
 	}
 	b.WriteString(renderDecisionIndex(in.Decisions))
+	b.WriteString(renderTodos(in.Todos))
 	var specComments []sdd.Comment
 	for _, c := range in.Comments {
 		if c.Task == nil {
@@ -218,6 +220,32 @@ func renderIndex(in Input) string {
 	}
 	b.WriteString(renderComments(specComments, l.spec(v.Spec)))
 	fmt.Fprintf(&b, "\n## Graph\n\n```mermaid\n%s```\n", sdd.Mermaid(in.Graph))
+	return b.String()
+}
+
+// renderTodos is the ## To-dos section of the index.
+func renderTodos(ds []sdd.Todo) string {
+	if len(ds) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\n## To-dos\n")
+	for _, d := range ds {
+		fmt.Fprintf(&b, "\n### To-do %d (%s): %s\n\n%s\n", d.ID, d.State, d.Title, d.Body)
+		if len(d.Tasks) > 0 {
+			refs := make([]string, len(d.Tasks))
+			for i, r := range d.Tasks {
+				refs[i] = r.String()
+			}
+			fmt.Fprintf(&b, "\nWaiting: %s\n", strings.Join(refs, ", "))
+		}
+		if d.DoneAt != nil {
+			fmt.Fprintf(&b, "\nDone by %s on %s\n", d.DoneBy, d.DoneAt.UTC().Format("2006-01-02"))
+		}
+		if d.Note != "" {
+			fmt.Fprintf(&b, "\nNote: %s\n", d.Note)
+		}
+	}
 	return b.String()
 }
 

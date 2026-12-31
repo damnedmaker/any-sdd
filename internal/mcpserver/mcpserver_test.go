@@ -125,10 +125,10 @@ func TestToolsListed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	readers := []string{"spec_list", "spec_get", "doc_get", "task_get", "task_list", "graph", "history", "outline_get", "comment_list", "link_list", "decision_list", "subscription_list"}
+	readers := []string{"spec_list", "spec_get", "doc_get", "task_get", "task_list", "graph", "history", "outline_get", "comment_list", "link_list", "todo_list", "decision_list", "subscription_list"}
 	writers := []string{"spec_create", "spec_update", "spec_move", "doc_put", "approve", "task_create", "task_update", "edge_add", "edge_remove",
 		"card_add", "card_update", "card_move", "card_delete", "card_split", "card_join", "card_tree_add", "outline_publish",
-		"outline_import", "task_tree_create", "comment_add", "link_add", "link_remove", "decision_add", "decision_decide", "card_explode", "subscribe", "unsubscribe"}
+		"outline_import", "task_tree_create", "comment_add", "link_add", "link_remove", "todo_add", "todo_withdraw", "todo_reopen", "decision_add", "decision_decide", "card_explode", "subscribe", "unsubscribe"}
 	got := map[string]bool{}
 	for _, tool := range res.Tools {
 		got[tool.Name] = tool.Annotations != nil && tool.Annotations.ReadOnlyHint
@@ -742,5 +742,41 @@ func TestLinkToolsBindArguments(t *testing.T) {
 	}
 	if res := call(t, cs, "link_remove", map[string]any{"link": 4}); res.IsError || svc.removed != 4 {
 		t.Errorf("link_remove: %+v, removed %d", res, svc.removed)
+	}
+}
+
+type todoSvc struct {
+	fakeSvc
+	added  sdd.TodoInput
+	reason string
+}
+
+func (s *todoSvc) AddTodo(_ context.Context, _ sdd.Principal, _ string, in sdd.TodoInput) (sdd.Todo, error) {
+	s.added = in
+	return sdd.Todo{ID: 1, Spec: "s", State: sdd.TodoOpen, Tasks: in.Tasks}, nil
+}
+
+func (s *todoSvc) WithdrawTodo(_ context.Context, _ sdd.Principal, _ int64, reason string) (sdd.Todo, error) {
+	s.reason = reason
+	return sdd.Todo{ID: 1, State: sdd.TodoWithdrawn}, nil
+}
+
+func (s *todoSvc) ReopenTodo(context.Context, sdd.Principal, int64, string) (sdd.Todo, error) {
+	return sdd.Todo{}, sdd.ErrTodoAgent
+}
+
+func TestTodoToolsBindArgumentsAndSayWhyAnAgentIsRefused(t *testing.T) {
+	svc := &todoSvc{}
+	cs := connect(t, svc)
+	res := call(t, cs, "todo_add", map[string]any{"target": "s", "title": "a", "body": "b", "tasks": []string{"T-2"}})
+	if res.IsError || svc.added.Body != "b" || len(svc.added.Tasks) != 1 || svc.added.Tasks[0] != (sdd.Ref{Type: sdd.NodeTask, ID: 2}) {
+		t.Errorf("todo_add: %+v, service got %+v", res, svc.added)
+	}
+	if res := call(t, cs, "todo_withdraw", map[string]any{"todo": 1, "reason": "gone"}); res.IsError || svc.reason != "gone" {
+		t.Errorf("todo_withdraw: %+v, reason %q", res, svc.reason)
+	}
+	res = call(t, cs, "todo_reopen", map[string]any{"todo": 1, "reason": "failed"})
+	if text := res.Content[0].(*mcp.TextContent).Text; !res.IsError || text != sdd.ErrTodoAgent.Error() {
+		t.Errorf("todo_reopen: error %v %q", res.IsError, text)
 	}
 }
