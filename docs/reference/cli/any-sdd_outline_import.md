@@ -9,13 +9,13 @@ any-sdd outline import <spec> <kind> [flags]
 ### Options
 
 ```
-      --file string       markdown file, - for stdin
-      --from-document     import the latest published version of this kind
-  -h, --help              help for import
-      --replace           replace a tree that already has cards
-      --split-level int   deepest heading level that becomes a card (1 to 6, default 6)
-      --title string      root card title when the markdown has no single top heading
-      --topic string      research topic
+      --file string                  markdown file, - for stdin
+      --from-document[=true|false]   import the latest published version of this kind
+  -h, --help[=true|false]            help for import
+      --replace[=true|false]         replace a tree that already has cards
+      --split-level int              deepest heading level that becomes a card (1 to 6, default 6)
+      --title string                 root card title when the markdown has no single top heading
+      --topic string                 research topic
 ```
 
 ### Options inherited from parent commands

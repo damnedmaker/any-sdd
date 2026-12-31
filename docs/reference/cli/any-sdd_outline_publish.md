@@ -9,7 +9,7 @@ any-sdd outline publish <spec> <kind> [flags]
 ### Options
 
 ```
-  -h, --help                    help for publish
+  -h, --help[=true|false]       help for publish
       --impl-plan-file string   impl_plan header JSON file (default: the latest version's header)
       --note string             note describing the change
       --topic string            research topic

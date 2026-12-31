@@ -9,8 +9,8 @@ any-sdd todo done <id> [flags]
 ### Options
 
 ```
-  -h, --help          help for done
-      --note string   note or reason
+  -h, --help[=true|false]   help for done
+      --note string         note or reason
 ```
 
 ### Options inherited from parent commands

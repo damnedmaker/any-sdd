@@ -5,7 +5,7 @@ To-dos: what only a person can do for a spec
 ### Options
 
 ```
-  -h, --help   help for todo
+  -h, --help[=true|false]   help for todo
 ```
 
 ### Options inherited from parent commands

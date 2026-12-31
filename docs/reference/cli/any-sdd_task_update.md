@@ -9,11 +9,11 @@ any-sdd task update <T-n> [flags]
 ### Options
 
 ```
-      --assignee string    new assignee
-      --body-file string   file with the new body (- for stdin)
-  -h, --help               help for update
-      --status string      move the task to this status
-      --title string       new title
+      --assignee string     new assignee
+      --body-file string    file with the new body (- for stdin)
+  -h, --help[=true|false]   help for update
+      --status string       move the task to this status
+      --title string        new title
 ```
 
 ### Options inherited from parent commands

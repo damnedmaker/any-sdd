@@ -5,7 +5,7 @@ Create, list, show, update and reprioritise specs
 ### Options
 
 ```
-  -h, --help   help for spec
+  -h, --help[=true|false]   help for spec
 ```
 
 ### Options inherited from parent commands

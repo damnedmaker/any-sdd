@@ -9,13 +9,13 @@ any-sdd task create <spec> [flags]
 ### Options
 
 ```
-      --assignee string    assignee
-      --body-file string   file with the task body (- for stdin)
-  -h, --help               help for create
-      --kind string        task or blocker (default task)
-      --label strings      label, repeatable (research starts before approval and cannot be added later)
-      --part-of string     parent task, T-n
-      --title string       task title (required)
+      --assignee string     assignee
+      --body-file string    file with the task body (- for stdin)
+  -h, --help[=true|false]   help for create
+      --kind string         task or blocker (default task)
+      --label strings       label, repeatable (research starts before approval and cannot be added later)
+      --part-of string      parent task, T-n
+      --title string        task title (required)
 ```
 
 ### Options inherited from parent commands

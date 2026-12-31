@@ -9,10 +9,10 @@ any-sdd doc get <spec> <kind> [flags]
 ### Options
 
 ```
-      --card int      print only this card and its nested cards (ids come from --toc)
-  -h, --help          help for get
-      --toc           print only the sections: card id, level, size in characters (nested cards included) and title
-      --version int   version to print (default: latest)
+      --card int            print only this card and its nested cards (ids come from --toc)
+  -h, --help[=true|false]   help for get
+      --toc[=true|false]    print only the sections: card id, level, size in characters (nested cards included) and title
+      --version int         version to print (default: latest)
 ```
 
 ### Options inherited from parent commands

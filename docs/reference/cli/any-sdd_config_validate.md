@@ -9,7 +9,7 @@ any-sdd config validate [flags]
 ### Options
 
 ```
-  -h, --help   help for validate
+  -h, --help[=true|false]   help for validate
 ```
 
 ### Options inherited from parent commands

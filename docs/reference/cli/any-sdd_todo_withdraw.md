@@ -9,8 +9,8 @@ any-sdd todo withdraw <id> [flags]
 ### Options
 
 ```
-  -h, --help          help for withdraw
-      --note string   note or reason
+  -h, --help[=true|false]   help for withdraw
+      --note string         note or reason
 ```
 
 ### Options inherited from parent commands

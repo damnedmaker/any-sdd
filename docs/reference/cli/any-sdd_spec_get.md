@@ -9,7 +9,7 @@ any-sdd spec get <spec> [flags]
 ### Options
 
 ```
-  -h, --help   help for get
+  -h, --help[=true|false]   help for get
 ```
 
 ### Options inherited from parent commands

@@ -29,10 +29,10 @@ any-sdd admin move-spec <spec> --to <tenant> [--dry-run] [flags]
 ### Options
 
 ```
-      --allow-undeclared-tenant   move to a tenant that tenancy.tenants does not list (a tenant of the feed)
-      --dry-run                   print what would move and change nothing
-  -h, --help                      help for move-spec
-      --to string                 tenant to move the spec to (required)
+      --allow-undeclared-tenant[=true|false]   move to a tenant that tenancy.tenants does not list (a tenant of the feed)
+      --dry-run[=true|false]                   print what would move and change nothing
+  -h, --help[=true|false]                      help for move-spec
+      --to string                              tenant to move the spec to (required)
 ```
 
 ### Options inherited from parent commands

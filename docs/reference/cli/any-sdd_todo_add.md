@@ -9,11 +9,11 @@ any-sdd todo add <spec|task> [flags]
 ### Options
 
 ```
-      --body string    instructions (markdown)
-      --file string    read the instructions from FILE, - for stdin
-  -h, --help           help for add
-      --task strings   task of the spec that waits for this to-do, repeatable
-      --title string   what to do
+      --body string         instructions (markdown)
+      --file string         read the instructions from FILE, - for stdin
+  -h, --help[=true|false]   help for add
+      --task strings        task of the spec that waits for this to-do, repeatable
+      --title string        what to do
 ```
 
 ### Options inherited from parent commands

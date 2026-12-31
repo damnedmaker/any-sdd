@@ -5,7 +5,7 @@ Read and publish a document's card tree
 ### Options
 
 ```
-  -h, --help   help for outline
+  -h, --help[=true|false]   help for outline
 ```
 
 ### Options inherited from parent commands

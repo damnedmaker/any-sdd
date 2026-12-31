@@ -9,13 +9,13 @@ any-sdd card add <spec> <kind> [flags]
 ### Options
 
 ```
-      --body string    card body (markdown)
-      --file string    read the body from FILE, - for stdin
-  -h, --help           help for add
-      --parent int     parent card id (0 adds the root)
-      --position int   0-based position among siblings (default: last)
-      --title string   card title (required)
-      --topic string   research topic
+      --body string         card body (markdown)
+      --file string         read the body from FILE, - for stdin
+  -h, --help[=true|false]   help for add
+      --parent int          parent card id (0 adds the root)
+      --position int        0-based position among siblings (default: last)
+      --title string        card title (required)
+      --topic string        research topic
 ```
 
 ### Options inherited from parent commands

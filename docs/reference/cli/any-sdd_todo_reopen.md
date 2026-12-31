@@ -9,8 +9,8 @@ any-sdd todo reopen <id> [flags]
 ### Options
 
 ```
-  -h, --help          help for reopen
-      --note string   note or reason
+  -h, --help[=true|false]   help for reopen
+      --note string         note or reason
 ```
 
 ### Options inherited from parent commands

@@ -19,8 +19,8 @@ any-sdd admin import-origin <file.ndjson | -> [flags]
 ### Options
 
 ```
-      --allow-undeclared-tenant   import into a --tenant that tenancy.tenants does not list (a tenant of the feed)
-  -h, --help                      help for import-origin
+      --allow-undeclared-tenant[=true|false]   import into a --tenant that tenancy.tenants does not list (a tenant of the feed)
+  -h, --help[=true|false]                      help for import-origin
 ```
 
 ### Options inherited from parent commands

@@ -13,8 +13,8 @@ any-sdd rag push [flags]
 ### Options
 
 ```
-      --all    push every spec, not only those changed since the last push
-  -h, --help   help for push
+      --all[=true|false]    push every spec, not only those changed since the last push
+  -h, --help[=true|false]   help for push
 ```
 
 ### Options inherited from parent commands

@@ -9,8 +9,8 @@ any-sdd todo list [spec] [flags]
 ### Options
 
 ```
-  -h, --help           help for list
-      --state string   open, done, withdrawn or empty for all (default "open")
+  -h, --help[=true|false]   help for list
+      --state string        open, done, withdrawn or empty for all (default "open")
 ```
 
 ### Options inherited from parent commands

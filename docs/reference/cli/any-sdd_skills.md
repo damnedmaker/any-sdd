@@ -5,7 +5,7 @@ Show or install the any-sdd agent skill
 ### Options
 
 ```
-  -h, --help   help for skills
+  -h, --help[=true|false]   help for skills
 ```
 
 ### Options inherited from parent commands
