@@ -15,6 +15,7 @@ CREATE TABLE todos (
     done_at    TEXT,
     FOREIGN KEY (tenant_id, spec_id) REFERENCES specs (tenant_id, id)
 );
+CREATE INDEX todos_spec ON todos (tenant_id, spec_id);
 
 -- +goose Down
 DROP TABLE todos;
