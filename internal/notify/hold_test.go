@@ -3,6 +3,7 @@ package notify
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/damnedmaker/any-sdd/internal/sdd"
@@ -268,6 +269,28 @@ func TestAnApprovalOutdatesAnEarlierRejectOrQuestion(t *testing.T) {
 				must(h.e.Approve(h.t.Context(), owner, "alpha", approve))
 			})
 			h.waits("")
+		})
+	}
+}
+
+func TestACommentAloneOnABlockedSpecStartsNobody(t *testing.T) {
+	for name, tc := range map[string]struct{ block, free func(h *heldRig) }{
+		"by a task":            {waitsForTask, func(h *heldRig) { h.drop(h.dep.ID) }},
+		"by a spec dependency": {waitsForSpec, func(h *heldRig) { h.setStatus("else", sdd.SpecArchived) }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHeldRig(t, "", func(h *heldRig) {
+				tc.block(h)
+				// subscribed after the approval, so the comment's batch holds none
+				must(h.e.EndSubscription(h.t.Context(), owner, h.sub.ID))
+				h.sub = must(h.e.Subscribe(h.t.Context(), owner, sdd.SubscribeInput{Spec: "alpha", Agent: starter}))
+			})
+			h.waits("")
+			tc.free(h)
+			h.startsOnce("/start-x")
+			if text := h.lastText(); !strings.Contains(text, `kind="comment_added"`) {
+				t.Fatalf("text = %s", text)
+			}
 		})
 	}
 }
