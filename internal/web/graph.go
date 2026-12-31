@@ -67,6 +67,7 @@ type graphNode struct {
 	Parent    bool     `json:"parent,omitempty"` // has part_of children (or is the spec)
 	External  bool     `json:"external,omitempty"`
 	BlockedBy []string `json:"blocked_by,omitempty"`
+	After     bool     `json:"after,omitempty"` // only task order holds it
 	URL       string   `json:"url"`
 }
 
@@ -121,7 +122,9 @@ func buildGraph(g sdd.Graph) graphOut {
 		if n.Kind == sdd.KindBlocker {
 			gn.Slot = "blocker"
 		}
-		if n.Blocked {
+		// held by task order alone is no block
+		gn.After = len(blockedBy[n.Ref]) > 0 && !n.Asks
+		if n.Blocked && !gn.After {
 			gn.Class += " blocked"
 		}
 		if n.Kind == sdd.KindBlocker {

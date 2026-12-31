@@ -27,17 +27,22 @@ func taskArg(s string) (sdd.TaskID, error) {
 	return sdd.TaskID(r.ID), err
 }
 
+// after names what something waits for by task order alone.
+func after(by []sdd.Ref) string {
+	refs := make([]string, len(by))
+	for i, r := range by {
+		refs[i] = r.String()
+	}
+	return "after " + strings.Join(refs, ", ")
+}
+
 func taskRow(t sdd.Task) []any {
 	blocked := ""
 	if t.Blocked {
 		blocked = "blocked"
 	}
 	if by := t.After(); len(by) > 0 {
-		refs := make([]string, len(by))
-		for i, r := range by {
-			refs[i] = r.String()
-		}
-		blocked = "after " + strings.Join(refs, ", ")
+		blocked = after(by)
 	}
 	return []any{t.Ref(), t.Status, t.Kind, t.Assignee, blocked, t.Title}
 }
@@ -242,11 +247,19 @@ func newGraphCmd() *cobra.Command {
 				if mermaid {
 					return line(g, "%s", g.Mermaid)
 				}
+				status := map[sdd.Ref]string{}
+				for _, n := range g.Nodes {
+					status[n.Ref] = n.Status
+				}
+				waits := sdd.BlockedBy(g.Edges, status)
 				var b strings.Builder
 				for _, n := range g.Nodes {
 					mark := ""
 					if n.Blocked {
 						mark = " (blocked)"
+					}
+					if by := waits[n.Ref]; len(by) > 0 && !n.Asks {
+						mark = " (" + after(by) + ")"
 					}
 					fmt.Fprintf(&b, "%s [%s]%s %d/%d %s\n", n.Ref, n.Status, mark, n.Done, n.Total, n.Title)
 				}

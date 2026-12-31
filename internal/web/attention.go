@@ -30,7 +30,7 @@ func attention(s sdd.Spec) *mark {
 		m.Href = decisionURL(s.Name, s.OpenDecisions[0])
 	case len(s.OpenTodos) > 0:
 		n, what = len(s.OpenTodos), "open to-do"
-		m.Href = todoURL
+		m.Href = todoURL(s.OpenTodos[0].ID)
 	case len(s.OpenBlockers) > 0:
 		n, what = len(s.OpenBlockers), "open blocker"
 		m.Href = taskURL(s.OpenBlockers[0])
@@ -49,8 +49,8 @@ func attention(s sdd.Spec) *mark {
 	return &m
 }
 
-// todoURL is the page of the to-dos.
-const todoURL = "/todo"
+// todoURL is the place of a to-do on the page of the to-dos.
+func todoURL(id int64) string { return "/todo#todo-" + strconv.FormatInt(id, 10) }
 
 // after names what something waits for by order alone.
 func after(by []sdd.Ref) string {
@@ -78,7 +78,7 @@ func reasons(s sdd.Spec, questions []sdd.Decision) []reason {
 		out = append(out, reason{"Question: " + d.Question, decisionURL(s.Name, d.ID)})
 	}
 	for _, d := range s.OpenTodos {
-		out = append(out, reason{"To do: " + d.Title, todoURL})
+		out = append(out, reason{"To do: " + d.Title, todoURL(d.ID)})
 	}
 	for _, id := range s.OpenBlockers {
 		out = append(out, reason{"Open blocker " + sdd.Ref{Type: sdd.NodeTask, ID: int64(id)}.String(), taskURL(id)})
@@ -110,7 +110,7 @@ func taskBadge(t sdd.Task) badge {
 		return badge{"after", after(by), refURL(by[0])}
 	}
 	if len(t.BlockedByDecisions) == 0 && len(t.BlockedByTodos) > 0 {
-		return badge{"blocked", "blocked", todoURL}
+		return badge{"blocked", "blocked", todoURL(t.BlockedByTodos[0])}
 	}
 	return badge{"blocked", "blocked", waitURL(t.Spec, nil, t.BlockedByDecisions)}
 }
