@@ -234,7 +234,7 @@ func renderTodos(ds []sdd.Todo) string {
 	var b strings.Builder
 	b.WriteString("\n## To-dos\n")
 	for _, d := range ds {
-		fmt.Fprintf(&b, "\n### To-do %d (%s): %s\n\n%s\n", d.ID, d.State, d.Title, d.Body)
+		fmt.Fprintf(&b, "\n### To-do T-%d (%s): %s\n\n%s\n", d.ID, d.State, d.Title, d.Body)
 		if len(d.Tasks) > 0 {
 			refs := make([]string, len(d.Tasks))
 			for i, r := range d.Tasks {

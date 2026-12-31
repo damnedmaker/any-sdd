@@ -1,8 +1,10 @@
 package engine_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/damnedmaker/any-sdd/internal/engine"
@@ -196,4 +198,50 @@ func TestAFullNoteDropsItsOldestTextInsteadOfRefusing(t *testing.T) {
 	if len([]rune(got.Note)) != 8000 || !strings.HasSuffix(got.Note, "e\n\ngone\n\nredo") || strings.Contains(got.Note, "a") {
 		t.Fatalf("note of %d runes ends %q", len([]rune(got.Note)), got.Note[max(0, len(got.Note)-20):])
 	}
+}
+
+func TestTasksAndTodosShareOneNumbering(t *testing.T) {
+	onBoth(t, func(t *testing.T, e *engine.Engine) {
+		ctx := t.Context()
+		d, task := newTodo(t, e)
+		if d.ID != int64(task.ID)+1 {
+			t.Fatalf("to-do %d after task %d", d.ID, task.ID)
+		}
+		_, err := e.GetTask(ctx, writer, sdd.TaskID(d.ID))
+		wantErr(t, err, sdd.ErrInvalid)
+		if want := fmt.Sprintf("T-%d is a to-do", d.ID); !strings.Contains(err.Error(), want) {
+			t.Fatalf("err = %v, want %q", err, want)
+		}
+		// drawn at once, no number is given twice
+		ids := make(chan int64, 10)
+		var wg sync.WaitGroup
+		for i := range cap(ids) {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if i%2 == 0 {
+					x, err := e.AddTodo(ctx, writer, "s", todoIn)
+					if err != nil {
+						t.Error(err)
+					}
+					ids <- x.ID
+					return
+				}
+				x, err := e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "t", Labels: []string{sdd.LabelResearch}})
+				if err != nil {
+					t.Error(err)
+				}
+				ids <- int64(x.ID)
+			}()
+		}
+		wg.Wait()
+		close(ids)
+		seen := map[int64]bool{int64(task.ID): true, d.ID: true}
+		for id := range ids {
+			if seen[id] {
+				t.Errorf("number %d given twice", id)
+			}
+			seen[id] = true
+		}
+	})
 }

@@ -22,7 +22,8 @@ var TodoStates = []TodoState{TodoOpen, TodoDone, TodoWithdrawn}
 
 // Todo is something only a person can do for a spec. Body holds the
 // instructions, Tasks are the tasks of the spec that wait for it, and Note
-// collects what was said when it was changed.
+// collects what was said when it was changed. ID is the n of its T-n, a number
+// no task has.
 type Todo struct {
 	ID        int64      `json:"id"`
 	Spec      string     `json:"spec"`
@@ -35,7 +36,11 @@ type Todo struct {
 	CreatedAt time.Time  `json:"created_at"`
 	DoneBy    string     `json:"done_by,omitempty"` // display name of the person
 	DoneAt    *time.Time `json:"done_at,omitempty"`
+	URL       string     `json:"url,omitempty"` // page in the web UI
 }
+
+// Ref is the T-n of the to-do.
+func (t Todo) Ref() Ref { return Ref{Type: NodeTask, ID: t.ID} }
 
 // SpecTodo names an open to-do on its spec.
 type SpecTodo struct {

@@ -3,7 +3,7 @@
 Tick a to-do (persons only, note optional)
 
 ```
-any-sdd todo done <id> [flags]
+any-sdd todo done <T-n> [flags]
 ```
 
 ### Options

@@ -357,7 +357,7 @@ func checkClosed(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.S
 	if len(todos) > 0 {
 		ids := make([]string, len(todos))
 		for i, d := range todos {
-			ids[i] = fmt.Sprintf("to-do %d", d.ID)
+			ids[i] = "to-do " + d.Ref().String()
 		}
 		return fmt.Errorf("%w: %s cannot be done with open to-dos: %s; a person ticks them, or withdraw them with a reason",
 			sdd.ErrConflict, s.Ref(), strings.Join(ids, ", "))

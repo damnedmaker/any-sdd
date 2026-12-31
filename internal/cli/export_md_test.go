@@ -47,7 +47,7 @@ func TestExportMarkdown(t *testing.T) {
 			for file, want := range map[string][]string{
 				"index.md": {"spec remark", "Which road?", "- south (chosen)", "On task T-1.",
 					"reject by", "too wide", "approve by", "now fine",
-					"## To-dos", "### To-do 1 (open): Set the key", "Waiting: T-1", "run it",
+					"## To-dos", "### To-do T-2 (open): Set the key", "Waiting: T-1", "run it",
 					"- pull_request on T-1, claimed by ", ": https://example.com/pull/2", "- issue on the spec, claimed by "},
 				"tasks/T-1.md": {"one", "task remark"},
 				"tasks.md":     {"T-1 one"},

@@ -56,7 +56,7 @@ func TestRedMarkOnBoardListAndSpecPage(t *testing.T) {
 		"draft, the question wins":     {sdd.SpecDraft, both, question},
 		"review":                       {sdd.SpecReview, both, question},
 		"approved":                     {sdd.SpecApproved, both, question},
-		"an open to-do":                {sdd.SpecInProgress, sdd.Spec{OpenTodos: []sdd.SpecTodo{{ID: 4, Title: "move"}}}, `<a class="qmark" href="/todo#todo-4" title="1 open to-do" aria-label="S-1: 1 open to-do" draggable="false">`},
+		"an open to-do":                {sdd.SpecInProgress, sdd.Spec{OpenTodos: []sdd.SpecTodo{{ID: 4, Title: "move"}}}, `<a class="qmark" href="/todo/T-4" title="1 open to-do" aria-label="S-1: 1 open to-do" draggable="false">`},
 		"done":                         {sdd.SpecDone, both, ""},
 		"archived":                     {sdd.SpecArchived, both, ""},
 		"nothing open, only dependent": {sdd.SpecDraft, sdd.Spec{Blocked: true, BlockedBy: []sdd.Ref{{Type: sdd.NodeSpec, ID: 9}, {Type: sdd.NodeTask, ID: 3}}}, `<a class="qmark chain" href="/specs/S-9" title="after S-9, T-3" aria-label="S-1: after S-9, T-3" draggable="false">`},
@@ -98,7 +98,7 @@ func TestBadgesSayAndLinkWhatATaskWaitsFor(t *testing.T) {
 		"page, task order":         {"/tasks/2", ordered, after},
 		"graph, task order":        {"/specs/s/graph", ordered, after},
 		"page, question and order": {"/tasks/2", asked, badge("/specs/s/approvals#decision-5")},
-		"page, to-do":              {"/tasks/2", todo, badge("/todo#todo-4")},
+		"page, to-do":              {"/tasks/2", todo, badge("/todo/T-4")},
 	} {
 		t.Run(name, func(t *testing.T) {
 			svc := &attentionService{boardService: boardService{specs: []sdd.Spec{spec}}, spec: spec, task: tc.task}
@@ -122,7 +122,7 @@ func TestBoardCardSaysTheFirstReasonAndTheSpecPageAll(t *testing.T) {
 	_, page := get(t, base+"/specs/s")
 	wantAll(t, page,
 		`<li><a href="/specs/s/approvals#decision-7">Question: which way?</a></li>`,
-		`<li><a href="/todo#todo-4">To do: move 11 specs</a></li>`,
+		`<li><a href="/todo/T-4">To do: move 11 specs</a></li>`,
 		`<li><a href="/specs/S-9">After S-9</a></li>`,
 		`<li><a href="/tasks/3">After T-3</a></li>`)
 }

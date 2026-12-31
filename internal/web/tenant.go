@@ -48,7 +48,7 @@ func (o *OIDC) remember(w http.ResponseWriter, s session, t string) error {
 	return nil
 }
 
-// movedTo is the address of a spec or task page in the tenant that has the item
+// movedTo is the address of a spec, task or to-do page in the tenant that has the item
 // when the link names another one (admin move-spec), else "". It looks only in
 // tenants granted to the login, with its rights there, so an item elsewhere
 // stays indistinguishable from one that does not exist. Spec names, unlike ids,
@@ -76,14 +76,18 @@ func (h *handler) movedTo(r *http.Request) string {
 	return to
 }
 
-// has reports whether p can read the spec or task that the path of r names.
+// has reports whether p can read the spec, task or to-do that the path of r names.
 func (h *handler) has(r *http.Request, p sdd.Principal) bool {
 	if name := r.PathValue("spec"); name != "" {
 		_, err := h.o.Service.GetSpec(r.Context(), p, name)
 		return err == nil
 	}
 	id, err := taskID(r.PathValue("id"))
-	if err == nil {
+	switch {
+	case err != nil:
+	case strings.HasPrefix(r.URL.Path, "/todo/"):
+		_, err = h.findTodo(r.Context(), p, int64(id))
+	default:
 		_, err = h.o.Service.GetTask(r.Context(), p, id)
 	}
 	return err == nil

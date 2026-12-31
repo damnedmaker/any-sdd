@@ -39,6 +39,12 @@ func TestAnswersCarryTheirPage(t *testing.T) {
 			if got := must(e.ListTasks(t.Context(), writer, sdd.TaskFilter{}))[0].URL; got != "" {
 				t.Errorf("listed task url = %q, want none", got)
 			}
+			// a to-do has no read of its own, so its list carries the page too
+			added := must(e.AddTodo(t.Context(), writer, "s", todoIn))
+			want := "https://sdd.example.com/todo/T-2" + tc.query
+			if got := must(e.ListTodos(t.Context(), writer, sdd.TodoFilter{}))[0].URL; added.URL != want || got != want {
+				t.Errorf("to-do url = %q, listed %q, want %q", added.URL, got, want)
+			}
 		})
 	}
 }

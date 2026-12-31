@@ -3,7 +3,7 @@
 Take a to-do off the list (reason required)
 
 ```
-any-sdd todo withdraw <id> [flags]
+any-sdd todo withdraw <T-n> [flags]
 ```
 
 ### Options

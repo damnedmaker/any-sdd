@@ -2,11 +2,17 @@
 
 ## Unreleased
 
-## v0.52.0 - 2026-12-31
+## v0.53.0 - 2026-12-31
 
 ### Removed
 
-- The task kind `blocker`: what only a person can do is a to-do, a choice a person must make is a decision. Database migration 20 turns every remaining blocker task, also of archived specs, into an ordinary task, so it now needs the approval of its spec to start and a change to it sends an approved spec back to review. Spec reads no longer carry `open_blockers`, and `task create --kind`, the `kind` argument of `task_create` and `task_tree_create` and the kind choice of the web form are gone, and `admin import-origin` refuses `"kind": "blocker"`. `migrate down 19` allows the kind again but does not restore which tasks were blockers. An admin archive written before this release is restored with the release that wrote it, then upgraded.
+- The task kind `blocker`: what only a person can do is a to-do, a choice a person must make is a decision. Database migration 21 turns every remaining blocker task, also of archived specs, into an ordinary task, so it now needs the approval of its spec to start and a change to it sends an approved spec back to review. Spec reads no longer carry `open_blockers`, and `task create --kind`, the `kind` argument of `task_create` and `task_tree_create` and the kind choice of the web form are gone, and `admin import-origin` refuses `"kind": "blocker"`. `migrate down 20` allows the kind again but does not restore which tasks were blockers. An admin archive written before this release is restored with the release that wrote it, then upgraded.
+
+## v0.52.0 - 2026-12-31
+
+### Changed
+
+- To-dos are numbered `T-<n>` from the same counter as tasks, so a number is a task or a to-do, never both. Each has its own page `/todo/T-<n>` that shows it in any state, with "Done" and "I have a problem" while open; the User ToDo list and every to-do mark link to it, and to-do answers carry it in `url`. `todo done|problem|withdraw|reopen` and the `todo` argument of `todo_withdraw` and `todo_reopen` take `T-<n>`; a task lookup of a to-do number says it is a to-do. Database migration 20 gives existing to-dos new numbers, so old `#todo-<id>` links stop working; `migrate down 19` keeps the new numbers. On SQLite run `migrate down 19` before running an older release: with `database.unsafe_allow_newer_schema` it would give new to-dos numbers tasks use. [Web UI](docs/running/web-ui.md#pages)
 
 ## v0.51.0 - 2026-12-31
 

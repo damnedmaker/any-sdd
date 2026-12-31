@@ -54,7 +54,7 @@ Moving a task through its other statuses, comments, decisions, assignee, other l
 
 ## Tasks and the graph
 
-**Tasks.** `T-<n>`, belonging to one spec, with an optional assignee. What only a person can do is a [to-do](../reference/api.md), a choice a person must make is a decision, and a wait on a date, soak or release is the spec's [waiting note](../reference/api.md#waiting-note). Statuses:
+**Tasks.** `T-<n>` (to-dos draw from the same numbers), belonging to one spec, with an optional assignee. What only a person can do is a [to-do](../reference/api.md), a choice a person must make is a decision, and a wait on a date, soak or release is the spec's [waiting note](../reference/api.md#waiting-note). Statuses:
 
 | From | To |
 |---|---|

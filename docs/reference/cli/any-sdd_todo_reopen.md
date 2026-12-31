@@ -3,7 +3,7 @@
 Return a done or withdrawn to-do to the list (reason required)
 
 ```
-any-sdd todo reopen <id> [flags]
+any-sdd todo reopen <T-n> [flags]
 ```
 
 ### Options

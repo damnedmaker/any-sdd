@@ -764,7 +764,7 @@ const (
 	OpTodoProblem   = "problem" // of a to-do event
 	DetailChanged   = "changed"
 	// DetailUnblockedBy names the node whose completion or removed edge, or the
-	// to-do ("to-do <id>") whose closing, freed the spec.
+	// to-do ("to-do T-<n>") whose closing, freed the spec.
 	DetailUnblockedBy = "unblocked_by"
 	// DetailWaitingDate is the waiting date that came, on its ready event.
 	DetailWaitingDate = "waiting_date"
