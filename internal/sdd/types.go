@@ -559,6 +559,15 @@ type TaskPatch struct {
 	Status   *TaskStatus `json:"status,omitempty"`
 }
 
+// After are the targets t waits for when only task order holds it, not an open
+// question or to-do.
+func (t Task) After() []Ref {
+	if len(t.BlockedByDecisions)+len(t.BlockedByTodos) > 0 {
+		return nil
+	}
+	return t.BlockedBy
+}
+
 // TaskFilter narrows ListTasks; zero values mean any.
 type TaskFilter struct {
 	Spec     string     `json:"spec"`
@@ -587,6 +596,7 @@ type Node struct {
 	// External marks a node of another spec, present because an edge of
 	// this spec touches it.
 	External bool `json:"external,omitempty"`
+	Asks     bool `json:"asks,omitempty"` // an open question or to-do holds the task
 }
 
 // Graph is the node and edge set of one spec.

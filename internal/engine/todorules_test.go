@@ -120,3 +120,12 @@ func TestAnAnswerIsNotReadyWhileATodoIsOpen(t *testing.T) {
 		t.Fatalf("ready events = %d", n)
 	}
 }
+
+func TestGraphSaysWhichTasksAskForSomething(t *testing.T) {
+	e, task, _ := waiting(t)
+	for _, n := range must(e.Graph(t.Context(), writer, "s")).Nodes {
+		if n.Asks != (n.Ref == task.Ref()) {
+			t.Errorf("node %+v", n)
+		}
+	}
+}

@@ -1,5 +1,5 @@
-{{define "qmark"}}{{with attention .}} <a class="qmark" href="{{.Href}}" title="{{.Count}}" aria-label="{{.Label}}" draggable="false"><span aria-hidden="true">!</span></a>{{end}}{{end}}
-{{define "blockedbadge"}}{{if .}}<a class="badge blocked" href="{{.}}">blocked</a>{{else}}<span class="badge blocked">blocked</span>{{end}}{{end}}
+{{define "qmark"}}{{with attention .}} <a class="qmark{{if .Chain}} chain{{end}}" href="{{.Href}}" title="{{.Count}}" aria-label="{{.Label}}" draggable="false">{{if .Chain}}{{statusIcon "blocked" .Count}}{{else}}<span aria-hidden="true">!</span>{{end}}</a>{{end}}{{end}}
+{{define "blockedbadge"}}{{if .Href}}<a class="badge {{.Class}}" href="{{.Href}}">{{.Text}}</a>{{else}}<span class="badge {{.Class}}">{{.Text}}</span>{{end}}{{end}}
 {{define "head"}}<!doctype html>
 <html lang="en">
 <head>

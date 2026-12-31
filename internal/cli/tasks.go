@@ -32,6 +32,13 @@ func taskRow(t sdd.Task) []any {
 	if t.Blocked {
 		blocked = "blocked"
 	}
+	if by := t.After(); len(by) > 0 {
+		refs := make([]string, len(by))
+		for i, r := range by {
+			refs[i] = r.String()
+		}
+		blocked = "after " + strings.Join(refs, ", ")
+	}
 	return []any{t.Ref(), t.Status, t.Kind, t.Assignee, blocked, t.Title}
 }
 
