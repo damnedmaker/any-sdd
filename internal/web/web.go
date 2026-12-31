@@ -189,7 +189,7 @@ func (h *handler) guard(f pageFunc) http.HandlerFunc {
 				case r.Method == http.MethodPost && unnamed && !resent:
 					h.endedPage(w, r, http.StatusForbidden, "This form does not say which tenant it was opened in. Nothing was saved.", nil, false)
 					return
-				case r.Method == http.MethodGet && unnamed && !isHTMX(r) && (strings.HasPrefix(r.URL.Path, "/specs/") || strings.HasPrefix(r.URL.Path, "/tasks/")):
+				case r.Method == http.MethodGet && unnamed && !isHTMX(r) && (strings.HasPrefix(r.URL.Path, "/specs/") || strings.HasPrefix(r.URL.Path, "/tasks/") || strings.HasPrefix(r.URL.Path, "/todo/")):
 					http.Redirect(w, r, sdd.WithTenant(r.URL.RequestURI(), t), http.StatusSeeOther)
 					return
 				case r.Method == http.MethodGet && !isHTMX(r) && query == string(t):

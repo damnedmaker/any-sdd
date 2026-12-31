@@ -144,6 +144,8 @@ func TestALinkToAMovedItemLeadsToItsTenant(t *testing.T) {
 		"other thing not found":   {"gamma", "/specs/alpha/docs/No/edit?tenant=beta", http.StatusNotFound, ""},
 		"new tenant not granted":  {"acme", "/specs/S-1?tenant=beta", http.StatusNotFound, ""},
 		"task in one not granted": {"acme", "/tasks/T-1?tenant=beta", http.StatusNotFound, ""},
+		"to-do":                   {"gamma", "/todo/T-1?tenant=beta", http.StatusSeeOther, "/todo/T-1?tenant=gamma"},
+		"to-do not granted":       {"acme", "/todo/T-1?tenant=beta", http.StatusNotFound, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := betaGamma(t, "beta")

@@ -3,7 +3,7 @@
 Report why a to-do cannot be done; it stays open (persons only)
 
 ```
-any-sdd todo problem <id> [flags]
+any-sdd todo problem <T-n> [flags]
 ```
 
 ### Options

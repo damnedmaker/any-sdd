@@ -1,23 +1,24 @@
 {{template "head" .}}
-<h1>User ToDo</h1>
+<h1>{{if .One}}To-do {{.Title}}{{else}}User ToDo{{end}}</h1>
 {{with .Error}}<p class="err" role="alert">{{.}}</p>{{end}}
 {{range .Todos}}<section class="panel todo" id="todo-{{.ID}}" aria-labelledby="todo-title-{{.ID}}">
-<h2 id="todo-title-{{.ID}}">{{.Title}}</h2>
+<h2 id="todo-title-{{.ID}}"><a href="/todo/{{.Ref}}">{{.Title}}</a></h2>
 <p class="muted">Spec <a href="{{specURL .Spec}}">{{.Spec}}</a>{{with .Tasks}} - Waiting: {{range $i, $t := .}}{{if $i}}, {{end}}<a href="{{refURL $t}}">{{$t}}</a>{{end}}{{end}}</p>
-<div class="todo-body">{{markdown .Body}}</div>
+{{if ne .State "open"}}<p><strong>{{.State}}{{with .DoneBy}} by {{.}}{{end}}</strong></p>
+{{end}}<div class="todo-body">{{markdown .Body}}</div>
 {{with .Note}}<p>Note: <span class="pre">{{.}}</span></p>
-{{end}}<form method="post" action="/todo/{{.ID}}/done">
-<input type="hidden" name="csrf" value="{{$.CSRF}}">
+{{end}}{{if eq .State "open"}}<form method="post" action="/todo/{{.ID}}/done">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">{{if $.One}}<input type="hidden" name="back" value="{{$.Back}}">{{end}}
 <p><label>Add a note<br><textarea name="note" class="note" maxlength="2000"></textarea></label></p>
 <p><button type="submit" aria-describedby="todo-title-{{.ID}}">Done</button></p>
 </form>
 <form method="post" action="/todo/{{.ID}}/problem" class="askform">
-<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">{{if $.One}}<input type="hidden" name="back" value="{{$.Back}}">{{end}}
 <details><summary>I have a problem</summary>
 <p><textarea name="note" class="note" maxlength="2000" required aria-label="What is the problem?"></textarea></p>
 <p><button type="submit" aria-describedby="todo-title-{{.ID}}">Report the problem</button></p></details>
 </form>
-</section>
+{{end}}</section>
 {{else}}<p class="muted">Nothing for you to do.</p>
 {{end}}<script src="{{asset "todo.js"}}" defer></script>
 {{template "foot" .}}

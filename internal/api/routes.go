@@ -336,9 +336,9 @@ func (s *Server) routes() {
 		"done": sdd.Service.TickTodo, "problem": sdd.Service.TodoProblem, "withdraw": sdd.Service.WithdrawTodo, "reopen": sdd.Service.ReopenTodo,
 	} {
 		h("POST /api/v1/todos/{id}/"+action, 200, func(p sdd.Principal, r *http.Request) (any, error) {
-			id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+			id, err := taskID(r.PathValue("id")) // a to-do is numbered like a task
 			if err != nil {
-				return nil, badRequest{"to-do id must be a number"}
+				return nil, err
 			}
 			var in struct {
 				Note string `json:"note"`
@@ -346,7 +346,7 @@ func (s *Server) routes() {
 			if err := decode(r, &in); err != nil {
 				return nil, err
 			}
-			return change(svc, r.Context(), p, id, in.Note)
+			return change(svc, r.Context(), p, int64(id), in.Note)
 		})
 	}
 	h("POST /api/v1/links", 201, func(p sdd.Principal, r *http.Request) (any, error) {

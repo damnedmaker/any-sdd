@@ -4,14 +4,13 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"strconv"
 
 	"github.com/damnedmaker/any-sdd/internal/sdd"
 	"github.com/spf13/cobra"
 )
 
 func todoLine(d sdd.Todo, verb string) (result, error) {
-	return line(d, "%s to-do %d %q\n", verb, d.ID, d.Title)
+	return line(d, "%s to-do %s %q\n", verb, d.Ref(), d.Title)
 }
 
 func newTodoCmd() *cobra.Command {
@@ -67,7 +66,7 @@ func newTodoCmd() *cobra.Command {
 				}
 				return result{ds, func(w io.Writer) error {
 					for _, d := range ds {
-						if _, err := fmt.Fprintf(w, "%d\t%s\t%s\t%s\n", d.ID, d.State, d.Spec, d.Title); err != nil {
+						if _, err := fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", d.Ref(), d.State, d.Spec, d.Title); err != nil {
 							return err
 						}
 					}
@@ -81,17 +80,17 @@ func newTodoCmd() *cobra.Command {
 
 	change := func(verb, short string, do func(sdd.Service, context.Context, sdd.Principal, int64, string) (sdd.Todo, error)) {
 		c := &cobra.Command{
-			Use:   verb + " <id>",
+			Use:   verb + " <T-n>",
 			Short: short,
 			Args:  cobra.ExactArgs(1),
 			RunE: func(cmd *cobra.Command, args []string) error {
-				id, err := strconv.ParseInt(args[0], 10, 64)
-				if err != nil {
-					return usagef("%q: want a to-do id", args[0])
+				r, err := sdd.ParseRef(args[0])
+				if err != nil || r.Type != sdd.NodeTask {
+					return usagef("%q: want a to-do like T-1", args[0])
 				}
 				note, _ := cmd.Flags().GetString("note")
 				return serve(cmd, func(ctx context.Context, svc sdd.Service, p sdd.Principal) (result, error) {
-					d, err := do(svc, ctx, p, id, note)
+					d, err := do(svc, ctx, p, r.ID, note)
 					if err != nil {
 						return result{}, err
 					}

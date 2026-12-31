@@ -38,7 +38,7 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | `POST /api/v1/edges` | add `{from,relation,to}` (`S-1`, `T-2`, `part_of`, `depends_on`) | 201 |
 | `DELETE /api/v1/edges?from=&relation=&to=` | remove an edge | 204 |
 | `POST /api/v1/todos` | add a to-do, something only a person can do, `{target,title,body,tasks}`; `tasks` (`T-2`) are tasks of the spec that wait for it; an agent only on a spec it started a task of | 201 |
-| `GET /api/v1/todos?spec=&state=` | to-dos by spec rank, then age; `state` is `open`, `done` or `withdrawn` | 200 |
+| `GET /api/v1/todos?spec=&state=` | to-dos by spec rank, then age; `state` is `open`, `done` or `withdrawn`. A to-do's `id` is the `<n>` of its `T-<n>`, a number no task has; `url` is its page in the web UI | 200 |
 | `POST /api/v1/todos/{id}/{done,problem,withdraw,reopen}` | `{note}`, required except for `done`; `done` and `problem` are refused to agents; `reopen` for an agent only on a spec it started a task of | 200 |
 | `POST /api/v1/links` | add `{target,kind,url}` to a spec or task (`T-2`); kind is `pull_request`, `commit`, `ci_run`, `release` or `issue`, url http or https without a login and without a credential parameter (such as `token`, `key` or `sig`) in the query or fragment | 201 |
 | `GET /api/v1/links?target=` | links of a task, or of a spec and all its tasks, oldest first | 200 |

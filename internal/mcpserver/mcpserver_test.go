@@ -772,10 +772,10 @@ func TestTodoToolsBindArgumentsAndSayWhyAnAgentIsRefused(t *testing.T) {
 	if res.IsError || svc.added.Body != "b" || len(svc.added.Tasks) != 1 || svc.added.Tasks[0] != (sdd.Ref{Type: sdd.NodeTask, ID: 2}) {
 		t.Errorf("todo_add: %+v, service got %+v", res, svc.added)
 	}
-	if res := call(t, cs, "todo_withdraw", map[string]any{"todo": 1, "reason": "gone"}); res.IsError || svc.reason != "gone" {
+	if res := call(t, cs, "todo_withdraw", map[string]any{"todo": "T-1", "reason": "gone"}); res.IsError || svc.reason != "gone" {
 		t.Errorf("todo_withdraw: %+v, reason %q", res, svc.reason)
 	}
-	res = call(t, cs, "todo_reopen", map[string]any{"todo": 1, "reason": "failed"})
+	res = call(t, cs, "todo_reopen", map[string]any{"todo": "T-1", "reason": "failed"})
 	if text := res.Content[0].(*mcp.TextContent).Text; !res.IsError || text != sdd.ErrTodoAgent.Error() {
 		t.Errorf("todo_reopen: error %v %q", res.IsError, text)
 	}
