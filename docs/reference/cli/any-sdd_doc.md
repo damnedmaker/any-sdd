@@ -5,7 +5,7 @@ Put, read and list the versioned documents of a spec
 ### Options
 
 ```
-  -h, --help   help for doc
+  -h, --help[=true|false]   help for doc
 ```
 
 ### Options inherited from parent commands

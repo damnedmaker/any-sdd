@@ -5,7 +5,7 @@ Create, list, show and update tasks
 ### Options
 
 ```
-  -h, --help   help for task
+  -h, --help[=true|false]   help for task
 ```
 
 ### Options inherited from parent commands

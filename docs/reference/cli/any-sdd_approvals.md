@@ -9,7 +9,7 @@ any-sdd approvals <spec> [flags]
 ### Options
 
 ```
-  -h, --help   help for approvals
+  -h, --help[=true|false]   help for approvals
 ```
 
 ### Options inherited from parent commands

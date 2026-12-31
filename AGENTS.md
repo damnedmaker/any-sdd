@@ -22,6 +22,7 @@ All packages are under `internal/` except `cmd/`. Packages marked (planned) arri
 - `internal/mcpserver`, `internal/skills`: MCP server and skill installer
 - `internal/ragpush`: render specs to Markdown and push them to any-rag (cursor on the engine)
 - `internal/web`: web UI
+- `internal/selfupdate`: finds, verifies (Sigstore) and installs a release; nothing of any-sdd in it, the other any-* tools carry a copy
 - `internal/version`: build info injected via ldflags
 
 Dependency direction: `cli`, `api`, `mcpserver` and `web` depend on `sdd` (plus `config` and `auth`); `engine` and `client` implement `sdd.Service`. Nothing outside `engine` imports `store`, except the `migrate` CLI command, which imports it only to open and migrate. The one other exception is `cli`, which imports `engine` only in data.go's `openService` (local mode), serve.go and admin.go (the admin backup commands, local only, like any-rag's).

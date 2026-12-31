@@ -9,8 +9,8 @@ any-sdd skills install [flags]
 ### Options
 
 ```
-      --dir string   skills directory (default ".claude/skills")
-  -h, --help         help for install
+      --dir string          skills directory (default ".claude/skills")
+  -h, --help[=true|false]   help for install
 ```
 
 ### Options inherited from parent commands

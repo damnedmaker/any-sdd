@@ -9,9 +9,9 @@ any-sdd spec move <spec> [flags]
 ### Options
 
 ```
-      --after string    rank the spec directly after this spec
-      --before string   rank the spec directly before this spec
-  -h, --help            help for move
+      --after string        rank the spec directly after this spec
+      --before string       rank the spec directly before this spec
+  -h, --help[=true|false]   help for move
 ```
 
 ### Options inherited from parent commands

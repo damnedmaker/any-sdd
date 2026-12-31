@@ -9,7 +9,7 @@ any-sdd whoami [flags]
 ### Options
 
 ```
-  -h, --help   help for whoami
+  -h, --help[=true|false]   help for whoami
 ```
 
 ### Options inherited from parent commands

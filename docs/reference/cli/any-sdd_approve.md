@@ -9,9 +9,9 @@ any-sdd approve <spec> [flags]
 ### Options
 
 ```
-  -h, --help             help for approve
-      --note string      note recorded with the verdict
-      --verdict string   approve or reject (required)
+  -h, --help[=true|false]   help for approve
+      --note string         note recorded with the verdict
+      --verdict string      approve or reject (required)
 ```
 
 ### Options inherited from parent commands

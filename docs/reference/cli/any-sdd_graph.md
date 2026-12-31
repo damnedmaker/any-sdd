@@ -9,8 +9,8 @@ any-sdd graph <spec> [flags]
 ### Options
 
 ```
-  -h, --help      help for graph
-      --mermaid   print a Mermaid flowchart
+  -h, --help[=true|false]      help for graph
+      --mermaid[=true|false]   print a Mermaid flowchart
 ```
 
 ### Options inherited from parent commands

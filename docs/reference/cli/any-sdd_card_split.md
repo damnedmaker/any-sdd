@@ -9,9 +9,9 @@ any-sdd card split <spec> <id> [flags]
 ### Options
 
 ```
-      --at int         rune (character) offset in the body to cut at
-  -h, --help           help for split
-      --title string   title of the new card (required)
+      --at int              rune (character) offset in the body to cut at
+  -h, --help[=true|false]   help for split
+      --title string        title of the new card (required)
 ```
 
 ### Options inherited from parent commands

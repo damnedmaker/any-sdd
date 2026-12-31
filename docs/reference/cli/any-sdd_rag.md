@@ -5,7 +5,7 @@ Push specs and tasks to any-rag
 ### Options
 
 ```
-  -h, --help   help for rag
+  -h, --help[=true|false]   help for rag
 ```
 
 ### Options inherited from parent commands

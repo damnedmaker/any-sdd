@@ -9,11 +9,11 @@ any-sdd history [flags]
 ### Options
 
 ```
-      --after int     only events after this seq
-  -h, --help          help for history
-      --limit int     maximum events (default 100, max 1000)
-      --spec string   only events of this spec
-      --task string   only events of this task, T-n
+      --after int           only events after this seq
+  -h, --help[=true|false]   help for history
+      --limit int           maximum events (default 100, max 1000)
+      --spec string         only events of this spec
+      --task string         only events of this task, T-n
 ```
 
 ### Options inherited from parent commands

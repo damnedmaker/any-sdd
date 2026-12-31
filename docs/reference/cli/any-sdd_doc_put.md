@@ -9,11 +9,11 @@ any-sdd doc put <spec> <kind> [flags]
 ### Options
 
 ```
-      --file string     document body file, - for stdin (required)
-      --header string   impl_plan header JSON file
-  -h, --help            help for put
-      --note string     note describing the change
-      --topic string    research topic
+      --file string         document body file, - for stdin (required)
+      --header string       impl_plan header JSON file
+  -h, --help[=true|false]   help for put
+      --note string         note describing the change
+      --topic string        research topic
 ```
 
 ### Options inherited from parent commands

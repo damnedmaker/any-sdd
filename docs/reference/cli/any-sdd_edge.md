@@ -5,7 +5,7 @@ Add or remove edges between specs and tasks
 ### Options
 
 ```
-  -h, --help   help for edge
+  -h, --help[=true|false]   help for edge
 ```
 
 ### Options inherited from parent commands

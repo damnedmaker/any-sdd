@@ -10,7 +10,7 @@ any-sdd spec create <name> [flags]
 
 ```
       --base-loc int        lines changed against the base so far
-  -h, --help                help for create
+  -h, --help[=true|false]   help for create
       --label stringArray   label; repeat for several
       --title string        spec title (required)
 ```

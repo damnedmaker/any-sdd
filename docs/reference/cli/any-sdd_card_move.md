@@ -9,9 +9,9 @@ any-sdd card move <spec> <id> [flags]
 ### Options
 
 ```
-  -h, --help           help for move
-      --parent int     new parent card id
-      --position int   0-based position among siblings (default: last)
+  -h, --help[=true|false]   help for move
+      --parent int          new parent card id
+      --position int        0-based position among siblings (default: last)
 ```
 
 ### Options inherited from parent commands

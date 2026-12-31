@@ -9,8 +9,8 @@ any-sdd outline get <spec> <kind> [flags]
 ### Options
 
 ```
-  -h, --help           help for get
-      --topic string   research topic
+  -h, --help[=true|false]   help for get
+      --topic string        research topic
 ```
 
 ### Options inherited from parent commands

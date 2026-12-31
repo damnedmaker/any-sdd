@@ -9,10 +9,10 @@ any-sdd card update <spec> <id> [flags]
 ### Options
 
 ```
-      --body string    card body (markdown)
-      --file string    read the body from FILE, - for stdin
-  -h, --help           help for update
-      --title string   new title
+      --body string         card body (markdown)
+      --file string         read the body from FILE, - for stdin
+  -h, --help[=true|false]   help for update
+      --title string        new title
 ```
 
 ### Options inherited from parent commands

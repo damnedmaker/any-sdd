@@ -15,7 +15,7 @@ any-sdd mcp [flags]
 ### Options
 
 ```
-  -h, --help   help for mcp
+  -h, --help[=true|false]   help for mcp
 ```
 
 ### Options inherited from parent commands

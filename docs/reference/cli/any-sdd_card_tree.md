@@ -9,11 +9,11 @@ any-sdd card tree <spec> <kind> [flags]
 ### Options
 
 ```
-      --file string    JSON array of nodes, - for stdin (required)
-  -h, --help           help for tree
-      --parent int     parent card id (0 adds the root)
-      --position int   0-based position among siblings (default: last)
-      --topic string   research topic
+      --file string         JSON array of nodes, - for stdin (required)
+  -h, --help[=true|false]   help for tree
+      --parent int          parent card id (0 adds the root)
+      --position int        0-based position among siblings (default: last)
+      --topic string        research topic
 ```
 
 ### Options inherited from parent commands

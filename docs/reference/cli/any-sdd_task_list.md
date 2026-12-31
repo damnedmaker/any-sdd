@@ -9,11 +9,11 @@ any-sdd task list [flags]
 ### Options
 
 ```
-      --assignee string   only tasks of this assignee
-      --blocked           only blocked tasks (--blocked=false for unblocked)
-  -h, --help              help for list
-      --spec string       only tasks of this spec
-      --status string     only tasks in this status
+      --assignee string        only tasks of this assignee
+      --blocked[=true|false]   only blocked tasks (--blocked=false for unblocked)
+  -h, --help[=true|false]      help for list
+      --spec string            only tasks of this spec
+      --status string          only tasks in this status
 ```
 
 ### Options inherited from parent commands

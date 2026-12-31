@@ -5,7 +5,7 @@ Edit the cards of a document tree
 ### Options
 
 ```
-  -h, --help   help for card
+  -h, --help[=true|false]   help for card
 ```
 
 ### Options inherited from parent commands

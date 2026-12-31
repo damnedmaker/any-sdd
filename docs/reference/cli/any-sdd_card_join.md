@@ -9,7 +9,7 @@ any-sdd card join <spec> <id> [flags]
 ### Options
 
 ```
-  -h, --help   help for join
+  -h, --help[=true|false]   help for join
 ```
 
 ### Options inherited from parent commands

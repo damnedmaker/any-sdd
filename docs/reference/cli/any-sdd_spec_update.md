@@ -10,7 +10,7 @@ any-sdd spec update <spec> [flags]
 
 ```
       --base-loc int        lines changed against the base so far
-  -h, --help                help for update
+  -h, --help[=true|false]   help for update
       --label stringArray   replace the labels; repeat for several
       --status string       move the spec to this status
       --title string        new title
