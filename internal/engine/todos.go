@@ -1,0 +1,178 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strconv"
+
+	"github.com/damnedmaker/any-sdd/internal/sdd"
+	"github.com/damnedmaker/any-sdd/internal/store"
+)
+
+func todoEvent(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, id int64, op, note string) error {
+	detail := map[string]string{"todo": strconv.FormatInt(id, 10), "op": op}
+	if note != "" {
+		detail["note"] = note
+	}
+	return event(ctx, tx, p, s, sdd.EvTodo, detail)
+}
+
+// mayAddTodo lets a person, and an agent that started a task of s, put an item
+// on the person's list.
+func mayAddTodo(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec) error {
+	if p.Agent == "" {
+		return nil
+	}
+	ok, err := tx.StartedTask(ctx, p.TenantID, s.ID, p)
+	if err == nil && !ok {
+		err = sdd.ErrTodoAgent
+	}
+	return err
+}
+
+// AddTodo adds a to-do to the spec of ref, a spec or one of its tasks. It is no
+// part of what was approved, so the spec's status stays.
+func (e *Engine) AddTodo(ctx context.Context, p sdd.Principal, ref string, in sdd.TodoInput) (d sdd.Todo, err error) {
+	if err = e.allow(p, sdd.RoleWrite); err != nil {
+		return d, err
+	}
+	if err = in.Validate(); err != nil {
+		return d, err
+	}
+	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
+		s, _, _, err := target(ctx, tx, p.TenantID, ref)
+		if err != nil {
+			return err
+		}
+		if err := writable(s); err != nil {
+			return err
+		}
+		if err := mayAddTodo(ctx, tx, p, s); err != nil {
+			return err
+		}
+		for _, r := range in.Tasks {
+			if r.Type != sdd.NodeTask {
+				return fmt.Errorf("%w: %s is not a task", sdd.ErrInvalid, r)
+			}
+			t, err := tx.GetTask(ctx, p.TenantID, sdd.TaskID(r.ID))
+			if err != nil {
+				return err
+			}
+			if t.Spec != s.Name {
+				return fmt.Errorf("%w: task %s belongs to spec %s, not %s", sdd.ErrInvalid, r, t.Spec, s.Name)
+			}
+		}
+		if d, err = tx.InsertTodo(ctx, p.TenantID, s.ID, in, p.Subject); err != nil {
+			return err
+		}
+		return todoEvent(ctx, tx, p, s, d.ID, "added", "")
+	})
+	return d, err
+}
+
+// ListTodos returns to-dos in the order of the specs' ranks, oldest first
+// within a spec.
+func (e *Engine) ListTodos(ctx context.Context, p sdd.Principal, f sdd.TodoFilter) (out []sdd.Todo, err error) {
+	err = e.read(ctx, p, sdd.RoleRead, func(tx *store.Tx) error {
+		if err := f.Validate(); err != nil {
+			return err
+		}
+		var id sdd.SpecID
+		if f.Spec != "" {
+			s, err := spec(ctx, tx, p.TenantID, f.Spec)
+			if err != nil {
+				return err
+			}
+			id = s.ID
+		}
+		out, err = tx.ListTodos(ctx, p.TenantID, id, f.State)
+		return err
+	})
+	return out, err
+}
+
+// todoChange is one change of an existing to-do.
+type todoChange struct {
+	op       string
+	from     []sdd.TodoState
+	to       sdd.TodoState
+	required bool // a note is required
+	allowed  func(context.Context, *store.Tx, sdd.Principal, sdd.Spec) error
+}
+
+func personOnly(_ context.Context, _ *store.Tx, p sdd.Principal, _ sdd.Spec) error {
+	if p.Agent != "" {
+		return sdd.ErrTodoPerson
+	}
+	return nil
+}
+
+func anyWriter(context.Context, *store.Tx, sdd.Principal, sdd.Spec) error { return nil }
+
+// TickTodo marks a to-do done; only a person may.
+func (e *Engine) TickTodo(ctx context.Context, p sdd.Principal, id int64, note string) (sdd.Todo, error) {
+	return e.changeTodo(ctx, p, id, note, todoChange{op: "done", from: []sdd.TodoState{sdd.TodoOpen}, to: sdd.TodoDone, allowed: personOnly})
+}
+
+// TodoProblem records why a person cannot do a to-do, which stays open.
+func (e *Engine) TodoProblem(ctx context.Context, p sdd.Principal, id int64, note string) (sdd.Todo, error) {
+	return e.changeTodo(ctx, p, id, note, todoChange{op: "problem", from: []sdd.TodoState{sdd.TodoOpen}, to: sdd.TodoOpen, required: true, allowed: personOnly})
+}
+
+// WithdrawTodo takes an open to-do off the list.
+func (e *Engine) WithdrawTodo(ctx context.Context, p sdd.Principal, id int64, reason string) (sdd.Todo, error) {
+	return e.changeTodo(ctx, p, id, reason, todoChange{op: "withdrawn", from: []sdd.TodoState{sdd.TodoOpen}, to: sdd.TodoWithdrawn, required: true, allowed: anyWriter})
+}
+
+// ReopenTodo returns a done or withdrawn to-do to the list.
+func (e *Engine) ReopenTodo(ctx context.Context, p sdd.Principal, id int64, reason string) (sdd.Todo, error) {
+	return e.changeTodo(ctx, p, id, reason, todoChange{op: "reopened", from: []sdd.TodoState{sdd.TodoDone, sdd.TodoWithdrawn}, to: sdd.TodoOpen, required: true, allowed: mayAddTodo})
+}
+
+func (e *Engine) changeTodo(ctx context.Context, p sdd.Principal, id int64, note string, c todoChange) (d sdd.Todo, err error) {
+	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
+		if err := sdd.ValidTodoNote(note, c.required); err != nil {
+			return err
+		}
+		if d, err = tx.GetTodo(ctx, p.TenantID, id); err != nil {
+			return err
+		}
+		s, err := tx.SpecByName(ctx, p.TenantID, d.Spec)
+		if err != nil {
+			return err
+		}
+		if err := writable(s); err != nil {
+			return err
+		}
+		if err := c.allowed(ctx, tx, p, s); err != nil {
+			return err
+		}
+		// read again under the lock: two changes would both see the old state
+		if err := tx.LockSpec(ctx, p.TenantID, s.ID); err != nil {
+			return err
+		}
+		if d, err = tx.GetTodo(ctx, p.TenantID, id); err != nil {
+			return err
+		}
+		if !slices.Contains(c.from, d.State) {
+			return fmt.Errorf("%w: to-do %d is %s", sdd.ErrConflict, id, d.State)
+		}
+		kept, err := keepNote(d.Note, note)
+		if err != nil {
+			return err
+		}
+		doneBy := ""
+		if c.to == sdd.TodoDone {
+			doneBy = p.Who()
+		}
+		if err := tx.SetTodo(ctx, p.TenantID, id, c.to, kept, doneBy); err != nil {
+			return err
+		}
+		if d, err = tx.GetTodo(ctx, p.TenantID, id); err != nil {
+			return err
+		}
+		return todoEvent(ctx, tx, p, s, id, c.op, note)
+	})
+	return d, err
+}

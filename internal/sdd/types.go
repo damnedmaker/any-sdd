@@ -622,6 +622,7 @@ const (
 	EvLinkAdded   EventKind = "link_added"
 	EvLinkRemoved EventKind = "link_removed"
 	EvDecision    EventKind = "decision"
+	EvTodo        EventKind = "todo"
 )
 
 // DetailFromTenant is the detail key of a spec_moved event that names the

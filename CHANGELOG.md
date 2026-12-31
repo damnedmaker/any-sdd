@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- To-dos: what only a person can do for a spec, with a title, instructions and the tasks that wait for it. Database migration 18; `migrate down 17` drops them. `admin export`, `import` and `move-spec` carry them.
+
 ## v0.47.0 - 2026-12-31
 
 - When a change elsewhere (a dependency done, archived, dropped or removed) makes a task of a waiting approved or in_progress spec workable, a `ready` event is recorded on that spec and wakes its subscription, starting a session if none runs.
