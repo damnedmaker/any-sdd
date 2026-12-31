@@ -210,6 +210,20 @@ type (
 		targetIn
 		Body string `json:"body"`
 	}
+	todoAddIn struct {
+		targetIn
+		Title string    `json:"title"`
+		Body  string    `json:"body" jsonschema:"instructions the person can follow from this text alone: the exact command or link, why, and how to check it worked"`
+		Tasks []sdd.Ref `json:"tasks,omitempty" jsonschema:"tasks of the same spec that wait for this to-do"`
+	}
+	todoListIn struct {
+		Spec  string        `json:"spec,omitempty" jsonschema:"spec name or S-<id>; absent for all specs"`
+		State sdd.TodoState `json:"state,omitempty"`
+	}
+	todoChangeIn struct {
+		Todo   int64  `json:"todo" jsonschema:"to-do id"`
+		Reason string `json:"reason"`
+	}
 	linkAddIn struct {
 		targetIn
 		Kind sdd.LinkKind `json:"kind"`
@@ -517,6 +531,19 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		v, err := svc.ListComments(ctx, p, in.Target)
 		return list(v), err
 	})
+	add(s, t, rw("todo_add", "Put a to-do on a person's list: a step of a spec that only a person can do and that can be done now. A choice a person must make is a decision_add, not a to-do. An agent may only add to a spec it has started a task of. It never sends an approved spec back to review; only a person ticks it."), func(ctx context.Context, p sdd.Principal, in todoAddIn) (sdd.Todo, error) {
+		return svc.AddTodo(ctx, p, in.Target, sdd.TodoInput{Title: in.Title, Body: in.Body, Tasks: in.Tasks})
+	})
+	add(s, t, ro("todo_list", "List to-dos, the steps only a person can do, by spec rank and then age."), func(ctx context.Context, p sdd.Principal, in todoListIn) (listOut[sdd.Todo], error) {
+		v, err := svc.ListTodos(ctx, p, sdd.TodoFilter{Spec: in.Spec, State: in.State})
+		return list(v), err
+	})
+	add(s, t, rw("todo_withdraw", "Take an open to-do that is no longer needed off the list, saying why."), func(ctx context.Context, p sdd.Principal, in todoChangeIn) (sdd.Todo, error) {
+		return svc.WithdrawTodo(ctx, p, in.Todo, in.Reason)
+	})
+	add(s, t, rw("todo_reopen", "Return a done or withdrawn to-do to the list, saying what was found and what to do now. An agent may only on a spec it has started a task of."), func(ctx context.Context, p sdd.Principal, in todoChangeIn) (sdd.Todo, error) {
+		return svc.ReopenTodo(ctx, p, in.Todo, in.Reason)
+	})
 	add(s, t, rw("link_add", "Attach a pull request, commit, CI run, release or issue URL to a spec or task. It is your claim: any-sdd does not open the URL. Links are optional and never send an approved spec back to review. Where the server has issue labels on, a linked issue in an allowed repository gets a public status label."), func(ctx context.Context, p sdd.Principal, in linkAddIn) (sdd.Link, error) {
 		return svc.AddLink(ctx, p, in.Target, sdd.LinkInput{Kind: in.Kind, URL: in.URL})
 	})
@@ -617,6 +644,8 @@ func (t tools) public(tool string, err error) error {
 		{sdd.ErrUnauthenticated, "unauthenticated", false},
 		{sdd.ErrAgentApproval, sdd.ErrAgentApproval.Error(), false},
 		{sdd.ErrWebApproval, sdd.ErrWebApproval.Error(), true},
+		{sdd.ErrTodoAgent, sdd.ErrTodoAgent.Error(), false},
+		{sdd.ErrTodoPerson, sdd.ErrTodoPerson.Error(), false},
 		{sdd.ErrForbidden, "forbidden", false},
 		{sdd.ErrNotFound, "not found", false},
 		{sdd.ErrExists, "already exists", false},
@@ -666,6 +695,8 @@ var inputTypes = map[reflect.Type]*jsonschema.Schema{
 	reflect.TypeFor[sdd.TaskKind]():   enum(sdd.KindTask, sdd.KindBlocker),
 	reflect.TypeFor[sdd.Relation]():   enum(sdd.RelPartOf, sdd.RelDependsOn),
 	reflect.TypeFor[sdd.LinkKind]():   enum(sdd.LinkKinds...),
+	reflect.TypeFor[sdd.TodoState]():  enum(sdd.TodoStates...),
+	reflect.TypeFor[sdd.Ref]():        {Type: "string", Pattern: `^T-[0-9]+$`},
 	reflect.TypeFor[sdd.Verdict]():    enum(sdd.VerdictApprove, sdd.VerdictReject),
 }
 

@@ -58,6 +58,19 @@ type Service interface {
 	// ListComments returns the comments of target, oldest first; a spec's
 	// list holds only the comments on the spec itself.
 	ListComments(ctx context.Context, p Principal, target string) ([]Comment, error)
+	// AddTodo adds a to-do, something only a person can do, to the spec of
+	// target.
+	AddTodo(ctx context.Context, p Principal, target string, in TodoInput) (Todo, error)
+	// ListTodos returns to-dos by the rank of their spec, oldest first within one.
+	ListTodos(ctx context.Context, p Principal, f TodoFilter) ([]Todo, error)
+	// TickTodo marks a to-do done; only a person may, note is optional.
+	TickTodo(ctx context.Context, p Principal, id int64, note string) (Todo, error)
+	// TodoProblem records why a person cannot do a to-do; it stays open.
+	TodoProblem(ctx context.Context, p Principal, id int64, note string) (Todo, error)
+	// WithdrawTodo takes an open to-do off the list.
+	WithdrawTodo(ctx context.Context, p Principal, id int64, reason string) (Todo, error)
+	// ReopenTodo returns a done or withdrawn to-do to the list.
+	ReopenTodo(ctx context.Context, p Principal, id int64, reason string) (Todo, error)
 	// AddLink adds a typed link to target: a spec or a task.
 	AddLink(ctx context.Context, p Principal, target string, in LinkInput) (Link, error)
 	// ListLinks returns the links of target, oldest first; a spec's list also

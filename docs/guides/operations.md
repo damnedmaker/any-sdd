@@ -24,7 +24,7 @@ All state is the database. Back it up with the tools of its engine: `pg_dump` (o
 
     any-sdd export ./specs-export
 
-- `index.md` holds the status, every question with its options and answer, all approvals and rejections, the comments on the spec and the graph.
+- `index.md` holds the status, every question with its options and answer, all approvals and rejections, the to-dos, the comments on the spec and the graph.
 - Each document kind has one `<kind>.md` (research with a topic: `research-<topic>.md`). Where the kind has cards, this is the outline of the working cards, one file each in `<kind>/`, which may hold changes not published or approved.
 - `<kind>.published.md` is the latest published version of a kind with cards. A kind without cards has it in `<kind>.md`.
 - A file name too long for a file system, or shared by two topics, is cut and ends in a short hash.
@@ -34,7 +34,7 @@ The folder must be empty or new. Comments, notes and answers may hold private te
 
 ## Move a spec to another tenant
 
-`any-sdd admin move-spec` moves a spec with its documents, cards, tasks, comments, decisions, approvals, history, edges, links and subscriptions to another tenant of the same database, in one transaction. `S-` and `T-` numbers, decision ids, dates and authors stay; the spec gets the lowest rank of the new tenant.
+`any-sdd admin move-spec` moves a spec with its documents, cards, tasks, comments, decisions, to-dos, approvals, history, edges, links and subscriptions to another tenant of the same database, in one transaction. `S-` and `T-` numbers, decision ids, dates and authors stay; the spec gets the lowest rank of the new tenant.
 
     any-sdd --tenant team-a admin move-spec S-12 --to team-b --dry-run
     any-sdd --tenant team-a admin move-spec S-12 --to team-b

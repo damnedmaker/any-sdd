@@ -137,6 +137,11 @@ func statusErr(code int, msg string) error {
 		if msg == sdd.ErrAgentApproval.Error() {
 			return sdd.ErrAgentApproval
 		}
+		for _, refusal := range []error{sdd.ErrTodoAgent, sdd.ErrTodoPerson} {
+			if msg == refusal.Error() {
+				return refusal
+			}
+		}
 		if link, ok := strings.CutPrefix(msg, sdd.ErrWebApproval.Error()); ok {
 			return fmt.Errorf("%w%s", sdd.ErrWebApproval, link)
 		}
@@ -418,6 +423,40 @@ func (s *Service) PublishOutline(ctx context.Context, _ sdd.Principal, spec stri
 // AddComment implements sdd.Service.
 func (s *Service) AddComment(ctx context.Context, _ sdd.Principal, target, body string) (v sdd.Comment, err error) {
 	return v, s.call(ctx, http.MethodPost, "/comments", nil, map[string]any{"target": target, "body": body}, &v)
+}
+
+// AddTodo implements sdd.Service.
+func (s *Service) AddTodo(ctx context.Context, _ sdd.Principal, target string, in sdd.TodoInput) (v sdd.Todo, err error) {
+	return v, s.call(ctx, http.MethodPost, "/todos", nil, map[string]any{"target": target, "title": in.Title, "body": in.Body, "tasks": in.Tasks}, &v)
+}
+
+// ListTodos implements sdd.Service.
+func (s *Service) ListTodos(ctx context.Context, _ sdd.Principal, f sdd.TodoFilter) (v []sdd.Todo, err error) {
+	return v, s.call(ctx, http.MethodGet, "/todos", url.Values{"spec": {f.Spec}, "state": {string(f.State)}}, nil, &v)
+}
+
+func (s *Service) changeTodo(ctx context.Context, id int64, action, note string) (v sdd.Todo, err error) {
+	return v, s.call(ctx, http.MethodPost, "/todos/"+strconv.FormatInt(id, 10)+"/"+action, nil, map[string]any{"note": note}, &v)
+}
+
+// TickTodo implements sdd.Service.
+func (s *Service) TickTodo(ctx context.Context, _ sdd.Principal, id int64, note string) (sdd.Todo, error) {
+	return s.changeTodo(ctx, id, "done", note)
+}
+
+// TodoProblem implements sdd.Service.
+func (s *Service) TodoProblem(ctx context.Context, _ sdd.Principal, id int64, note string) (sdd.Todo, error) {
+	return s.changeTodo(ctx, id, "problem", note)
+}
+
+// WithdrawTodo implements sdd.Service.
+func (s *Service) WithdrawTodo(ctx context.Context, _ sdd.Principal, id int64, reason string) (sdd.Todo, error) {
+	return s.changeTodo(ctx, id, "withdraw", reason)
+}
+
+// ReopenTodo implements sdd.Service.
+func (s *Service) ReopenTodo(ctx context.Context, _ sdd.Principal, id int64, reason string) (sdd.Todo, error) {
+	return s.changeTodo(ctx, id, "reopen", reason)
 }
 
 // AddLink implements sdd.Service.

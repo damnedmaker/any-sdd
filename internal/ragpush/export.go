@@ -39,7 +39,10 @@ func Load(ctx context.Context, svc sdd.Service, p sdd.Principal, name string) (I
 	if in.Graph, err = svc.Graph(ctx, p, name); err != nil {
 		return in, err
 	}
-	in.Decisions, err = svc.ListDecisions(ctx, p, sdd.DecisionFilter{Spec: name})
+	if in.Decisions, err = svc.ListDecisions(ctx, p, sdd.DecisionFilter{Spec: name}); err != nil {
+		return in, err
+	}
+	in.Todos, err = svc.ListTodos(ctx, p, sdd.TodoFilter{Spec: name})
 	return in, err
 }
 
