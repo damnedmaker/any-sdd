@@ -57,11 +57,13 @@ type rootDeps struct {
 	openBrowser func(url string) error
 	// onListen reports the bound address of 'serve'.
 	onListen func(net.Addr)
+	// updater looks for newer releases and installs them.
+	updater updater
 }
 
 // NewRootCmd builds the any-sdd root command.
 func NewRootCmd(opts ...RootOption) *cobra.Command {
-	deps := &rootDeps{openBrowser: openBrowser}
+	deps := &rootDeps{openBrowser: openBrowser, updater: newUpdater()}
 	for _, o := range opts {
 		o(deps)
 	}
@@ -73,12 +75,13 @@ func NewRootCmd(opts ...RootOption) *cobra.Command {
 	}
 	root.PersistentPreRun = func(cmd *cobra.Command, _ []string) {
 		cmd.SetContext(context.WithValue(cmd.Context(), depsKey{}, deps))
+		updateNotice(cmd, deps.updater)
 	}
 	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return &UsageError{Err: err} })
 	addRootFlags(root)
 	root.AddCommand(newVersionCmd(), newConfigCmd(), newMigrateCmd(),
 		newWhoamiCmd(), newSpecCmd(), newDocCmd(), newCardCmd(), newOutlineCmd(), newApproveCmd(), newApprovalsCmd(),
 		newTaskCmd(), newEdgeCmd(), newTodoCmd(), newGraphCmd(), newHistoryCmd(), newLoginCmd(deps), newLogoutCmd(),
-		newServeCmd(deps), newMCPCmd(), newSkillsCmd(), newRagCmd(), newAdminCmd(), newExportCmd())
+		newServeCmd(deps), newMCPCmd(), newSkillsCmd(), newRagCmd(), newAdminCmd(), newExportCmd(), newSelfUpdateCmd(deps))
 	return root
 }

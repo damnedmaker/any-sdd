@@ -25,6 +25,7 @@ type Config struct {
 	RAG      RAG      `koanf:"rag" yaml:"rag"`           // any-rag push target.
 	Notify   Notify   `koanf:"notify" yaml:"notify"`     // Wake target of spec subscriptions.
 	Issues   Issues   `koanf:"issues" yaml:"issues"`     // One-way labels on linked issues.
+	Update   Update   `koanf:"update" yaml:"update"`     // Updates of the program.
 }
 
 // ErrInvalid marks an error caused by invalid configuration; the CLI maps it to
@@ -208,6 +209,7 @@ func Default() Config {
 		RAG:      RAG{Collection: "sdd", Interval: 30 * time.Second},
 		Notify:   Notify{Interval: 30 * time.Second},
 		Issues:   Issues{Interval: 30 * time.Second, GitLab: GitLab{URL: "https://gitlab.com"}},
+		Update:   Update{Notice: true},
 	}
 }
 
@@ -217,6 +219,11 @@ func defaultDataDir() string {
 		return filepath.Join(".", "any-sdd")
 	}
 	return filepath.Join(home, ".local", "share", "any-sdd")
+}
+
+// Update configures how the program tells about its own releases.
+type Update struct {
+	Notice bool `koanf:"notice" yaml:"notice"` // Look for a newer release on GitHub at most once a day and tell about it on stderr. Only release and go install builds look; nothing is sent but the request for the release page.
 }
 
 // Role is one thing a server instance does.

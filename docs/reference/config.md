@@ -70,3 +70,4 @@ Load order: defaults, merged YAML layers, ENV, flags. ENV names are `ANY_SDD_` p
 | `issues.github.token_file` | `ANY_SDD_ISSUES__GITHUB__TOKEN_FILE` | string |  | File holding the API token, read on every request (a mounted Secret). |
 | `issues.gitlab.url` | `ANY_SDD_ISSUES__GITLAB__URL` | string | `https://gitlab.com` | Base URL of the server, without a path; refused over http other than loopback or an in-cluster service host. |
 | `issues.gitlab.token_file` | `ANY_SDD_ISSUES__GITLAB__TOKEN_FILE` | string |  | File holding the API token, read on every request (a mounted Secret). |
+| `update.notice` | `ANY_SDD_UPDATE__NOTICE` | bool | `true` | Look for a newer release on GitHub at most once a day and tell about it on stderr. Only release and go install builds look; nothing is sent but the request for the release page. |

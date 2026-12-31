@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.49.0 - 2026-12-31
+
+### Added
+
+- `any-sdd self-update` replaces the binary with the newest release, or the one of `--version`, after checking the Sigstore signature and the checksum; `--check` only prints the versions. After an update it migrates the local database if there is one and reminds you to run `skills install` again. It refuses in a container, and for `go install` and development builds. [Update](docs/running/install.md#update)
+- Release and `go install` binaries look for a newer release on GitHub at most once a day and print one line on stderr. `update.notice: false` (env `ANY_SDD_UPDATE__NOTICE`) turns it off.
+
 ## v0.48.0 - 2026-12-31
 
 - To-dos: what only a person can do for a spec, with a title, instructions and the tasks that wait for it. Database migration 18; `migrate down 17` drops them. `admin export`, `import` and `move-spec` carry them.
