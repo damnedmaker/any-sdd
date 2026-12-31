@@ -375,14 +375,23 @@ func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spe
 			return err
 		}
 	}
-	ok, err := tx.SetTaskStatus(ctx, p.TenantID, t.ID, t.Status, to)
+	var err error
+	move := func() error {
+		ok, err := tx.SetTaskStatus(ctx, p.TenantID, t.ID, t.Status, to)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("%w: task %s is no longer %s", sdd.ErrConflict, t.Ref(), t.Status)
+		}
+		return record(ctx, tx, p, s.ID, t.Ref(), sdd.EvTaskStatus, map[string]string{"from": string(t.Status), "to": string(to)})
+	}
+	if sdd.Satisfied(sdd.NodeTask, string(to)) {
+		err = satisfying(ctx, tx, p, t.Ref(), s.ID, move)
+	} else {
+		err = move()
+	}
 	if err != nil {
-		return err
-	}
-	if !ok {
-		return fmt.Errorf("%w: task %s is no longer %s", sdd.ErrConflict, t.Ref(), t.Status)
-	}
-	if err := record(ctx, tx, p, s.ID, t.Ref(), sdd.EvTaskStatus, map[string]string{"from": string(t.Status), "to": string(to)}); err != nil {
 		return err
 	}
 	if to == sdd.TaskInProgress && p.Agent != "" {
@@ -402,7 +411,7 @@ func setTaskStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spe
 	if err := checkStart(ctx, tx, p.TenantID, s, sdd.SpecInProgress); err != nil {
 		return err
 	}
-	if ok, err = tx.SetSpecStatus(ctx, p.TenantID, s.ID, sdd.SpecApproved, sdd.SpecInProgress); err != nil || !ok {
+	if ok, err := tx.SetSpecStatus(ctx, p.TenantID, s.ID, sdd.SpecApproved, sdd.SpecInProgress); err != nil || !ok {
 		return err
 	}
 	return event(ctx, tx, p, s, sdd.EvSpecStatus, map[string]string{"from": string(sdd.SpecApproved), "to": string(sdd.SpecInProgress)})

@@ -232,7 +232,7 @@ func (e *Engine) GetSpec(ctx context.Context, p sdd.Principal, ref string) (v sd
 // transition guarded on the current status.
 func (e *Engine) UpdateSpec(ctx context.Context, p sdd.Principal, ref string, patch sdd.SpecPatch) (s sdd.Spec, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
-		if to := patch.Status; to != nil && (*to == sdd.SpecInProgress || *to == sdd.SpecDone) {
+		if to := patch.Status; to != nil && (*to == sdd.SpecInProgress || sdd.Satisfied(sdd.NodeSpec, string(*to))) {
 			// before the status is read and any row is written, see checkStart
 			if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
 				return err
@@ -315,14 +315,20 @@ func setStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t
 			return err
 		}
 	}
-	ok, err := tx.SetSpecStatus(ctx, p.TenantID, s.ID, s.Status, to)
-	if err != nil {
-		return err
+	move := func() error {
+		ok, err := tx.SetSpecStatus(ctx, p.TenantID, s.ID, s.Status, to)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("%w: spec %s is no longer %s", sdd.ErrConflict, s.Name, s.Status)
+		}
+		return event(ctx, tx, p, s, sdd.EvSpecStatus, map[string]string{"from": string(s.Status), "to": string(to)})
 	}
-	if !ok {
-		return fmt.Errorf("%w: spec %s is no longer %s", sdd.ErrConflict, s.Name, s.Status)
+	if !sdd.Satisfied(sdd.NodeSpec, string(to)) {
+		return move()
 	}
-	return event(ctx, tx, p, s, sdd.EvSpecStatus, map[string]string{"from": string(s.Status), "to": string(to)})
+	return satisfying(ctx, tx, p, s.Ref(), s.ID, move)
 }
 
 // checkClosed refuses a done spec while a task of it is neither done nor

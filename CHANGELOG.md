@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.47.0 - 2026-12-31
+
+- When a change elsewhere (a dependency done, archived, dropped or removed) makes a task of a waiting approved or in_progress spec workable, a `ready` event is recorded on that spec and wakes its subscription, starting a session if none runs.
+
 ## v0.46.0 - 2026-12-31
 
 - A developer session is started only when there is something to work on: while a spec has open tasks and none is workable, the changes for a level 2 subscription without a session are kept and go in one start once a task is free. A question about a decision or a rejected plan still starts one, unless any-sdd made the subscription at review time and the spec is draft or in review.
