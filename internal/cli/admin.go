@@ -103,9 +103,10 @@ func newAdminExportCmd() *cobra.Command {
 		Use:   "export --out <backup.tar.gz>",
 		Short: "Write a full backup of the local database (every tenant, every table) to a .tar.gz",
 		Long: `Write a full copy of the local database: specs, document versions, approvals,
-tasks, cards, comments, decisions, edges, links, history and the RAG cursor of every tenant, ids kept. The archive
-is portable: import it into SQLite or Postgres. Admin only. Stop the server
-first; the archive is spooled in the directory of --out, so that needs room for
+tasks, cards, comments, decisions, to-dos, edges, links, history and the RAG
+cursor of every tenant, ids kept. The archive is portable: import it into SQLite
+or Postgres. Admin only. Stop the server first; the archive is spooled in the
+directory of --out, so that needs room for
 the uncompressed data. The file appears only when the export succeeded.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -241,7 +242,7 @@ func newAdminMoveSpecCmd() *cobra.Command {
 		Short: "Move a spec and everything belonging to it to another tenant",
 		Long: `Move a spec from the tenant of --tenant (else tenancy.default_tenant) to another
 tenant of the same database, in one transaction: documents with their versions,
-cards, tasks, comments, decisions, approvals, history, edges, links and
+cards, tasks, comments, decisions, to-dos, approvals, history, edges, links and
 subscriptions.
 Ids, dates and authors stay; the spec gets the lowest rank of the new tenant.
 

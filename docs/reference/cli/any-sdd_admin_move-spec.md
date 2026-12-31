@@ -6,7 +6,7 @@ Move a spec and everything belonging to it to another tenant
 
 Move a spec from the tenant of --tenant (else tenancy.default_tenant) to another
 tenant of the same database, in one transaction: documents with their versions,
-cards, tasks, comments, decisions, approvals, history, edges, links and
+cards, tasks, comments, decisions, to-dos, approvals, history, edges, links and
 subscriptions.
 Ids, dates and authors stay; the spec gets the lowest rank of the new tenant.
 

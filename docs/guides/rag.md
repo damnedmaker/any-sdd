@@ -22,7 +22,7 @@ The any-sdd tenant name is sent unchanged as the any-rag tenant, so each tenant 
 
 Per spec, under `specs/<name>/`, one document each:
 
-- `index.md`: status, progress, approval, Mermaid graph and a "Decisions" section listing every decision of the spec and its tasks with its state, so decisions that no card places are searchable too.
+- `index.md`: status, progress, approval, Mermaid graph and a "Decisions" section listing every decision of the spec and its tasks with its state, so decisions that no card places are searchable too. A "To-dos" section lists the to-dos of the spec.
 - One file per document kind that exists (`plan.md`, `research-<topic>.md`, `impl-plan.md`, `retro.md`, and `<kind>.md` for a custom kind). A kind with a working-copy card tree is an outline: its cards, each with a link to its own document, and no card text. A kind with published versions and no tree is its latest published body.
 - `<kind-file>/card-<id>.md` per card of the working-copy tree (for example `plan/card-12.md`, so `plan.md` has `plan/card-12.md` beside it). It holds the card text under one heading per ancestor, so a search hit names the card's place. Cards come from the working copy, because only it has card ids; the published version is not what is searched.
 - `tasks.md` when there are tasks: an outline listing them with links.
