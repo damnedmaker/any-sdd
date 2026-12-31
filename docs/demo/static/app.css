@@ -1021,6 +1021,9 @@ details.mermaid-src button { margin: var(--app-space-2) 0; }
 @keyframes flash { 0%, 40% { outline: 3px solid var(--err); background: var(--err-soft); } 100% { outline: 3px solid transparent; } }
 .decision details { margin-top: var(--app-space-2); }
 .pre { white-space: pre-wrap; }
+.todo { margin: var(--app-space-4) 0; overflow-wrap: anywhere; min-width: 0; }
+.todo:target { scroll-margin-top: var(--app-space-4); }
+.panel.todo > h2:first-child { font-size: var(--md-sys-typescale-title-medium-font-size); color: var(--ink); text-transform: none; letter-spacing: normal; }
 textarea.note { field-sizing: content; min-height: 3.5rem; max-height: 20rem; width: 100%; box-sizing: border-box; }
 .note-dialog { width: min(48rem, 92vw); background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-lg); }
 .note-dialog textarea { height: 50vh; max-height: none; }
