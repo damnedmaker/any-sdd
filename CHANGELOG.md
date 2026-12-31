@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Web page "User ToDo" (`/todo`), with the number of open items in the menu: every open to-do of the selected tenant with its instructions, a Copy button on code blocks, its spec and waiting tasks, and the buttons "Done" and "I have a problem". [Web UI](docs/running/web-ui.md#pages)
+
 ## v0.49.0 - 2026-12-31
 
 ### Added

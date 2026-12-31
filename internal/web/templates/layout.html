@@ -19,6 +19,7 @@
 <div class="nav">
 <a href="/"{{if eq .Nav "board"}} class="on" aria-current="page"{{end}}>Board</a>
 <a href="/specs"{{if eq .Nav "specs"}} class="on" aria-current="page"{{end}}>Specs</a>
+<a href="/todo"{{if eq .Nav "todo"}} class="on" aria-current="page"{{end}}{{$open := 0}}{{with .OpenTodos}}{{$open = call .}}{{end}}{{if $open}} aria-label="User ToDo, {{$open}} open">User ToDo <span class="badge">{{$open}}</span>{{else}}>User ToDo{{end}}</a>
 <a href="/tasks"{{if eq .Nav "tasks"}} class="on" aria-current="page"{{end}}>Tasks</a>
 <a href="/history"{{if eq .Nav "history"}} class="on" aria-current="page"{{end}}>History</a>
 </div>
