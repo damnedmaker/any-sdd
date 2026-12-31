@@ -153,7 +153,7 @@ func TestBlockedDerivedAndClearedWhenDependencyDone(t *testing.T) {
 	ctx := t.Context()
 	o := must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "o", Title: "other"}))
 	a := newTask(t, e, "s", "a", 0)
-	blocker := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "blocker", Kind: sdd.KindBlocker}))
+	blocker := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "blocker", Labels: []string{sdd.LabelResearch}}))
 	s := must(e.GetSpec(ctx, writer, "s")).Spec
 	must(e.AddEdge(ctx, writer, dependsOn(a.Ref(), blocker.Ref())))
 	must(e.AddEdge(ctx, writer, dependsOn(s.Ref(), o.Ref())))

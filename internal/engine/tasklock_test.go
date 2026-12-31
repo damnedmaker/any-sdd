@@ -10,7 +10,7 @@ func TestTaskTextIsLockedOnceWorkStarted(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()
 	must(e.CreateSpec(ctx, writer, sdd.SpecInput{Name: "s", Title: "T"}))
-	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "t", Body: "a\nb", Kind: sdd.KindBlocker}))
+	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "t", Body: "a\nb", Labels: []string{sdd.LabelResearch}}))
 	title, body, same := "other", "other", "a\r\nb"
 
 	must(e.UpdateTask(ctx, writer, task.ID, sdd.TaskPatch{Title: &task.Title, Body: &task.Body}))

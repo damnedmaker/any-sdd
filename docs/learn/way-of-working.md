@@ -39,7 +39,7 @@ flowchart LR
 | in_progress | done, review (automatic on a change), archived |
 | done | in_progress, review (automatic on a change), archived |
 
-A spec goes to `done` only when every task of it, parent tasks and blockers included, is `done` or `dropped`; the refusal names the open ones. Dropping a build task (not a blocker, not labelled `research`) sends the spec back to `review`, so it needs a new approval.
+A spec goes to `done` only when every task of it, parent tasks included, is `done` or `dropped`; the refusal names the open ones. Dropping a build task (not labelled `research`) sends the spec back to `review`, so it needs a new approval.
 
 Moving a spec to `review` publishes its changed card trees as documents; the automatic move on a change does not. The diagram above leaves out `archived` and the moves back; the table has them all.
 
@@ -48,13 +48,13 @@ Moving a spec to `review` publishes its changed card trees as documents; the aut
 **A change after approval** sends the spec back to `review`, whoever makes it:
 
 - a new version of the `plan` or `impl_plan` document, also with the same text
-- a build task (neither a blocker nor labelled `research`) that is added, gets another title or body, is dropped or is restored from dropped; removing the `research` label makes a task a build task, so it counts too
+- a build task (not labelled `research`) that is added, gets another title or body, is dropped or is restored from dropped; removing the `research` label makes a task a build task, so it counts too
 
-Moving a task through its other statuses, comments, decisions, assignee, other labels, edges, other documents, blocker tasks and research tasks do not count. Neither do changes made before the server had this rule: the spec stays as it is until the next change. Tasks that are in_progress or in review may finish; other build tasks wait until the spec is approved again. The approval page, `spec get` and `changes_since_approval` (API, MCP) list what differs from the last approval. So write the plan, the implementation plan and the tasks before approval. The admin import from another system does not send a spec back. Decided answers stay [frozen](../limits.md) while the spec is back in `draft` or `review`: ask a new decision instead.
+Moving a task through its other statuses, comments, decisions, assignee, other labels, edges, other documents and research tasks do not count. Neither do changes made before the server had this rule: the spec stays as it is until the next change. Tasks that are in_progress or in review may finish; other build tasks wait until the spec is approved again. The approval page, `spec get` and `changes_since_approval` (API, MCP) list what differs from the last approval. So write the plan, the implementation plan and the tasks before approval. The admin import from another system does not send a spec back. Decided answers stay [frozen](../limits.md) while the spec is back in `draft` or `review`: ask a new decision instead.
 
 ## Tasks and the graph
 
-**Tasks.** `T-<n>` (to-dos draw from the same numbers), belonging to one spec, of kind `task` or `blocker`, with an optional assignee. The kind `blocker` is being removed: what only a person can do is a [to-do](../reference/api.md), a choice a person must make is a decision, and a wait on a date, soak or release is the spec's [waiting note](../reference/api.md#waiting-note). Statuses:
+**Tasks.** `T-<n>` (to-dos draw from the same numbers), belonging to one spec, with an optional assignee. What only a person can do is a [to-do](../reference/api.md), a choice a person must make is a decision, and a wait on a date, soak or release is the spec's [waiting note](../reference/api.md#waiting-note). Statuses:
 
 | From | To |
 |---|---|
@@ -68,7 +68,7 @@ Moving a task through its other statuses, comments, decisions, assignee, other l
 
 **Locked text.** Once work on a task has started (it was ever in_progress, review or done, also when it is back in todo), its title and body cannot be changed. Comments, assignee, labels and status still can.
 
-**Approval first.** While the spec is draft or review, no task moves to in_progress and none is created as in_progress or review, for people and agents. Exceptions: blocker tasks and tasks labelled `research`. That label is set when the task is created, never added later, and cannot be removed once the task has left todo or was ever started; the approval page lists those tasks. The one other exception is an agent of a client listed in [`auth.autonomous_agents`](../guides/agents.md#starting-before-approval) (none by default).
+**Approval first.** While the spec is draft or review, no task moves to in_progress and none is created as in_progress or review, for people and agents. Exception: tasks labelled `research`. That label is set when the task is created, never added later, and cannot be removed once the task has left todo or was ever started; the approval page lists those tasks. The one other exception is an agent of a client listed in [`auth.autonomous_agents`](../guides/agents.md#starting-before-approval) (none by default).
 
 **Edges.** `part_of` links a task to a parent task of the same spec and forms the deliverable tree. `depends_on` links any spec or task to any other. An edge that would close a cycle is refused.
 

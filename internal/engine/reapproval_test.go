@@ -86,11 +86,6 @@ func TestChangeAfterApprovalSendsTheSpecBack(t *testing.T) {
 			must(e.AddComment(t.Context(), writer, wait.Ref().String(), "note"))
 		}, nil},
 		{"other document", putDoc(sdd.DocInput{Kind: sdd.DocRetro}), nil},
-		{"blocker task", func(t *testing.T, e *engine.Engine, _, _ sdd.Task) {
-			b := must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: "s", Title: "b", Kind: sdd.KindBlocker}))
-			must(e.UpdateTask(t.Context(), writer, b.ID, sdd.TaskPatch{Body: &other}))
-			moveTask(t, e, b.ID, sdd.TaskDropped)
-		}, nil},
 		{"research task", func(t *testing.T, e *engine.Engine, _, _ sdd.Task) {
 			b := must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: "s", Title: "b", Labels: research}))
 			must(e.UpdateTask(t.Context(), writer, b.ID, sdd.TaskPatch{Body: &other}))

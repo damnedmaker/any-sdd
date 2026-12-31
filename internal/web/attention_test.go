@@ -47,9 +47,7 @@ func (f *attentionService) Graph(context.Context, sdd.Principal, string) (sdd.Gr
 
 func TestRedMarkOnBoardListAndSpecPage(t *testing.T) {
 	question := `<a class="qmark" href="/specs/s/approvals#decision-7" title="2 open questions" aria-label="S-1: 2 open questions" draggable="false">`
-	blocker := `<a class="qmark" href="/tasks/12" title="1 open blocker" aria-label="S-1: 1 open blocker" draggable="false">`
-	both := sdd.Spec{OpenDecisions: []int64{7, 8}, OpenBlockers: []sdd.TaskID{12}}
-	only := sdd.Spec{OpenBlockers: []sdd.TaskID{12, 13}}
+	both := sdd.Spec{OpenDecisions: []int64{7, 8}, OpenTodos: []sdd.SpecTodo{{ID: 4, Title: "move"}}}
 	for name, tc := range map[string]struct {
 		status sdd.SpecStatus
 		spec   sdd.Spec
@@ -58,8 +56,6 @@ func TestRedMarkOnBoardListAndSpecPage(t *testing.T) {
 		"draft, the question wins":     {sdd.SpecDraft, both, question},
 		"review":                       {sdd.SpecReview, both, question},
 		"approved":                     {sdd.SpecApproved, both, question},
-		"in progress, blockers only":   {sdd.SpecInProgress, only, strings.ReplaceAll(blocker, "1 open blocker", "2 open blockers")},
-		"one blocker":                  {sdd.SpecInProgress, sdd.Spec{OpenBlockers: []sdd.TaskID{12}}, blocker},
 		"an open to-do":                {sdd.SpecInProgress, sdd.Spec{OpenTodos: []sdd.SpecTodo{{ID: 4, Title: "move"}}}, `<a class="qmark" href="/todo/T-4" title="1 open to-do" aria-label="S-1: 1 open to-do" draggable="false">`},
 		"done":                         {sdd.SpecDone, both, ""},
 		"archived":                     {sdd.SpecArchived, both, ""},
@@ -115,7 +111,7 @@ func TestBadgesSayAndLinkWhatATaskWaitsFor(t *testing.T) {
 func TestBoardCardSaysTheFirstReasonAndTheSpecPageAll(t *testing.T) {
 	spec := sdd.Spec{ID: 1, Name: "s", Status: sdd.SpecDraft, Blocked: true, BlockedBy: []sdd.Ref{{Type: sdd.NodeSpec, ID: 9}},
 		OpenDecisions: []int64{7}, OpenQuestion: "which way?",
-		OpenTodos: []sdd.SpecTodo{{ID: 4, Title: "move 11 specs"}}, OpenBlockers: []sdd.TaskID{12}}
+		OpenTodos: []sdd.SpecTodo{{ID: 4, Title: "move 11 specs"}}}
 	svc := &attentionService{boardService: boardService{specs: []sdd.Spec{spec}}, spec: spec}
 	base := start(t, svc, local())
 	_, board := get(t, base+"/")
@@ -127,7 +123,6 @@ func TestBoardCardSaysTheFirstReasonAndTheSpecPageAll(t *testing.T) {
 	wantAll(t, page,
 		`<li><a href="/specs/s/approvals#decision-7">Question: which way?</a></li>`,
 		`<li><a href="/todo/T-4">To do: move 11 specs</a></li>`,
-		`<li><a href="/tasks/12">Open blocker T-12</a></li>`,
 		`<li><a href="/specs/S-9">After S-9</a></li>`,
 		`<li><a href="/tasks/3">After T-3</a></li>`)
 }

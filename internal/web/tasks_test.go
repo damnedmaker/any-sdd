@@ -112,11 +112,11 @@ func TestCreateTaskWithPartOf(t *testing.T) {
 	base := start(t, f, local())
 	_, form := get(t, base+"/tasks/new?spec=alpha")
 	wantAll(t, form, `value="alpha"`, `name="csrf"`)
-	resp, _ := postTask(t, base, "/tasks", "tok", url.Values{"spec": {"alpha"}, "title": {"x"}, "part_of": {"T-5"}, "kind": {"blocker"}})
+	resp, _ := postTask(t, base, "/tasks", "tok", url.Values{"spec": {"alpha"}, "title": {"x"}, "part_of": {"T-5"}})
 	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/tasks/8" {
 		t.Fatalf("create = %d %q", resp.StatusCode, resp.Header.Get("Location"))
 	}
-	if f.created.PartOf != 5 || f.created.Spec != "alpha" || f.created.Kind != sdd.KindBlocker {
+	if f.created.PartOf != 5 || f.created.Spec != "alpha" {
 		t.Errorf("input %+v", f.created)
 	}
 	if resp, _ := postTask(t, base, "/tasks", "tok", url.Values{"spec": {"alpha"}, "title": {"x"}, "part_of": {"nope"}}); resp.StatusCode != http.StatusBadRequest {

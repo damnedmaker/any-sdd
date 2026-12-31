@@ -48,7 +48,7 @@ func Fill(t *testing.T, s *store.Store) {
 			if err != nil {
 				return err
 			}
-			b, err := tx.InsertTask(ctx, tenant, sp.ID, sdd.TaskInput{Title: "b", Kind: sdd.KindBlocker}, "alice")
+			b, err := tx.InsertTask(ctx, tenant, sp.ID, sdd.TaskInput{Title: "b"}, "alice")
 			if err != nil {
 				return err
 			}

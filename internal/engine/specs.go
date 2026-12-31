@@ -118,9 +118,9 @@ func (e *Engine) ListSpecs(ctx context.Context, p sdd.Principal, f sdd.SpecFilte
 	return out, err
 }
 
-// markOpen sets what of s is open from tasks, those of s, ds, those of s or of
-// the whole tenant, and todos, the open ones of the same; all in id order.
-func markOpen(s *sdd.Spec, ds []sdd.Decision, todos []sdd.Todo, tasks []sdd.Task) {
+// markOpen sets what of s is open from ds, the decisions of s or of the whole
+// tenant, and todos, the open ones of the same; both in id order.
+func markOpen(s *sdd.Spec, ds []sdd.Decision, todos []sdd.Todo) {
 	for _, d := range ds {
 		if d.Spec == s.Name && d.Open() {
 			if len(s.OpenDecisions) == 0 {
@@ -134,15 +134,10 @@ func markOpen(s *sdd.Spec, ds []sdd.Decision, todos []sdd.Todo, tasks []sdd.Task
 			s.OpenTodos = append(s.OpenTodos, sdd.SpecTodo{ID: d.ID, Title: d.Title})
 		}
 	}
-	for _, t := range tasks {
-		if t.Kind == sdd.KindBlocker && t.Status != sdd.TaskDone && t.Status != sdd.TaskDropped {
-			s.OpenBlockers = append(s.OpenBlockers, t.ID)
-		}
-	}
 }
 
 // withProgress sets Progress, Blocked, BlockedBy and the open decisions and
-// blockers on each spec, from the tenant's tasks, edges and decisions loaded once
+// to-dos on each spec, from the tenant's tasks, edges and decisions loaded once
 // instead of one tree per spec.
 func withProgress(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, specs []sdd.Spec) error {
 	tasks, err := tx.ListTasks(ctx, tenant, store.TaskQuery{})
@@ -195,7 +190,7 @@ func withProgress(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, specs 
 		specs[i].Progress = &pr
 		specs[i].Blocked = len(blocked[s.Ref()]) > 0
 		specs[i].BlockedBy = blocked[s.Ref()]
-		markOpen(&specs[i], ds, todos, tasksOf[s.Name])
+		markOpen(&specs[i], ds, todos)
 	}
 	return nil
 }
@@ -219,7 +214,7 @@ func (e *Engine) GetSpec(ctx context.Context, p sdd.Principal, ref string) (v sd
 		}
 		v.Progress, _ = sdd.Rollup(tr.tasks, tr.edges, tr.blocked)
 		v.BlockedBy = tr.blocked[v.Spec.Ref()]
-		markOpen(&v.Spec, tr.decisions, tr.todos, tr.tasks)
+		markOpen(&v.Spec, tr.decisions, tr.todos)
 		v.Spec.LOC = estimate(v.Spec.BaseLOC, tr.decisions)
 		as, err := tx.ListApprovals(ctx, p.TenantID, v.Spec.ID)
 		if err != nil {

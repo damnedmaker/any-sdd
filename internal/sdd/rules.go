@@ -76,15 +76,14 @@ func WorkStarted(now TaskStatus, evs []Event) bool {
 // set when the task is created and cannot be added later.
 const LabelResearch = "research"
 
-// Builds reports whether t is a task that builds something: neither a blocker
-// nor research. Only these need the approval of their spec.
+// Builds reports whether t is a task that builds something: any but research.
+// Only these need the approval of their spec.
 func (t Task) Builds() bool {
-	return t.Kind != KindBlocker && !slices.Contains(t.Labels, LabelResearch)
+	return !slices.Contains(t.Labels, LabelResearch)
 }
 
 // TaskStartAllowed refuses work on a task of a spec nobody approved yet (draft
-// or review), except on blocker tasks and tasks labelled research, and for an
-// autonomous agent.
+// or review), except on tasks labelled research and for an autonomous agent.
 func TaskStartAllowed(p Principal, s Spec, t Task) error {
 	if p.Autonomous || s.Status != SpecDraft && s.Status != SpecReview || !t.Builds() {
 		return nil
@@ -366,7 +365,7 @@ func (in TaskInput) Validate() error {
 	if len(in.Body) > MaxBody {
 		return invalid("body exceeds %d bytes", MaxBody)
 	}
-	if in.Kind != "" && in.Kind != KindTask && in.Kind != KindBlocker {
+	if in.Kind != "" && in.Kind != KindTask {
 		return invalid("unknown task kind %q", in.Kind)
 	}
 	if in.PartOf < 0 {

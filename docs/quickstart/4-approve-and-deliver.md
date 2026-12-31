@@ -45,7 +45,7 @@ T-3 [todo] 0/1 Collect the entries
 
 The [web UI](../running/web-ui.md) draws the same kind of graph. This picture is from another demo, a checkout flow:
 
-![Graph page: the tasks of the checkout flow joined by part-of and dependency lines, one of them a blocker](../images/web-graph.png)
+![Graph page: the tasks of the checkout flow joined by part-of and dependency lines](../images/web-graph.png)
 
 Also useful: `spec create --label docs` labels a spec, `card tree notes-page plan --file plan.json` adds nested cards in one call, `outline publish notes-page plan` publishes without a status change, `spec get notes-page` shows one spec, and `graph notes-page --mermaid` prints the graph as Mermaid. See the [CLI reference](../reference/cli/any-sdd.md).
 

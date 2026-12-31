@@ -84,15 +84,12 @@ func listTasksFilters(t *testing.T, s *store.Store) {
 	ctx := t.Context()
 	one, two := mkSpec(t, s, tenantA, "one"), mkSpec(t, s, tenantA, "two")
 	a := mkTask(t, s, tenantA, one.ID, sdd.TaskInput{Title: "a", Assignee: "bob"})
-	b := mkTask(t, s, tenantA, one.ID, sdd.TaskInput{Title: "b", Kind: sdd.KindBlocker})
+	b := mkTask(t, s, tenantA, one.ID, sdd.TaskInput{Title: "b"})
 	c := mkTask(t, s, tenantA, two.ID, sdd.TaskInput{Title: "c", Assignee: "bob"})
 	write(t, s, func(tx *store.Tx) error {
 		_, err := tx.SetTaskStatus(ctx, tenantA, c.ID, sdd.TaskTodo, sdd.TaskInProgress)
 		return err
 	})
-	if b.Kind != sdd.KindBlocker {
-		t.Fatalf("blocker kind %q", b.Kind)
-	}
 	read(t, s, func(tx *store.Tx) error {
 		for _, tc := range []struct {
 			q    store.TaskQuery

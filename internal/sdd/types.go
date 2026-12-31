@@ -132,7 +132,7 @@ type (
 	SpecStatus string
 	// TaskStatus is the lifecycle state of a task.
 	TaskStatus string
-	// TaskKind distinguishes plain tasks from blockers.
+	// TaskKind is the kind of a task; there is only one.
 	TaskKind string
 	// DocKind names a document of a spec; the plan is the spec document itself.
 	DocKind string
@@ -163,11 +163,8 @@ const (
 	TaskDropped    TaskStatus = "dropped"
 )
 
-// Task kinds.
-const (
-	KindTask    TaskKind = "task"
-	KindBlocker TaskKind = "blocker"
-)
+// KindTask is the kind of every task.
+const KindTask TaskKind = "task"
 
 // Document kinds.
 const (
@@ -252,11 +249,8 @@ type Spec struct {
 	OpenQuestion  string  `json:"open_question,omitempty"`
 	// OpenTodos are the open to-dos of the spec, oldest first; derived on read.
 	OpenTodos []SpecTodo `json:"open_todos,omitempty"`
-	// OpenBlockers are the blocker tasks of the spec that are neither done nor
-	// dropped, oldest first; derived on read.
-	OpenBlockers []TaskID `json:"open_blockers,omitempty"`
-	BaseLOC      *int     `json:"base_loc,omitempty"` // lines changed against the base so far
-	// Waiting is a note on what the spec waits for besides its blockers; it
+	BaseLOC   *int       `json:"base_loc,omitempty"` // lines changed against the base so far
+	// Waiting is a note on what the spec waits for besides what blocks it; it
 	// blocks nothing. WaitingDate, YYYY-MM-DD, is when its developer is woken.
 	Waiting     string `json:"waiting,omitempty"`
 	WaitingDate string `json:"waiting_date,omitempty"`
@@ -507,7 +501,7 @@ type ApprovalInput struct {
 	Note    string  `json:"note"`
 }
 
-// Task is one task or blocker of a spec.
+// Task is one task of a spec.
 type Task struct {
 	ID          TaskID     `json:"id"`
 	Spec        string     `json:"spec"`

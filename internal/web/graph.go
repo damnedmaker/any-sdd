@@ -60,8 +60,7 @@ type graphNode struct {
 	Title     string   `json:"title"`
 	Status    string   `json:"status"`
 	Slot      string   `json:"slot"`
-	Class     string   `json:"class"` // the status; "blocked", "blocker" and "external" are added
-	Kind      string   `json:"kind,omitempty"`
+	Class     string   `json:"class"` // the status; "blocked" and "external" are added
 	Done      int      `json:"done"`
 	Total     int      `json:"total"`
 	Parent    bool     `json:"parent,omitempty"` // has part_of children (or is the spec)
@@ -111,24 +110,17 @@ func buildGraph(g sdd.Graph) graphOut {
 	out := graphOut{Nodes: []graphNode{}, Edges: []graphEdge{}}
 	for _, n := range g.Nodes {
 		gn := graphNode{
-			ID: n.Ref.String(), Label: n.Ref.String() + " " + n.Title, Title: n.Title, Status: n.Status, Class: n.Status,
-			Kind: string(n.Kind), External: n.External, Done: n.Done, Total: n.Total, URL: nodeURL(g, n),
+			ID: n.Ref.String(), Label: n.Ref.String() + " " + n.Title, Title: n.Title, Status: n.Status, Slot: n.Status, Class: n.Status,
+			External: n.External, Done: n.Done, Total: n.Total, URL: nodeURL(g, n),
 			Parent: parent[n.Ref] || (n.Ref.Type == sdd.NodeSpec && !n.External),
 		}
 		for _, b := range blockedBy[n.Ref] {
 			gn.BlockedBy = append(gn.BlockedBy, b.String())
 		}
-		gn.Slot = n.Status
-		if n.Kind == sdd.KindBlocker {
-			gn.Slot = "blocker"
-		}
 		// held by task order alone is no block
 		gn.After = len(blockedBy[n.Ref]) > 0 && !n.Asks
 		if n.Blocked && !gn.After {
 			gn.Class += " blocked"
-		}
-		if n.Kind == sdd.KindBlocker {
-			gn.Class += " blocker"
 		}
 		if n.External {
 			gn.Class += " external"

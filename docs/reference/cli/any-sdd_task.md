@@ -22,7 +22,7 @@ Create, list, show and update tasks
 ### SEE ALSO
 
 * [any-sdd](any-sdd.md)	 - Spec-driven development service, CLI and MCP server in a single binary
-* [any-sdd task create](any-sdd_task_create.md)	 - Create a task or blocker in a spec
+* [any-sdd task create](any-sdd_task_create.md)	 - Create a task in a spec
 * [any-sdd task get](any-sdd_task_get.md)	 - Show a task
 * [any-sdd task list](any-sdd_task_list.md)	 - List tasks
 * [any-sdd task update](any-sdd_task_update.md)	 - Change a task's title, body, assignee or status

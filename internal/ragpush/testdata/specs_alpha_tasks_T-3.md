@@ -5,6 +5,6 @@
 - Task: T-3
 - Link: https://sdd.example.com/tasks/T-3
 - Status: todo
-- Kind: blocker
+- Kind: task
 
 --- meta: sdd_kind=task sdd_ref=S-1 sdd_spec=alpha sdd_status=in_progress sdd_task=T-3 sdd_tenant=t1

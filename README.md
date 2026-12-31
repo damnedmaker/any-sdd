@@ -20,7 +20,7 @@ flowchart TD
 
 - [Decision trees](docs/quickstart/3-decision-tree.md): open questions block approval
 - [Guarded statuses and recorded approvals](docs/learn/way-of-working.md): who approved which versions
-- [Tasks and a dependency graph](docs/quickstart/4-approve-and-deliver.md), with progress and blockers
+- [Tasks and a dependency graph](docs/quickstart/4-approve-and-deliver.md), with progress and dependencies
 - [MCP tools for agents](docs/quickstart/mcp-stdio.md), next to the CLI, HTTP API and [web UI](docs/running/web-ui.md)
 - [One binary](docs/running/README.md): a SQLite file on a laptop, or Postgres with OIDC logins for a team
 - [Push to any-rag](docs/guides/rag.md), so earlier specs can be searched

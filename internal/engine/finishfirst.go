@@ -29,7 +29,7 @@ func (e *Engine) finishFirst(ctx context.Context, p sdd.Principal, started strin
 			if err != nil {
 				return err
 			}
-			if !workable(tr, false) {
+			if !workable(tr) {
 				continue
 			}
 			mine := slices.ContainsFunc(tr.tasks, func(t sdd.Task) bool { return t.Assignee == me })
@@ -55,8 +55,8 @@ func openTask(t sdd.Task) bool { return !sdd.Satisfied(sdd.NodeTask, string(t.St
 
 // workable reports whether a task of tr can be worked on now: not finished, not
 // waiting for a decision or a dependency (its own or the spec's), and not only
-// waiting for its unfinished subtasks. A blocker task counts when blockers is set.
-func workable(tr tree, blockers bool) bool {
+// waiting for its unfinished subtasks.
+func workable(tr tree) bool {
 	if len(tr.blocked[tr.spec.Ref()]) > 0 {
 		return false
 	}
@@ -72,7 +72,7 @@ func workable(tr tree, blockers bool) bool {
 	}
 	for _, t := range tr.tasks {
 		r := t.Ref()
-		if openTask(t) && (blockers || t.Kind != sdd.KindBlocker) && !t.Blocked && len(tr.blocked[r]) == 0 && !parents[r] {
+		if openTask(t) && !t.Blocked && len(tr.blocked[r]) == 0 && !parents[r] {
 			return true
 		}
 	}

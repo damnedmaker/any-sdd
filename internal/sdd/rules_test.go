@@ -142,7 +142,6 @@ func TestValidateInputs(t *testing.T) {
 		{"card tree 500", ValidateCardTree(make500(500)), true},
 		{"card tree 501", ValidateCardTree(make500(501)), false},
 		{"task ok default kind", TaskInput{Title: "t"}.Validate(), true},
-		{"task blocker", TaskInput{Title: "t", Kind: KindBlocker}.Validate(), true},
 		{"task unknown kind", TaskInput{Title: "t", Kind: "epic"}.Validate(), false},
 		{"task title empty", TaskInput{}.Validate(), false},
 		{"task title 201", TaskInput{Title: long(201)}.Validate(), false},
