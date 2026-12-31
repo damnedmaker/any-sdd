@@ -142,6 +142,14 @@ func (tx *Tx) FinishBatch(ctx context.Context, t sdd.TenantID, id, to int64, rea
 	return n == 1, err
 }
 
+// ReleaseGoneBatch clears the session and the pending batch of the active
+// subscription with id when it still holds session and the batch ends at to.
+func (tx *Tx) ReleaseGoneBatch(ctx context.Context, t sdd.TenantID, id, to int64, session string) (bool, error) {
+	n, err := tx.exec(ctx, `UPDATE subscriptions SET session = '', pending_from = 0, pending_to = 0, attempts = 0, next_attempt_at = 0,
+		last_error = '', updated_at = {now} WHERE tenant_id = ? AND id = ? AND state = 'active' AND session = ? AND pending_to = ?`, t, id, session, to)
+	return n == 1, err
+}
+
 // BackOff counts a failed attempt: the error is kept and the next attempt is at until (unix milliseconds).
 func (tx *Tx) BackOff(ctx context.Context, t sdd.TenantID, id int64, msg string, untilMS int64) error {
 	_, err := tx.exec(ctx, `UPDATE subscriptions SET attempts = attempts + 1, last_error = ?, next_attempt_at = ?, updated_at = {now}

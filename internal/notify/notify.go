@@ -1,7 +1,8 @@
 // Package notify delivers subscription wakes to a receiver: for each active
 // subscription it reads the spec's new events, decides whether they wake the
 // agent and sends one escaped message per batch. A subscription whose session
-// is gone, or that has none, starts a new one when its agent has a start path.
+// is gone, or that has none, starts a new one when its agent has a start path,
+// at level 2 only once the spec has something to work on.
 package notify
 
 import (
@@ -39,6 +40,8 @@ type Source interface {
 	Startable(ctx context.Context, t sdd.TenantID, id int64, session string, approval bool) (bound, allowed bool, err error)
 	FailUnnamedStart(ctx context.Context, t sdd.TenantID, id int64, msg string) error
 	EndGoneSession(ctx context.Context, t sdd.TenantID, id int64, session string) (bool, error)
+	HoldStart(ctx context.Context, t sdd.TenantID, spec, agent string, after int64) (bool, error)
+	ReleaseGoneBatch(ctx context.Context, t sdd.TenantID, id, to int64, session string) (bool, error)
 	FailSubscription(ctx context.Context, t sdd.TenantID, id int64, msg string) error
 	StopSubscription(ctx context.Context, t sdd.TenantID, id int64) error
 	AnsweredDecisions(ctx context.Context, t sdd.TenantID, spec string, upTo int64, agent string) (map[int64]int64, error)
@@ -151,7 +154,17 @@ func (n *Notifier) handle(ctx context.Context, t sdd.TenantID, u sdd.Subscriptio
 	if archived && u.Level != sdd.LevelWatch {
 		wake = false
 	}
+	// held: nothing is written, whether or not this batch wakes, so no event is
+	// passed over before the spec is workable
+	if u.Session == "" {
+		if held, err := n.held(ctx, t, u, u.Cursor); err != nil || held {
+			return err
+		}
+	}
 	if !wake {
+		if keep, err := n.keep(ctx, t, u, status, len(events)); err != nil || keep {
+			return err
+		}
 		if _, err := n.Src.AdvanceCursor(ctx, t, u.ID, u.Cursor, to); err != nil {
 			return err
 		}
@@ -162,6 +175,26 @@ func (n *Notifier) handle(ctx context.Context, t sdd.TenantID, u sdd.Subscriptio
 		return err
 	}
 	return n.deliver(ctx, t, u, status, u.Cursor+1, to, m, acted, archived)
+}
+
+// held tells whether a start for u has to wait for work on its spec.
+func (n *Notifier) held(ctx context.Context, t sdd.TenantID, u sdd.Subscription, after int64) (bool, error) {
+	if u.Level != sdd.LevelWork || n.Start[u.Agent] == "" {
+		return false, nil
+	}
+	return n.Src.HoldStart(ctx, t, u.Spec, u.Agent, after)
+}
+
+// keep tells whether a batch that does not wake stays unread, so that the start
+// on approval holds it. A full batch is passed over, or the approval behind it
+// would never be read; so is that of a wake:none spec, which Startable refuses.
+func (n *Notifier) keep(ctx context.Context, t sdd.TenantID, u sdd.Subscription, spec sdd.SpecStatus, events int) (bool, error) {
+	if u.Session != "" || u.Level != sdd.LevelWork || n.Start[u.Agent] == "" || events >= batchLimit ||
+		spec != sdd.SpecDraft && spec != sdd.SpecReview {
+		return false, nil
+	}
+	_, allowed, err := n.Src.Startable(ctx, t, u.ID, u.Session, true)
+	return allowed, err
 }
 
 // acted reads the decisions the agent already acted on when the batch holds a
@@ -204,6 +237,17 @@ func (n *Notifier) deliver(ctx context.Context, t sdd.TenantID, u sdd.Subscripti
 	if startPath != "" && (u.Session == "" || err == nil && status == http.StatusGone) {
 		if spec == sdd.SpecArchived {
 			return n.Src.StopSubscription(ctx, t, u.ID)
+		}
+		// only a gone session: a batch without one may have had its start sent
+		if u.Session != "" {
+			held, err := n.held(ctx, t, u, from-1)
+			if err != nil {
+				return err
+			}
+			if held {
+				_, err := n.Src.ReleaseGoneBatch(ctx, t, u.ID, to, u.Session)
+				return err
+			}
 		}
 		approval := slices.ContainsFunc(events, sdd.Event.IsApproval)
 		bound, allowed, startErr := n.Src.Startable(ctx, t, u.ID, u.Session, approval)
