@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -87,6 +88,87 @@ func recordReady(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec,
 		return nil
 	}
 	return record(ctx, tx, p, s.ID, s.Ref(), sdd.EvDecision, map[string]string{"decision": strconv.FormatInt(id, 10), "op": sdd.OpReady})
+}
+
+// freeing runs change, which satisfies or removes a dependency on by, and
+// records a ready event on each of specs that waited (approved or in_progress,
+// open tasks, none workable) and has a workable task afterwards. The event
+// names no agent: the agent that freed the spec is often the login subscribed
+// to it, and its own writes would not wake it.
+func freeing(ctx context.Context, tx *store.Tx, p sdd.Principal, by sdd.Ref, specs []sdd.SpecID, change func() error) error {
+	// before the reads: two last dependencies finished at once would each see the other open
+	if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
+		return err
+	}
+	var waiting []sdd.Spec
+	for _, id := range specs {
+		s, err := tx.SpecByID(ctx, p.TenantID, id)
+		if err != nil {
+			return err
+		}
+		if s.Status != sdd.SpecApproved && s.Status != sdd.SpecInProgress {
+			continue
+		}
+		tr, err := loadTree(ctx, tx, p.TenantID, s)
+		if err != nil {
+			return err
+		}
+		if slices.ContainsFunc(tr.tasks, openTask) && !workable(tr, true) {
+			waiting = append(waiting, s)
+		}
+	}
+	if err := change(); err != nil {
+		return err
+	}
+	p.Agent, p.Session = "", ""
+	for _, s := range waiting {
+		tr, err := loadTree(ctx, tx, p.TenantID, s)
+		if err != nil {
+			return err
+		}
+		if !workable(tr, true) {
+			continue
+		}
+		if err := event(ctx, tx, p, s, sdd.EvDecision, map[string]string{"op": sdd.OpReady, sdd.DetailUnblockedBy: by.String()}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// dependents returns the specs other than own that depend on r, themselves or
+// through a task.
+func dependents(ctx context.Context, tx *store.Tx, t sdd.TenantID, r sdd.Ref, own sdd.SpecID) (out []sdd.SpecID, err error) {
+	edges, err := tx.EdgesTouching(ctx, t, []sdd.Ref{r})
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range edges {
+		if e.Relation != sdd.RelDependsOn || e.To != r {
+			continue
+		}
+		s, err := nodeSpec(ctx, tx, t, e.From)
+		if err != nil {
+			return nil, err
+		}
+		if s.ID != own && !slices.Contains(out, s.ID) {
+			out = append(out, s.ID)
+		}
+	}
+	return out, nil
+}
+
+// satisfying is freeing for a change that finishes r, a node of spec own.
+func satisfying(ctx context.Context, tx *store.Tx, p sdd.Principal, r sdd.Ref, own sdd.SpecID, change func() error) error {
+	// before the dependents are read, so no edge or finish slips in between
+	if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
+		return err
+	}
+	specs, err := dependents(ctx, tx, p.TenantID, r, own)
+	if err != nil {
+		return err
+	}
+	return freeing(ctx, tx, p, r, specs, change)
 }
 
 // withPrevious marks a decision event detail changed when decision d, which

@@ -707,7 +707,8 @@ func (ev Event) IsAnswer() bool {
 	return ev.Kind == EvDecision && (ev.Detail["op"] == OpDecided || ev.Detail["op"] == OpAnswered)
 }
 
-// IsReady reports whether ev is the ready event, the last open decision answered.
+// IsReady reports whether ev is the ready event: the last open decision was
+// answered, or (DetailUnblockedBy) a dependency of a waiting spec was satisfied.
 func (ev Event) IsReady() bool {
 	return ev.Kind == EvDecision && ev.Detail["op"] == OpReady
 }
@@ -725,6 +726,8 @@ const (
 	OpReady         = "ready"
 	OpInfoRequested = "info_requested"
 	DetailChanged   = "changed"
+	// DetailUnblockedBy names the node whose completion or removed edge freed the spec.
+	DetailUnblockedBy = "unblocked_by"
 )
 
 // IsChangedAnswer reports whether ev is an answer that changes an earlier one.

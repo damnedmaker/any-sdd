@@ -63,14 +63,16 @@ func (e *Engine) RemoveEdge(ctx context.Context, p sdd.Principal, edge sdd.Edge)
 		if err := writable(from); err != nil {
 			return err
 		}
-		ok, err := tx.DeleteEdge(ctx, p.TenantID, edge)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			return sdd.NotFound("edge %s %s %s", edge.From, edge.Relation, edge.To)
-		}
-		return record(ctx, tx, p, from.ID, edge.From, sdd.EvEdgeRemoved, edgeDetail(edge))
+		return freeing(ctx, tx, p, edge.To, []sdd.SpecID{from.ID}, func() error {
+			ok, err := tx.DeleteEdge(ctx, p.TenantID, edge)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return sdd.NotFound("edge %s %s %s", edge.From, edge.Relation, edge.To)
+			}
+			return record(ctx, tx, p, from.ID, edge.From, sdd.EvEdgeRemoved, edgeDetail(edge))
+		})
 	})
 }
 
