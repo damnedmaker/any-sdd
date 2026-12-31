@@ -7,11 +7,11 @@ import (
 	"github.com/damnedmaker/any-sdd/internal/sdd"
 )
 
-const specCols = `id, name, title, status, labels, external_ref, priority, created_by, created_at, updated_at, base_loc`
+const specCols = `id, name, title, status, labels, external_ref, priority, created_by, created_at, updated_at, base_loc, wait_note, wait_date`
 
 func scanSpec(r scanner) (sdd.Spec, error) {
 	var s sdd.Spec
-	err := r.Scan(&s.ID, &s.Name, &s.Title, &s.Status, strList{&s.Labels}, &s.ExternalRef, &s.Priority, &s.CreatedBy, ts{&s.CreatedAt}, ts{&s.UpdatedAt}, &s.BaseLOC)
+	err := r.Scan(&s.ID, &s.Name, &s.Title, &s.Status, strList{&s.Labels}, &s.ExternalRef, &s.Priority, &s.CreatedBy, ts{&s.CreatedAt}, ts{&s.UpdatedAt}, &s.BaseLOC, &s.Waiting, &s.WaitingDate)
 	return s, err
 }
 
@@ -87,6 +87,27 @@ func (tx *Tx) UpdateSpecFields(ctx context.Context, t sdd.TenantID, id sdd.SpecI
 		return sdd.ErrNotFound
 	}
 	return err
+}
+
+// SetSpecWaiting stores the waiting note of a spec; a date other than the
+// stored one arms its wake.
+func (tx *Tx) SetSpecWaiting(ctx context.Context, t sdd.TenantID, id sdd.SpecID, note, date string) error {
+	_, err := tx.exec(ctx, `UPDATE specs SET wait_note = ?, wait_armed = CASE WHEN wait_date = ? THEN wait_armed ELSE ? END, wait_date = ?
+		WHERE tenant_id = ? AND id = ?`, note, date, date, date, t, id)
+	return err
+}
+
+// ClaimDueWaits disarms and returns the approved and in_progress specs whose
+// waiting date is today or past. The one update guards it, so each date is
+// returned once, also to concurrent workers.
+func (tx *Tx) ClaimDueWaits(ctx context.Context, t sdd.TenantID, today string) ([]sdd.Spec, error) {
+	// a rank change writes several rows too
+	if err := tx.LockSpecRanks(ctx, t); err != nil {
+		return nil, err
+	}
+	return collect(ctx, tx, scanSpec, `UPDATE specs SET wait_armed = ''
+		WHERE tenant_id = ? AND wait_armed <> '' AND wait_armed <= ? AND status IN (?, ?) RETURNING `+specCols,
+		t, today, sdd.SpecApproved, sdd.SpecInProgress)
 }
 
 // SetSpecStatus moves the spec from one status to another; false when the

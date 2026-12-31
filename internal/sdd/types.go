@@ -256,6 +256,10 @@ type Spec struct {
 	// dropped, oldest first; derived on read.
 	OpenBlockers []TaskID `json:"open_blockers,omitempty"`
 	BaseLOC      *int     `json:"base_loc,omitempty"` // lines changed against the base so far
+	// Waiting is a note on what the spec waits for besides its blockers; it
+	// blocks nothing. WaitingDate, YYYY-MM-DD, is when its developer is woken.
+	Waiting     string `json:"waiting,omitempty"`
+	WaitingDate string `json:"waiting_date,omitempty"`
 	// LOC is the estimated total, base plus options; derived, set by GetSpec and
 	// ListSpecs only, nil when nothing is estimated.
 	LOC *LOCRange `json:"loc,omitempty"`
@@ -279,6 +283,18 @@ func (r LOCRange) String() string {
 // Ref returns the reference of the spec.
 func (s Spec) Ref() Ref { return Ref{Type: NodeSpec, ID: int64(s.ID)} }
 
+// WaitingLine is the waiting note with its date, "" without a note and once the
+// spec is done or archived.
+func (s Spec) WaitingLine() string {
+	if s.Waiting == "" || s.Status == SpecDone || s.Status == SpecArchived {
+		return ""
+	}
+	if s.WaitingDate == "" {
+		return s.Waiting
+	}
+	return s.Waiting + " (" + s.WaitingDate + ")"
+}
+
 // SpecInput creates a spec.
 type SpecInput struct {
 	Name   string   `json:"name"`
@@ -297,6 +313,9 @@ type SpecPatch struct {
 	Status *SpecStatus `json:"status,omitempty"`
 	// BaseLOC is the base of the estimated total.
 	BaseLOC *int `json:"base_loc,omitempty" jsonschema:"lines changed against the base so far; the estimated total adds the options to it"`
+	// Waiting replaces the waiting note, "" clears it and its date.
+	Waiting     *string `json:"waiting,omitempty" jsonschema:"grey note on what the spec waits for that is no question, to-do or dependency (soak, release, other work); blocks nothing; empty clears it and its date"`
+	WaitingDate *string `json:"waiting_date,omitempty" jsonschema:"YYYY-MM-DD (UTC) on which the developer is woken once; needs a waiting note, empty removes the date"`
 }
 
 // SpecFilter narrows ListSpecs; zero values mean any.
@@ -725,7 +744,8 @@ func (ev Event) IsAnswer() bool {
 
 // IsReady reports whether ev is the ready event: the last open decision was
 // answered or to-do closed, or (DetailUnblockedBy) a dependency of a waiting spec
-// was satisfied or its last open to-do closed.
+// was satisfied or its last open to-do closed, or (DetailWaitingDate) the date of
+// its waiting note came.
 func (ev Event) IsReady() bool {
 	return ev.Kind == EvDecision && ev.Detail["op"] == OpReady
 }
@@ -752,6 +772,8 @@ const (
 	// DetailUnblockedBy names the node whose completion or removed edge, or the
 	// to-do ("to-do <id>") whose closing, freed the spec.
 	DetailUnblockedBy = "unblocked_by"
+	// DetailWaitingDate is the waiting date that came, on its ready event.
+	DetailWaitingDate = "waiting_date"
 )
 
 // IsChangedAnswer reports whether ev is an answer that changes an earlier one.

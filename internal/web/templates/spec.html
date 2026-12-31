@@ -5,7 +5,8 @@
 <h1 class="si-cell">{{statusIcon (printf "%s" $s.Status) (printf "%s" $s.Status)}}{{template "qmark" $s}}{{$s.Name}} <span class="badge {{$s.Status}}">{{$s.Status}}</span></h1>
 <div class="push"><a class="btn" href="{{$o}}/graph">Graph</a> <a class="btn" href="{{$o}}/approvals">Review{{with .OpenDecisions}} ({{.}} open decision{{if ne . 1}}s{{end}}){{end}}</a> <a class="btn" href="{{$o}}/edit">Edit</a> <a class="btn primary" href="{{$o}}/outline/plan">Open editor</a></div>
 </div>
-<p>{{$s.Title}}</p>
+<p>{{$s.Title}}</p>{{with $s.WaitingLine}}
+<p class="muted">Waiting: {{.}}</p>{{end}}
 {{with $s.LOC}}<p class="muted">Estimated lines changed: {{.}}</p>{{end}}
 <p class="muted">Labels: {{range $s.Labels}}<span class="badge">{{.}}</span> {{else}}none{{end}}</p>
 <ol class="steps" aria-label="Lifecycle">{{range .Steps}}<li class="{{.Class}}"{{if eq .Class "now"}} aria-current="step"{{end}}>{{.Status}}</li>{{end}}</ol>

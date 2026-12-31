@@ -253,7 +253,7 @@ func (e *Engine) UpdateSpec(ctx context.Context, p sdd.Principal, ref string, pa
 		if s, err = spec(ctx, tx, p.TenantID, ref); err != nil {
 			return err
 		}
-		if patch.Title != nil || patch.Labels != nil || patch.BaseLOC != nil {
+		if patch.Title != nil || patch.Labels != nil || patch.BaseLOC != nil || patch.Waiting != nil || patch.WaitingDate != nil {
 			in := sdd.SpecInput{Name: s.Name, Title: s.Title, Labels: s.Labels, BaseLOC: patch.BaseLOC}
 			if patch.Title != nil {
 				in.Title = *patch.Title
@@ -269,6 +269,11 @@ func (e *Engine) UpdateSpec(ctx context.Context, p sdd.Principal, ref string, pa
 			}
 			if err := tx.UpdateSpecFields(ctx, p.TenantID, s.ID, patch.Title, patch.Labels, patch.BaseLOC); err != nil {
 				return err
+			}
+			if patch.Waiting != nil || patch.WaitingDate != nil {
+				if err := setWaiting(ctx, tx, p.TenantID, s, patch); err != nil {
+					return err
+				}
 			}
 			if err := event(ctx, tx, p, s, sdd.EvSpecUpdated, nil); err != nil {
 				return err

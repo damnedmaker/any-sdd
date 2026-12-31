@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -126,6 +127,20 @@ const maxLOC = 10_000_000
 func validLOC(field string, v *int) error {
 	if v != nil && (*v < -maxLOC || *v > maxLOC) {
 		return invalid("%s must be within %d and %d", field, -maxLOC, maxLOC)
+	}
+	return nil
+}
+
+// ValidWaiting checks a spec's waiting note and its optional date.
+func ValidWaiting(note, date string) error {
+	if err := runesBetween("waiting", note, 0, 200); err != nil || date == "" {
+		return err
+	}
+	if note == "" {
+		return invalid("waiting_date needs a waiting note")
+	}
+	if _, err := time.Parse(time.DateOnly, date); err != nil {
+		return invalid("waiting_date must be YYYY-MM-DD")
 	}
 	return nil
 }

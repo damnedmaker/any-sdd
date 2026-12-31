@@ -13,7 +13,7 @@ import (
 func TestMigrateCreatesDatabaseAndExits(t *testing.T) {
 	dir := t.TempDir()
 	out, _, err := run(t, "data_dir: "+dir+"\n", "--tenant", "acme", "migrate")
-	if err != nil || out != "migrated sqlite to version 18\n" {
+	if err != nil || out != "migrated sqlite to version 19\n" {
 		t.Fatalf("out %q err %v", out, err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "tenants", "acme.db")); err != nil {
@@ -29,7 +29,7 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 			Driver  string
 			Version int64
 		}
-		if err != nil || json.Unmarshal([]byte(out), &got) != nil || got.Driver != "sqlite" || got.Version != 18 {
+		if err != nil || json.Unmarshal([]byte(out), &got) != nil || got.Driver != "sqlite" || got.Version != 19 {
 			t.Fatalf("out %q err %v", out, err)
 		}
 	}

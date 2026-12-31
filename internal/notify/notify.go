@@ -31,6 +31,7 @@ const (
 
 // Source is the trusted subscription feed; *engine.Engine implements it.
 type Source interface {
+	RecordDueWaits(ctx context.Context, t sdd.TenantID) error
 	DueSubscriptions(ctx context.Context, t sdd.TenantID) ([]sdd.Subscription, error)
 	PendingSpecEvents(ctx context.Context, t sdd.TenantID, spec string, after int64, limit int) ([]sdd.Event, sdd.SpecStatus, error)
 	AdvanceCursor(ctx context.Context, t sdd.TenantID, id, old, to int64) (bool, error)
@@ -110,9 +111,12 @@ func (n *Notifier) Run(ctx context.Context, every time.Duration) error {
 	}
 }
 
-// Pass handles every due subscription of tenant t once. A failing one is
-// logged and the others go on.
+// Pass records the waiting dates that came and handles every due subscription of
+// tenant t once. A failing one is logged and the others go on.
 func (n *Notifier) Pass(ctx context.Context, t sdd.TenantID) error {
+	if err := n.Src.RecordDueWaits(ctx, t); err != nil {
+		return err
+	}
 	due, err := n.Src.DueSubscriptions(ctx, t)
 	if err != nil {
 		return err
