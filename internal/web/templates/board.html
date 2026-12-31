@@ -18,6 +18,7 @@
 {{define "boardcards"}}{{$root := .Root}}{{range .Link.Specs}}{{$o := specURL .Spec.Name}}<article class="bcard panel" draggable="true" data-spec="{{.Spec.Name}}" data-ref="{{.Spec.Ref}}" data-needs="{{range needs .Spec}}{{.}} {{end}}" data-moves="{{.Moves}}"{{if eq .Spec.Status "review"}} data-approvals="{{$o}}/approvals"{{end}}>
 <p class="si-cell">{{statusIcon (printf "%s" .Spec.Status) (printf "%s" .Spec.Status)}}{{template "qmark" .Spec}}<a href="{{specURL .Spec.Name}}"><span class="mono">{{.Spec.Ref}}</span> {{.Spec.Title}}</a></p>
 {{with firstReason .Spec}}<p class="reason"><a href="{{.Href}}">{{.Text}}</a></p>
+{{end}}{{with .Spec.WaitingLine}}<p class="muted">Waiting: {{.}}</p>
 {{end}}<p><progress max="100" value="{{.Progress.Percent}}"></progress> <span class="muted">{{.Progress.Percent}}%{{with .Spec.LOC}}, {{.}} lines{{end}}</span></p>
 <form method="post" action="{{$o}}/status" ><input type="hidden" name="csrf" value="{{$root.CSRF}}"><input type="hidden" name="back" value="/"><input type="hidden" name="status" value=""></form>
 <form method="post" action="{{$o}}/move" class="bmove"><input type="hidden" name="csrf" value="{{$root.CSRF}}"><input type="hidden" name="back" value="/"><input type="hidden" name="relative" value=""><input type="hidden" name="position" value=""></form>

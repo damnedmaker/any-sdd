@@ -12,8 +12,8 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | `GET /api/v1/tenants` | `{tenants,default}`: the tenants the caller is granted, and `tenancy.default_tenant` when granted; ignores `X-Any-Sdd-Tenant` | 200 |
 | `GET /api/v1/specs?status=&label=&external_ref=&include_archived=&brief=` | `{items,archived_left_out}`: specs in priority order (rank 1 first); archived ones are left out and counted in `archived_left_out` (absent when none) unless `include_archived=true` or `status=archived`; `brief=true` keeps only `id`, `name`, `title`, `status`, `labels`; else each with its leaf `progress`, `blocked`, `blocked_by`, `open_decisions` (of the spec and its tasks), `open_question` (text of the oldest), `open_todos` (`id`, `title`), `open_blockers` and, when anything is estimated, `loc` (`{min,max}` lines changed: `base_loc` plus the chosen options, a range while questions are open) | 200 |
 | `POST /api/v1/specs` | create `{name,title,labels,base_loc}` | 201 |
-| `GET /api/v1/specs/{spec}` | spec with documents, progress, blockers, approval and, when a spec approved before is back in draft or review, `changes_since_approval` (one line per change), and `answers_frozen` once the spec was approved; `spec` carries `open_decisions`, `open_question`, `open_todos`, `open_blockers` and `loc` | 200 |
-| `PATCH /api/v1/specs/{spec}` | change `title`, `labels`, `status`, `base_loc` | 200 |
+| `GET /api/v1/specs/{spec}` | spec with documents, progress, blockers, approval and, when a spec approved before is back in draft or review, `changes_since_approval` (one line per change), and `answers_frozen` once the spec was approved; `spec` carries `open_decisions`, `open_question`, `open_todos`, `open_blockers`, `loc`, `waiting` and `waiting_date` | 200 |
+| `PATCH /api/v1/specs/{spec}` | change `title`, `labels`, `status`, `base_loc`, `waiting` and `waiting_date` (the [waiting note](#waiting-note)) | 200 |
 | `POST /api/v1/specs/{spec}/move` | rank the spec before or after another `{relative_to,position}` (`position` is `before` or `after`); 409 when that breaks the [order of dependencies](../learn/way-of-working.md) | 200 |
 | `GET /api/v1/specs/{spec}/docs/{kind}?version=` | read a document (latest by default) | 200 |
 | `POST /api/v1/specs/{spec}/docs/{kind}` | store the next version `{body,note,topic,impl_plan,split_level}` of any kind (built-in or custom); the body's headings rebuild the kind's card tree and the compiled tree is stored | 201 |
@@ -51,6 +51,10 @@ An answer about a single spec or task (create, read, update, move; over MCP too)
 | `/t/{tenant}/mcp` | `/mcp` for one tenant, for clients that cannot send the tenant header | |
 
 Errors are `{"error": "<message>"}` with 400 invalid input, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict or already exists, 413 body too large. A 400 and a conflict say why, like `conflict: S-12 depends on S-9, so it must be ranked below it`.
+
+## Waiting note
+
+A spec can say what it waits for that is no question, to-do or dependency, such as a soak, a release or other work: `waiting` (up to 200 characters) and an optional `waiting_date` (`YYYY-MM-DD`). It blocks nothing, holds no start and leaves the approval as it is. `waiting: ""` clears both, `waiting_date: ""` removes the date, an absent field stays. Whoever may write sets it: the same fields are on the MCP tool `spec_update`, and the flags `--waiting` and `--waiting-date` on `spec update`. On the date the developer is [woken once](../guides/agents.md); another date wakes again.
 
 ## Views
 

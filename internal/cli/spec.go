@@ -84,7 +84,7 @@ func newSpecCmd() *cobra.Command {
 
 	update := &cobra.Command{
 		Use:   "update <spec>",
-		Short: "Change a spec's title, labels, status or base estimate",
+		Short: "Change a spec's title, labels, status, base estimate or waiting note",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			patch := sdd.SpecPatch{BaseLOC: baseLOCFlag(cmd)}
@@ -101,6 +101,12 @@ func newSpecCmd() *cobra.Command {
 				st := sdd.SpecStatus(s)
 				patch.Status = &st
 			}
+			for name, field := range map[string]**string{"waiting": &patch.Waiting, "waiting-date": &patch.WaitingDate} {
+				if cmd.Flags().Changed(name) {
+					v, _ := cmd.Flags().GetString(name)
+					*field = &v
+				}
+			}
 			return serve(cmd, func(ctx context.Context, svc sdd.Service, p sdd.Principal) (result, error) {
 				s, err := svc.UpdateSpec(ctx, p, args[0], patch)
 				if err != nil {
@@ -114,6 +120,8 @@ func newSpecCmd() *cobra.Command {
 	update.Flags().StringArray("label", nil, "replace the labels; repeat for several")
 	update.Flags().String("status", "", "move the spec to this status")
 	update.Flags().Int("base-loc", 0, "lines changed against the base so far")
+	update.Flags().String("waiting", "", "note on what the spec waits for, blocking nothing; empty clears it")
+	update.Flags().String("waiting-date", "", "YYYY-MM-DD on which the developer is woken once; empty removes the date")
 
 	move := &cobra.Command{
 		Use:   "move <spec>",
@@ -171,6 +179,9 @@ func writeSpecView(w io.Writer, v sdd.SpecView) error {
 	_, err := fmt.Fprintf(w, "%s %s [%s] %s\nlabels: %s\ndocs: %s\nprogress: %d/%d (%d%%)\nblocked by: %s\napproval: %s\n",
 		s.Ref(), s.Name, s.Status, s.Title, strings.Join(s.Labels, ","), strings.Join(docs, ", "),
 		v.Progress.Done, v.Progress.Total, v.Progress.Percent, strings.Join(blocked, ","), approval)
+	if line := s.WaitingLine(); err == nil && line != "" {
+		_, err = fmt.Fprintf(w, "waiting: %s\n", line)
+	}
 	if err == nil && s.LOC != nil {
 		_, err = fmt.Fprintf(w, "estimated lines: %s\n", s.LOC)
 	}

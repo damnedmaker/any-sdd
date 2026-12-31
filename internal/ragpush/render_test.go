@@ -85,6 +85,14 @@ func TestRenderFileSet(t *testing.T) {
 	}
 }
 
+func TestIndexNamesTheWaitingNote(t *testing.T) {
+	spec := sdd.Spec{ID: 1, Name: "alpha", Title: "Alpha", Waiting: "live check", WaitingDate: "2027-01-04"}
+	idx := ragpush.Render(ragpush.Input{View: sdd.SpecView{Spec: spec}})[0].Body
+	if !strings.Contains(idx, "- Waiting: live check (2027-01-04)\n") {
+		t.Errorf("index:\n%s", idx)
+	}
+}
+
 func TestLinksNameTheTenant(t *testing.T) {
 	spec := sdd.Spec{ID: 1, Name: "alpha", Title: "Alpha"}
 	key := sdd.CardKey{Kind: sdd.DocPlan}

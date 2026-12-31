@@ -1,6 +1,6 @@
 ## any-sdd spec update
 
-Change a spec's title, labels, status or base estimate
+Change a spec's title, labels, status, base estimate or waiting note
 
 ```
 any-sdd spec update <spec> [flags]
@@ -9,11 +9,13 @@ any-sdd spec update <spec> [flags]
 ### Options
 
 ```
-      --base-loc int        lines changed against the base so far
-  -h, --help[=true|false]   help for update
-      --label stringArray   replace the labels; repeat for several
-      --status string       move the spec to this status
-      --title string        new title
+      --base-loc int          lines changed against the base so far
+  -h, --help[=true|false]     help for update
+      --label stringArray     replace the labels; repeat for several
+      --status string         move the spec to this status
+      --title string          new title
+      --waiting string        note on what the spec waits for, blocking nothing; empty clears it
+      --waiting-date string   YYYY-MM-DD on which the developer is woken once; empty removes the date
 ```
 
 ### Options inherited from parent commands
