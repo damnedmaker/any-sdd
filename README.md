@@ -33,6 +33,8 @@ Install with Go (no cgo), from a [release zip](docs/running/install.md), or use 
 
     go install github.com/damnedmaker/any-sdd/cmd/any-sdd@latest
 
+`any-sdd self-update` replaces a release binary with the newest one, after checking its signature. Once a day the program looks for a newer release and says so on stderr; `update.notice: false` turns that off. [Update](docs/running/install.md#update)
+
 Then, in an empty folder ([step 1](docs/quickstart/1-first-spec.md)):
 
 ```sh

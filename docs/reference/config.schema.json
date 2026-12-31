@@ -161,6 +161,10 @@
         "issues": {
           "$ref": "#/$defs/Issues",
           "description": "One-way labels on linked issues."
+        },
+        "update": {
+          "$ref": "#/$defs/Update",
+          "description": "Updates of the program."
         }
       },
       "additionalProperties": false,
@@ -558,6 +562,17 @@
       "additionalProperties": false,
       "type": "object",
       "description": "UI configures the web UI."
+    },
+    "Update": {
+      "properties": {
+        "notice": {
+          "type": "boolean",
+          "description": "Look for a newer release on GitHub at most once a day and tell about it on stderr. Only release and go install builds look; nothing is sent but the request for the release page."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Update configures how the program tells about its own releases."
     },
     "Views": {
       "properties": {
