@@ -538,7 +538,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		v, err := svc.ListTodos(ctx, p, sdd.TodoFilter{Spec: in.Spec, State: in.State})
 		return list(v), err
 	})
-	add(s, t, rw("todo_withdraw", "Take an open to-do that is no longer needed off the list, saying why."), func(ctx context.Context, p sdd.Principal, in todoChangeIn) (sdd.Todo, error) {
+	add(s, t, rw("todo_withdraw", "Take an open to-do that is no longer needed off the list, saying why. To replace one, add the new to-do first, then withdraw the old."), func(ctx context.Context, p sdd.Principal, in todoChangeIn) (sdd.Todo, error) {
 		return svc.WithdrawTodo(ctx, p, in.Todo, in.Reason)
 	})
 	add(s, t, rw("todo_reopen", "Return a done or withdrawn to-do to the list, saying what was found and what to do now. An agent may only on a spec it has started a task of."), func(ctx context.Context, p sdd.Principal, in todoChangeIn) (sdd.Todo, error) {

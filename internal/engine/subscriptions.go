@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/damnedmaker/any-sdd/internal/sdd"
@@ -198,9 +199,9 @@ func (e *Engine) Startable(ctx context.Context, t sdd.TenantID, id int64, sessio
 // HoldStart tells whether a start of agent for spec has to wait: the spec has
 // open tasks and none can be worked on. A done or archived spec is never held,
 // nor one labeled wake:none, or later events would join a batch that is dropped,
-// nor one with an info request, a to-do problem or a reject verdict after seq,
-// by anyone but agent and with no approve verdict after it, as replying, fixing
-// and reworking are work.
+// nor one with an info request or a reject verdict after seq, by anyone but
+// agent and with no approve verdict after it, as replying and reworking are work,
+// nor one with a problem after seq on a to-do still open, which only a fix ends.
 func (e *Engine) HoldStart(ctx context.Context, t sdd.TenantID, specName, agent string, after int64) (hold bool, err error) {
 	err = e.st.Read(ctx, func(tx *store.Tx) error {
 		s, err := tx.SpecByName(ctx, t, specName)
@@ -213,17 +214,20 @@ func (e *Engine) HoldStart(ctx context.Context, t sdd.TenantID, specName, agent 
 		}
 		evs, err := tx.Events(ctx, t, store.EventQuery{SpecID: s.ID, After: after})
 		// an approve verdict outdates the rejects and questions before it
-		lifted := false
+		lifted, problem := false, false
 		for _, ev := range evs {
 			switch {
 			case ev.IsApproval():
 				lifted = false
-			case ev.Detail["agent"] != agent && (ev.IsInfoRequest() || ev.IsTodoProblem() ||
+			case ev.Detail["agent"] != agent && (ev.IsInfoRequest() ||
 				ev.Kind == sdd.EvApproval && ev.Detail["verdict"] == string(sdd.VerdictReject)):
 				lifted = true
 			}
+			problem = problem || ev.IsTodoProblem() && slices.ContainsFunc(tr.todos, func(d sdd.Todo) bool {
+				return ev.Detail["todo"] == strconv.FormatInt(d.ID, 10)
+			})
 		}
-		hold = !lifted
+		hold = !lifted && !problem
 		return err
 	})
 	return hold, err
