@@ -246,9 +246,12 @@ type Spec struct {
 	// BlockedBy are the unsatisfied depends_on targets of the spec; derived, set
 	// by ListSpecs only (GetSpec answers them beside the spec).
 	BlockedBy []Ref `json:"blocked_by,omitempty"`
-	// OpenDecisions are the open decisions of the spec itself (none scoped to a
-	// task), oldest first; derived on read.
+	// OpenDecisions are the open decisions of the spec and of its tasks, oldest
+	// first; OpenQuestion is the question of the first. Derived on read.
 	OpenDecisions []int64 `json:"open_decisions,omitempty"`
+	OpenQuestion  string  `json:"open_question,omitempty"`
+	// OpenTodos are the open to-dos of the spec, oldest first; derived on read.
+	OpenTodos []SpecTodo `json:"open_todos,omitempty"`
 	// OpenBlockers are the blocker tasks of the spec that are neither done nor
 	// dropped, oldest first; derived on read.
 	OpenBlockers []TaskID `json:"open_blockers,omitempty"`
@@ -500,8 +503,10 @@ type Task struct {
 	PartOf      *Ref       `json:"part_of,omitempty"`      // parent task, derived on read
 	DependsOn   []Ref      `json:"depends_on,omitempty"`   // depends_on targets, derived on read
 	BlockedBy   []Ref      `json:"blocked_by,omitempty"`   // targets not yet done, derived on read
-	// BlockedByDecisions are the open decisions scoped to the task; Blocked is true while there are any.
+	// BlockedByDecisions are the open decisions scoped to the task and
+	// BlockedByTodos the open to-dos that name it; Blocked is true while there are any.
 	BlockedByDecisions []int64   `json:"blocked_by_decisions,omitempty"`
+	BlockedByTodos     []int64   `json:"blocked_by_todos,omitempty"`
 	CreatedBy          string    `json:"created_by"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
@@ -709,9 +714,15 @@ func (ev Event) IsAnswer() bool {
 }
 
 // IsReady reports whether ev is the ready event: the last open decision was
-// answered, or (DetailUnblockedBy) a dependency of a waiting spec was satisfied.
+// answered or to-do closed, or (DetailUnblockedBy) a dependency of a waiting spec
+// was satisfied or its last open to-do closed.
 func (ev Event) IsReady() bool {
 	return ev.Kind == EvDecision && ev.Detail["op"] == OpReady
+}
+
+// IsTodoProblem reports whether ev is a person saying why they cannot do a to-do.
+func (ev Event) IsTodoProblem() bool {
+	return ev.Kind == EvTodo && ev.Detail["op"] == OpTodoProblem
 }
 
 // IsApproval reports whether ev is the verdict approve.
@@ -726,8 +737,10 @@ const (
 	OpAnswered      = "answered"
 	OpReady         = "ready"
 	OpInfoRequested = "info_requested"
+	OpTodoProblem   = "problem" // of a to-do event
 	DetailChanged   = "changed"
-	// DetailUnblockedBy names the node whose completion or removed edge freed the spec.
+	// DetailUnblockedBy names the node whose completion or removed edge, or the
+	// to-do ("to-do <id>") whose closing, freed the spec.
 	DetailUnblockedBy = "unblocked_by"
 )
 

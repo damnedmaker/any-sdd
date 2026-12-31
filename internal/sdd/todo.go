@@ -37,6 +37,12 @@ type Todo struct {
 	DoneAt    *time.Time `json:"done_at,omitempty"`
 }
 
+// SpecTodo names an open to-do on its spec.
+type SpecTodo struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+}
+
 // TodoInput is the to-do to add.
 type TodoInput struct {
 	Title string `json:"title"`

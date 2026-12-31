@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+
+- To-dos block: a task an open to-do names is `blocked` (`blocked_by_todos`), so it is not workable and holds a start until the to-do is ticked or withdrawn. A spec with an open to-do cannot be `done`.
+- `open_decisions` of a spec also lists the open questions of its tasks. Specs carry `open_question` and `open_todos`.
+- Closing the last open to-do of an approved or in_progress spec with no open question records a `ready` event; answering the last question records none while a to-do is open. A problem reported on a to-do wakes the subscribed agent.
+
 ## v0.49.0 - 2026-12-31
 
 ### Added

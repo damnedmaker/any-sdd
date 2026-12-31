@@ -118,12 +118,20 @@ func (e *Engine) ListSpecs(ctx context.Context, p sdd.Principal, f sdd.SpecFilte
 	return out, err
 }
 
-// markOpen sets OpenDecisions and OpenBlockers of s from tasks, those of s, and
-// ds, those of s or of the whole tenant; both in id order.
-func markOpen(s *sdd.Spec, ds []sdd.Decision, tasks []sdd.Task) {
+// markOpen sets what of s is open from tasks, those of s, ds, those of s or of
+// the whole tenant, and todos, the open ones of the same; all in id order.
+func markOpen(s *sdd.Spec, ds []sdd.Decision, todos []sdd.Todo, tasks []sdd.Task) {
 	for _, d := range ds {
-		if d.Spec == s.Name && d.Task == nil && d.Open() {
+		if d.Spec == s.Name && d.Open() {
+			if len(s.OpenDecisions) == 0 {
+				s.OpenQuestion = d.Question
+			}
 			s.OpenDecisions = append(s.OpenDecisions, d.ID)
+		}
+	}
+	for _, d := range todos {
+		if d.Spec == s.Name {
+			s.OpenTodos = append(s.OpenTodos, sdd.SpecTodo{ID: d.ID, Title: d.Title})
 		}
 	}
 	for _, t := range tasks {
@@ -162,7 +170,11 @@ func withProgress(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, specs 
 	if err != nil {
 		return err
 	}
-	markDecisionBlocked(tasks, ds)
+	todos, err := tx.ListTodos(ctx, tenant, 0, sdd.TodoOpen)
+	if err != nil {
+		return err
+	}
+	markBlocked(tasks, ds, todos)
 	tasksOf, edgesOf, specOf := map[string][]sdd.Task{}, map[string][]sdd.Edge{}, map[int64]string{}
 	for _, t := range tasks {
 		tasksOf[t.Spec] = append(tasksOf[t.Spec], t)
@@ -183,7 +195,7 @@ func withProgress(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, specs 
 		specs[i].Progress = &pr
 		specs[i].Blocked = len(blocked[s.Ref()]) > 0
 		specs[i].BlockedBy = blocked[s.Ref()]
-		markOpen(&specs[i], ds, tasksOf[s.Name])
+		markOpen(&specs[i], ds, todos, tasksOf[s.Name])
 	}
 	return nil
 }
@@ -207,7 +219,7 @@ func (e *Engine) GetSpec(ctx context.Context, p sdd.Principal, ref string) (v sd
 		}
 		v.Progress, _ = sdd.Rollup(tr.tasks, tr.edges, tr.blocked)
 		v.BlockedBy = tr.blocked[v.Spec.Ref()]
-		markOpen(&v.Spec, tr.decisions, tr.tasks)
+		markOpen(&v.Spec, tr.decisions, tr.todos, tr.tasks)
 		v.Spec.LOC = estimate(v.Spec.BaseLOC, tr.decisions)
 		as, err := tx.ListApprovals(ctx, p.TenantID, v.Spec.ID)
 		if err != nil {
@@ -331,12 +343,24 @@ func setStatus(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, t
 	return satisfying(ctx, tx, p, s.Ref(), s.ID, move)
 }
 
-// checkClosed refuses a done spec while a task of it is neither done nor
-// dropped, and names those tasks. It locks the spec, as creating a task does,
+// checkClosed refuses a done spec while a to-do of it is open, or a task of it
+// is neither done nor dropped, and names them. It locks the spec, as creating a task does,
 // so none can slip in between this list and the status update.
 func checkClosed(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec) error {
 	if err := tx.LockSpec(ctx, tenant, s.ID); err != nil {
 		return err
+	}
+	todos, err := tx.ListTodos(ctx, tenant, s.ID, sdd.TodoOpen)
+	if err != nil {
+		return err
+	}
+	if len(todos) > 0 {
+		ids := make([]string, len(todos))
+		for i, d := range todos {
+			ids[i] = fmt.Sprintf("to-do %d", d.ID)
+		}
+		return fmt.Errorf("%w: %s cannot be done with open to-dos: %s; a person ticks them, or withdraw them with a reason",
+			sdd.ErrConflict, s.Ref(), strings.Join(ids, ", "))
 	}
 	tasks, err := tx.ListTasks(ctx, tenant, store.TaskQuery{SpecID: s.ID})
 	if err != nil {

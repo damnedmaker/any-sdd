@@ -20,7 +20,7 @@ func specReads(t *testing.T, e *engine.Engine) map[string]sdd.Spec {
 	return out
 }
 
-func TestSpecReadsCarryOpenSpecDecisionsOldestFirst(t *testing.T) {
+func TestSpecReadsCarryOpenDecisionsOldestFirst(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()
 	task := newTask(t, e, "s", "a", 0)
@@ -32,9 +32,9 @@ func TestSpecReadsCarryOpenSpecDecisionsOldestFirst(t *testing.T) {
 	asked := newDecision(t, e, "s", "asked?")
 	must(e.Decide(ctx, writer, asked.ID, sdd.DecideInput{Ask: "what is x?"}))
 	must(e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "locked?", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1, Parent: first.ID, ParentOption: 2}))
-	must(e.AddDecision(ctx, writer, task.Ref().String(), sdd.DecisionInput{Question: "task?", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1}))
+	onTask := must(e.AddDecision(ctx, writer, task.Ref().String(), sdd.DecisionInput{Question: "task?", Options: []string{"x", "y"}, Recommended: -1, Chosen: -1}))
 	for read, s := range specReads(t, e) {
-		if want := []int64{first.ID, asked.ID}; !slices.Equal(s.OpenDecisions, want) {
+		if want := []int64{first.ID, asked.ID, onTask.ID}; !slices.Equal(s.OpenDecisions, want) {
 			t.Errorf("%s: open decisions = %v, want %v", read, s.OpenDecisions, want)
 		}
 	}

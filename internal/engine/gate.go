@@ -80,12 +80,16 @@ func (e *Engine) openError(t sdd.TenantID, s sdd.Spec, ds []sdd.Decision) error 
 }
 
 // recordReady appends the ready event when a change of decision id took the
-// open count of an approved or in_progress spec from before to zero. It runs in
+// open count of an approved or in_progress spec without an open to-do from
+// before to zero. It runs in
 // the deciding transaction under the spec lock, so a burst of answers yields
 // one ready and the wake worker keeps no state of its own.
 func recordReady(ctx context.Context, tx *store.Tx, p sdd.Principal, s sdd.Spec, id int64, before int, after []sdd.Decision) error {
 	if (s.Status != sdd.SpecApproved && s.Status != sdd.SpecInProgress) || before == 0 || openDecisions(after) != 0 {
 		return nil
+	}
+	if todos, err := tx.ListTodos(ctx, p.TenantID, s.ID, sdd.TodoOpen); err != nil || len(todos) > 0 {
+		return err
 	}
 	return record(ctx, tx, p, s.ID, s.Ref(), sdd.EvDecision, map[string]string{"decision": strconv.FormatInt(id, 10), "op": sdd.OpReady})
 }
