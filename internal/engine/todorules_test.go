@@ -129,3 +129,18 @@ func TestGraphSaysWhichTasksAskForSomething(t *testing.T) {
 		}
 	}
 }
+
+func TestAProblemLiftsTheHoldPastAnApprovalWhileTheTodoIsOpen(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	inReview(t, e, "s")
+	task := newTask(t, e, "s", "t", 0)
+	in := todoIn
+	in.Tasks = []sdd.Ref{task.Ref()}
+	d := must(e.AddTodo(ctx, writer, "s", in))
+	must(e.TodoProblem(ctx, writer, d.ID, "command failed"))
+	must(e.Approve(ctx, approver, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+	if held(t, e, 0) {
+		t.Fatal("start held after problem then approve")
+	}
+}
