@@ -19,7 +19,7 @@ var short string
 const (
 	// Name is the skill name and the directory it installs into.
 	Name        = "any-sdd"
-	description = "Run spec-driven development with any-sdd: specs, plans, approvals, tasks, blockers and the deliverable graph. Use it to plan, track and review work."
+	description = "Run spec-driven development with any-sdd: specs, plans, approvals, tasks, to-dos and the deliverable graph. Use it to plan, track and review work."
 )
 
 // Instructions is what every MCP session gets, plus, when reviewURL (the public

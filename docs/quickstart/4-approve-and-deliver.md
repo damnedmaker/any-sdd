@@ -10,7 +10,7 @@ Moving a spec to `review` publishes its cards as the plan document. For larger w
 export ANY_SDD_DATABASE__URL="file:$PWD/path.db"
 any-sdd task create notes-page --title "Build the page"
 any-sdd task create notes-page --title "Write the template" --part-of T-1
-any-sdd task create notes-page --title "Legal sign-off" --kind blocker
+any-sdd task create notes-page --title "Collect the entries"
 any-sdd edge add T-1 depends_on T-3
 any-sdd spec update notes-page --status review
 any-sdd approve notes-page --verdict approve --note "scope is clear"
@@ -29,18 +29,18 @@ any-sdd spec update notes-page --status done
 any-sdd history --spec notes-page --limit 5
 ```
 
-Tasks are numbered `T-1`, `T-2`, `T-3`. `--part-of T-1` makes `T-2` part of the deliverable `T-1`, `--kind blocker` marks something outside the work that must resolve first, and `edge add T-1 depends_on T-3` makes `T-1` wait for it. No task starts before the spec is approved, except a blocker or a task created with `--label research`; the label cannot be added later. The first task to start moves the spec to `in_progress`. `graph` marks `T-1` as `(blocked)` while `T-3` is open. Statuses move one step at a time; the allowed moves are in [the way of working](../learn/way-of-working.md#tasks-and-the-graph). Add `-o json` for machine-readable output.
+Tasks are numbered `T-1`, `T-2`, `T-3`. `--part-of T-1` makes `T-2` part of the deliverable `T-1`, and `edge add T-1 depends_on T-3` makes `T-1` wait for it. No task starts before the spec is approved, except a task created with `--label research`; the label cannot be added later. The first task to start moves the spec to `in_progress`. `graph` marks `T-1` as `(after T-3)` while `T-3` is open. Statuses move one step at a time; the allowed moves are in [the way of working](../learn/way-of-working.md#tasks-and-the-graph). Add `-o json` for machine-readable output.
 
 While `T-3` is still open, the graph reads:
 
-![Terminal: the task graph with T-1 blocked](../images/graph.svg)
+![Terminal: the task graph with T-1 waiting for T-3](../images/graph.svg)
 
 ```text
 $ any-sdd graph notes-page
 S-1 [in_progress] 0/2 Release notes page
-T-1 [todo] (blocked) 0/1 Build the page
+T-1 [todo] (after T-3) 0/1 Build the page
 T-2 [in_progress] 0/1 Write the template
-T-3 [todo] 0/1 Legal sign-off
+T-3 [todo] 0/1 Collect the entries
 ```
 
 The [web UI](../running/web-ui.md) draws the same kind of graph. This picture is from another demo, a checkout flow:
