@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Web page "User ToDo" (`/todo`), with the number of open items in the menu: every open to-do of the selected tenant with its instructions, a Copy button on code blocks, its spec and waiting tasks, and the buttons "Done" and "I have a problem". [Web UI](docs/running/web-ui.md#pages)
+
 ### Changed
 
 - To-dos block: a task an open to-do names is `blocked` (`blocked_by_todos`), so it is not workable and holds a start until the to-do is ticked or withdrawn. A spec with an open to-do cannot be `done`.

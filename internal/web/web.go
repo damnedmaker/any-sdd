@@ -8,6 +8,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -72,7 +73,7 @@ type pageRegistrar func(pattern string, f pageFunc)
 
 // New builds the UI handler; mount it at "/".
 func New(o Options) http.Handler {
-	return build(o, registerBoard, registerSpecs, registerSpecEdit, registerDocs, registerOutline, registerTasks, registerGraph, registerDecisions, registerSubscriptions, registerLinks)
+	return build(o, registerBoard, registerSpecs, registerSpecEdit, registerDocs, registerOutline, registerTasks, registerGraph, registerDecisions, registerSubscriptions, registerLinks, registerTodos)
 }
 
 // build mounts the given areas; tests add their own.
@@ -198,6 +199,7 @@ func (h *handler) guard(f pageFunc) http.HandlerFunc {
 			}
 		}
 		if err == nil {
+			r = r.WithContext(context.WithValue(r.Context(), principalKey{}, p))
 			err = f(h, p, w, r)
 		}
 		if errors.Is(err, sdd.ErrNotFound) || errors.Is(err, sdd.ErrForbidden) {
@@ -302,6 +304,9 @@ func (h *handler) render(w http.ResponseWriter, r *http.Request, code int, name 
 		data["Subject"] = ""
 	}
 	data["Nav"] = navSection(r.URL.Path)
+	if p, ok := r.Context().Value(principalKey{}).(sdd.Principal); ok {
+		data["OpenTodos"] = h.openTodos(r, p)
+	}
 	if h.o.OIDC != nil {
 		data["Login"] = h.o.OIDC.header(r)
 	}
@@ -337,12 +342,12 @@ func (h *handler) render(w http.ResponseWriter, r *http.Request, code int, name 
 }
 
 // navSection is the sidebar entry a path belongs to: the board, specs (spec pages and
-// their documents, outlines and graphs), tasks or history.
+// their documents, outlines and graphs), to-dos, tasks or history.
 func navSection(path string) string {
 	if path == "/" {
 		return "board"
 	}
-	for _, s := range []string{"specs", "tasks", "history"} {
+	for _, s := range []string{"specs", "todo", "tasks", "history"} {
 		if path == "/"+s || strings.HasPrefix(path, "/"+s+"/") {
 			return s
 		}
