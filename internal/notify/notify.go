@@ -154,17 +154,18 @@ func (n *Notifier) handle(ctx context.Context, t sdd.TenantID, u sdd.Subscriptio
 	if archived && u.Level != sdd.LevelWatch {
 		wake = false
 	}
+	// held: nothing is written, whether or not this batch wakes, so no event is
+	// passed over before the spec is workable
+	if u.Session == "" {
+		if held, err := n.held(ctx, t, u, u.Cursor); err != nil || held {
+			return err
+		}
+	}
 	if !wake {
 		if _, err := n.Src.AdvanceCursor(ctx, t, u.ID, u.Cursor, to); err != nil {
 			return err
 		}
 		return n.stopIf(ctx, t, u, archived)
-	}
-	if u.Session == "" {
-		// nothing is written, so the events wait for the spec to be workable
-		if held, err := n.held(ctx, t, u, u.Cursor); err != nil || held {
-			return err
-		}
 	}
 	started, err := n.Src.StartBatch(ctx, t, u.ID, u.Cursor, to)
 	if err != nil || !started {

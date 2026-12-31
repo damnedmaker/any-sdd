@@ -196,22 +196,24 @@ func (e *Engine) Startable(ctx context.Context, t sdd.TenantID, id int64, sessio
 }
 
 // HoldStart tells whether a start of agent for spec has to wait: the spec has
-// open tasks and none can be worked on. A spec labeled wake:none is never held,
-// or later events would join a batch that is dropped, and neither is one with a
-// question of a person after seq, as replying is work.
+// open tasks and none can be worked on. A done or archived spec is never held,
+// nor one labeled wake:none, or later events would join a batch that is dropped,
+// nor one with an info request or a reject verdict after seq by anyone but
+// agent, as replying and reworking are work.
 func (e *Engine) HoldStart(ctx context.Context, t sdd.TenantID, specName, agent string, after int64) (hold bool, err error) {
 	err = e.st.Read(ctx, func(tx *store.Tx) error {
 		s, err := tx.SpecByName(ctx, t, specName)
-		if err != nil || sdd.WakeAgentOf(s.Labels, agent) == "" {
+		if err != nil || sdd.Satisfied(sdd.NodeSpec, string(s.Status)) || sdd.WakeAgentOf(s.Labels, agent) == "" {
 			return err
 		}
 		tr, err := loadTree(ctx, tx, t, s)
 		if err != nil || !slices.ContainsFunc(tr.tasks, openTask) || workable(tr, true) {
 			return err
 		}
-		evs, err := tx.Events(ctx, t, store.EventQuery{SpecID: s.ID, Kind: sdd.EvDecision, After: after})
+		evs, err := tx.Events(ctx, t, store.EventQuery{SpecID: s.ID, After: after})
 		hold = !slices.ContainsFunc(evs, func(ev sdd.Event) bool {
-			return ev.IsInfoRequest() && ev.Detail["agent"] != agent
+			rejected := ev.Kind == sdd.EvApproval && ev.Detail["verdict"] == string(sdd.VerdictReject)
+			return (ev.IsInfoRequest() || rejected) && ev.Detail["agent"] != agent
 		})
 		return err
 	})

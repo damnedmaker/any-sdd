@@ -42,6 +42,12 @@ func (h *heldRig) dependsOn(from, to sdd.Ref) sdd.Edge {
 
 func waitsForTask(h *heldRig) { h.dependsOn(h.task.Ref(), h.dep.Ref()) }
 
+// backToReview adds a second blocked task, which sends the approved spec back to review.
+func (h *heldRig) backToReview() {
+	more := must(h.e.CreateTask(h.t.Context(), owner, sdd.TaskInput{Spec: "alpha", Title: "more"}))
+	h.dependsOn(more.Ref(), h.dep.Ref())
+}
+
 func (h *heldRig) drop(id sdd.TaskID) {
 	dropped := sdd.TaskDropped
 	must(h.e.UpdateTask(h.t.Context(), owner, id, sdd.TaskPatch{Status: &dropped}))
@@ -139,6 +145,11 @@ func TestAStartThatIsNotHeld(t *testing.T) {
 			d := must(h.e.AddDecision(h.t.Context(), owner, "alpha", sdd.DecisionInput{Question: "q?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1}))
 			must(h.e.Decide(h.t.Context(), owner, d.ID, sdd.DecideInput{Ask: "why?"}))
 		}},
+		{name: "a rejected plan", block: func(h *heldRig) {
+			waitsForTask(h)
+			h.backToReview()
+			must(h.e.Approve(h.t.Context(), owner, "alpha", sdd.ApprovalInput{Verdict: sdd.VerdictReject, Note: "redo"}))
+		}},
 		{name: "wake none", block: waitsForTask, labels: []string{"wake:none"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -162,4 +173,32 @@ func TestAGoneSessionOfABlockedSpecStartsOneWhenItsWorkIsFree(t *testing.T) {
 	h.waits("/wake")
 	h.drop(h.dep.ID)
 	h.startsOnce("/wake /start-x")
+}
+
+func TestAHeldSpecKeepsItsChangesThroughAReview(t *testing.T) {
+	h := newHeldRig(t, "", func(h *heldRig) {
+		waitsForTask(h)
+		// a fresh subscription, so no owner input waits and the batch does not wake in review
+		must(h.e.EndSubscription(h.t.Context(), owner, h.sub.ID))
+		h.sub = must(h.e.Subscribe(h.t.Context(), owner, sdd.SubscribeInput{Spec: "alpha", Agent: starter}))
+	})
+	h.backToReview()
+	h.waits("")
+	must(h.e.Approve(t.Context(), owner, "alpha", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
+	h.drop(h.dep.ID)
+	h.startsOnce("/start-x")
+}
+
+func TestArchivingAHeldSpecEndsTheSubscription(t *testing.T) {
+	h := newHeldRig(t, "", waitsForTask)
+	// more than one batch, so the archive is not among the first events read
+	for range batchLimit {
+		must(h.e.AddComment(t.Context(), owner, "alpha", "more"))
+	}
+	h.setStatus("alpha", sdd.SpecArchived)
+	h.pass()
+	h.pass()
+	if got := h.current(); h.paths() != "" || got.State != sdd.SubEnded {
+		t.Fatalf("paths = %s, subscription = %+v", h.paths(), got)
+	}
 }
