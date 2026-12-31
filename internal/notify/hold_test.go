@@ -246,3 +246,28 @@ func TestAnApprovalBehindAFullBatchStillStarts(t *testing.T) {
 		t.Fatalf("paths = %s", r.paths())
 	}
 }
+
+func TestAnApprovalOutdatesAnEarlierRejectOrQuestion(t *testing.T) {
+	approve := sdd.ApprovalInput{Verdict: sdd.VerdictApprove}
+	for name, before := range map[string]func(h *heldRig){
+		"reject": func(h *heldRig) {
+			must(h.e.Approve(h.t.Context(), owner, "alpha", sdd.ApprovalInput{Verdict: sdd.VerdictReject, Note: "redo"}))
+			h.setStatus("alpha", sdd.SpecReview)
+		},
+		"question": func(h *heldRig) {
+			d := must(h.e.AddDecision(h.t.Context(), owner, "alpha", sdd.DecisionInput{Question: "q?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1}))
+			must(h.e.Decide(h.t.Context(), owner, d.ID, sdd.DecideInput{Ask: "why?"}))
+			must(h.e.Decide(h.t.Context(), owner, d.ID, sdd.DecideInput{Answer: "a"}))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHeldRig(t, "", func(h *heldRig) {
+				waitsForTask(h)
+				h.backToReview()
+				before(h)
+				must(h.e.Approve(h.t.Context(), owner, "alpha", approve))
+			})
+			h.waits("")
+		})
+	}
+}

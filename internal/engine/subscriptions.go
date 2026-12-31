@@ -198,8 +198,8 @@ func (e *Engine) Startable(ctx context.Context, t sdd.TenantID, id int64, sessio
 // HoldStart tells whether a start of agent for spec has to wait: the spec has
 // open tasks and none can be worked on. A done or archived spec is never held,
 // nor one labeled wake:none, or later events would join a batch that is dropped,
-// nor one with an info request or a reject verdict after seq by anyone but
-// agent, as replying and reworking are work.
+// nor one with an info request or a reject verdict after seq, by anyone but
+// agent and with no approve verdict after it, as replying and reworking are work.
 func (e *Engine) HoldStart(ctx context.Context, t sdd.TenantID, specName, agent string, after int64) (hold bool, err error) {
 	err = e.st.Read(ctx, func(tx *store.Tx) error {
 		s, err := tx.SpecByName(ctx, t, specName)
@@ -211,10 +211,18 @@ func (e *Engine) HoldStart(ctx context.Context, t sdd.TenantID, specName, agent 
 			return err
 		}
 		evs, err := tx.Events(ctx, t, store.EventQuery{SpecID: s.ID, After: after})
-		hold = !slices.ContainsFunc(evs, func(ev sdd.Event) bool {
-			rejected := ev.Kind == sdd.EvApproval && ev.Detail["verdict"] == string(sdd.VerdictReject)
-			return (ev.IsInfoRequest() || rejected) && ev.Detail["agent"] != agent
-		})
+		// an approve verdict outdates the rejects and questions before it
+		lifted := false
+		for _, ev := range evs {
+			switch {
+			case ev.IsApproval():
+				lifted = false
+			case ev.Detail["agent"] != agent && (ev.IsInfoRequest() ||
+				ev.Kind == sdd.EvApproval && ev.Detail["verdict"] == string(sdd.VerdictReject)):
+				lifted = true
+			}
+		}
+		hold = !lifted
 		return err
 	})
 	return hold, err
