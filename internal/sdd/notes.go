@@ -146,6 +146,30 @@ type DecisionFilter struct {
 	Open *bool  `json:"open"`
 }
 
+type decisionBrief struct {
+	ID          int64    `json:"id"`
+	Question    string   `json:"question"`
+	Options     []string `json:"options"`
+	State       string   `json:"state"`
+	Chosen      int      `json:"chosen"`
+	Recommended int      `json:"recommended"`
+	Parent      int64    `json:"parent,omitempty"`
+}
+
+// NewDecisionList is ds, the answer of ListDecisions, as the list frontends
+// answer it: each Decision, or its decisionBrief when brief. It is never nil.
+func NewDecisionList(ds []Decision, brief bool) []any {
+	l := []any{}
+	for _, d := range ds {
+		if brief {
+			l = append(l, decisionBrief{d.ID, d.Question, d.Options, d.State, d.Chosen, d.Recommended, d.Parent})
+		} else {
+			l = append(l, d)
+		}
+	}
+	return l
+}
+
 // Validate checks the question, 2 to 10 options and both indexes.
 func (in DecisionInput) Validate() error {
 	if err := runesBetween("question", in.Question, 1, 500); err != nil {

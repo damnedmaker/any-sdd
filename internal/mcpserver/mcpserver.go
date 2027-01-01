@@ -256,7 +256,8 @@ type (
 	}
 	decisionListIn struct {
 		specIn
-		Open *bool `json:"open,omitempty" jsonschema:"true for open decisions only, false for decided only"`
+		Open  *bool `json:"open,omitempty" jsonschema:"true for open decisions only, false for decided only"`
+		Brief bool  `json:"brief,omitempty" jsonschema:"only id, question, options, state, chosen, recommended and parent"`
 	}
 	// listOut wraps a list: structured tool output must be an object.
 	listOut[T any] struct {
@@ -366,7 +367,7 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 		return svc.CreateSpec(ctx, p, sdd.SpecInput(in))
 	})
 	specList := ro("spec_list", "List specs in priority order (rank 1 first), optionally by status or label. Archived specs are left out, and counted in archived_left_out, unless include_archived is set or status is archived. brief returns only id, name, title, status and labels.")
-	specList.OutputSchema = specListSchema()
+	specList.OutputSchema = briefListSchema[sdd.SpecList, sdd.Spec]("id", "name", "title", "status", "labels")
 	add(s, t, specList, func(ctx context.Context, p sdd.Principal, in specListIn) (sdd.SpecList, error) {
 		f := sdd.SpecFilter{Status: in.Status, Label: in.Label, ExternalRef: in.ExternalRef}
 		v, err := svc.ListSpecs(ctx, p, f)
@@ -573,9 +574,11 @@ func New(svc sdd.Service, principal PrincipalFunc, log *slog.Logger, opts Option
 	add(s, t, rw("decision_decide", "Choose an option of a decision (again to change it), give an own answer with answer, ask for more information with ask (the decision stays open; only an open decision takes one), or retire it with replaced_by (a newer decision of the same spec) or withdraw; give exactly one. Give options (the full new list, keeping ids) to edit the options; an edit changing only loc is also allowed on decided and frozen decisions. A replaced, withdrawn or locked decision cannot be answered, and a decided answer cannot be changed once the spec was approved, also after a change sent it back to review. An agent answers an info_request by calling decision_add with replaces set to the asked decision, carrying the details. An agent replaces or withdraws only a decision it may answer (in the approval group or a started task of the spec; not decided, not locked), and only such an agent may ask. One exception for replacing, never withdrawing: any agent may replace an open decision that carries an info_request and has no follow-ups by a new open one of the same spec or task that is no follow-up, only with decision_add and replaces, never with replaced_by. Update the plan if the choice differs from what it assumed. Record the user's answer; on a spec you own, choose yourself within the agreed scope and say why in note."), func(ctx context.Context, p sdd.Principal, in decideIn) (sdd.Decision, error) {
 		return svc.Decide(ctx, p, in.Decision, sdd.DecideInput{Chosen: in.Chosen, Answer: in.Answer, Ask: in.Ask, Note: in.Note, ReplacedBy: in.ReplacedBy, Withdraw: in.Withdraw, Options: in.Options})
 	})
-	add(s, t, ro("decision_list", "List the decisions of a spec and its tasks, optionally only open (not locked) or not open. Each has option_ids, parent, parent_option and state (open, decided, locked or retired)."), func(ctx context.Context, p sdd.Principal, in decisionListIn) (listOut[sdd.Decision], error) {
+	decisionList := ro("decision_list", "List the decisions of a spec and its tasks, optionally only open (not locked) or not open. Each has option_ids, parent, parent_option and state (open, decided, locked or retired). brief returns only id, question, options, state, chosen, recommended and parent: use it to see what was asked and picked; the explanations (note), option_ids, own answers and info_request need the full form.")
+	decisionList.OutputSchema = briefListSchema[listOut[any], sdd.Decision]("id", "question", "options", "state", "chosen", "recommended")
+	add(s, t, decisionList, func(ctx context.Context, p sdd.Principal, in decisionListIn) (listOut[any], error) {
 		v, err := svc.ListDecisions(ctx, p, sdd.DecisionFilter{Spec: in.Spec, Open: in.Open})
-		return list(v), err
+		return listOut[any]{sdd.NewDecisionList(v, in.Brief)}, err
 	})
 	add(s, t, rw("subscribe", "Subscribe an agent to a spec so any-sdd wakes it, or spawns a new session of it when the old one is gone, when the spec changes. Subscribe when you start a spec's task (starting a task does it for you at level 2). Levels: 1 watch (any event about the spec, for research that needs outside updates), 2 work (the default: status changes and comments by others while the spec is approved or in_progress; approvals, questions to you, problems reported on a to-do, changed answers to decisions you already acted on whatever the status, and the ready event (on an approved or in_progress spec: the last open decision answered with no open to-do; the last open to-do ticked or withdrawn with no open question, or another change freeing its waiting tasks, both wake reason unblocked, which removing your own depends_on edge can also do; or the date of its waiting note, wake reason waiting date), except that a subscription any-sdd created at review time wakes only on the approve verdict until the spec is approved, and calling subscribe removes that limit; a plain answer only joins the next wake), 3 delivery (only the move to done, for sessions waiting for a spec to be delivered). Your own writes and graph edges never wake you; a link added by someone else wakes level 1 watchers only. Subscribing again changes the level."), func(ctx context.Context, p sdd.Principal, in subscribeIn) (sdd.Subscription, error) {
 		return svc.Subscribe(ctx, p, sdd.SubscribeInput{Spec: in.Spec, Agent: in.Agent, Level: in.Level})
@@ -727,12 +730,12 @@ func docGetSchema() *jsonschema.Schema {
 	return s
 }
 
-// specListSchema types the items of spec_list, requiring only what a brief
-// item carries too.
-func specListSchema() *jsonschema.Schema {
-	s := schemaFor[sdd.SpecList](outputTypes)
-	item := schemaFor[sdd.Spec](outputTypes)
-	item.Required = []string{"id", "name", "title", "status", "labels"}
+// briefListSchema types the items of L, a list with a brief form, as T,
+// requiring only what a brief item carries too.
+func briefListSchema[L, T any](required ...string) *jsonschema.Schema {
+	s := schemaFor[L](outputTypes)
+	item := schemaFor[T](outputTypes)
+	item.Required = required
 	s.Properties["items"].Items = item
 	return s
 }
