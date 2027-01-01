@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.54.0 - 2027-01-01
+
 ### Added
 
 - `decision_list` and `GET /api/v1/decisions` take `brief`: each decision carries only `id`, `question`, `options`, `state`, `chosen`, `recommended` and, when set, `parent`. Without it the answer is unchanged.
