@@ -401,8 +401,15 @@ func (s *Server) routes() {
 			}
 			f.Open = &b
 		}
+		var brief bool
+		if v := q.Get("brief"); v != "" {
+			var err error
+			if brief, err = strconv.ParseBool(v); err != nil {
+				return nil, badRequest{"brief must be true or false"}
+			}
+		}
 		v, err := svc.ListDecisions(r.Context(), p, f)
-		return nonNil(v), err
+		return sdd.NewDecisionList(v, brief), err
 	})
 	h("POST /api/v1/subscriptions", 200, func(p sdd.Principal, r *http.Request) (any, error) {
 		var in sdd.SubscribeInput

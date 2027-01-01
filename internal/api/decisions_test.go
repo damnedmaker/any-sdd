@@ -3,6 +3,7 @@ package api_test
 import (
 	"context"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/damnedmaker/any-sdd/internal/api"
@@ -15,6 +16,30 @@ type decisionSvc struct {
 	got      sdd.DecisionInput
 	decideID int64
 	decide   sdd.DecideInput
+	filter   sdd.DecisionFilter
+}
+
+func (d *decisionSvc) ListDecisions(_ context.Context, _ sdd.Principal, f sdd.DecisionFilter) ([]sdd.Decision, error) {
+	d.filter = f
+	return []sdd.Decision{{ID: 3, Question: "Which?", Options: []string{"a", "b"}, State: "open", Recommended: 1, Chosen: -1, Note: "why"}}, nil
+}
+
+func TestDecisionListBrief(t *testing.T) {
+	svc := &decisionSvc{}
+	url := newServer(t, &fake{}, func(o *api.Options) { o.Service = svc }).URL + "/api/v1/decisions?spec=s"
+	for query, want := range map[string]string{
+		"":            `"note":"why"`,
+		"&brief=true": `[{"id":3,"question":"Which?","options":["a","b"],"state":"open","chosen":-1,"recommended":1}]`,
+		"&brief=yes":  "brief must be true or false",
+	} {
+		if _, body, _ := do(t, http.MethodGet, url+query, ""); !strings.Contains(body, want) {
+			t.Errorf("%q: body %s, want %s", query, body, want)
+		}
+	}
+	do(t, http.MethodGet, url+"&open=true&brief=true", "")
+	if svc.filter.Open == nil || !*svc.filter.Open {
+		t.Errorf("filter = %+v, want open with brief", svc.filter)
+	}
 }
 
 func (d *decisionSvc) AddDecision(_ context.Context, _ sdd.Principal, _ string, in sdd.DecisionInput) (sdd.Decision, error) {

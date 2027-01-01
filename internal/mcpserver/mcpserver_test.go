@@ -524,6 +524,26 @@ func TestTaskListBriefDropsBodiesKeepsLinks(t *testing.T) {
 	}
 }
 
+type decisionListSvc struct{ sdd.Service }
+
+func (decisionListSvc) ListDecisions(context.Context, sdd.Principal, sdd.DecisionFilter) ([]sdd.Decision, error) {
+	return []sdd.Decision{{ID: 3, Spec: "s", Question: "Which?", Options: []string{"a", "b"}, OptionIDs: []int{1, 2}, Parent: 2, ParentOption: 1, State: "open", Recommended: 1, Chosen: -1, Note: "why"}}, nil
+}
+
+func TestDecisionListBrief(t *testing.T) {
+	cs := connect(t, decisionListSvc{})
+	res := call(t, cs, "decision_list", map[string]any{"spec": "s", "brief": true})
+	raw, _ := json.Marshal(res.StructuredContent)
+	if want := `{"items":[{"chosen":-1,"id":3,"options":["a","b"],"parent":2,"question":"Which?","recommended":1,"state":"open"}]}`; res.IsError || string(raw) != want {
+		t.Errorf("brief = %s, want %s", raw, want)
+	}
+	res = call(t, cs, "decision_list", map[string]any{"spec": "s"})
+	raw, _ = json.Marshal(res.StructuredContent)
+	if res.IsError || !strings.Contains(string(raw), `"note":"why"`) || !strings.Contains(string(raw), `"option_ids":[1,2]`) {
+		t.Errorf("full = %s", raw)
+	}
+}
+
 type notesSvc struct {
 	sdd.Service
 	got sdd.DecisionInput
