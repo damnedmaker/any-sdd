@@ -279,7 +279,7 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 			}
 		}
 		// a changed answer is not what was approved
-		changed := !estimates && changesAnswer(d, in)
+		changed := changesAnswer(d, in)
 		if changed {
 			if err := sendBack(ctx, tx, p, &s); err != nil {
 				return err
@@ -451,29 +451,41 @@ func pick(ds []sdd.Decision, id int64) (sdd.Decision, error) {
 
 // changesAnswer reports whether in changes the answer of the decided decision
 // d: another choice or answer, retiring it (replaced_by, withdraw, or replaces
-// on decision_add) or editing its options. A first answer, the same choice
-// again and retiring an open decision change none.
+// on decision_add) or editing its options (not only their estimates). A first
+// answer, the same choice or options again and retiring an open decision change
+// none.
 func changesAnswer(d sdd.Decision, in sdd.DecideInput) bool {
 	if d.Chosen < 0 && d.Answer == "" {
 		return false
 	}
-	return (in.Chosen != nil && *in.Chosen != d.Chosen) || (in.Answer != "" && in.Answer != d.Answer) || in.ReplacedBy != 0 || in.Withdraw || len(in.Options) > 0
+	return (in.Chosen != nil && *in.Chosen != d.Chosen) || (in.Answer != "" && in.Answer != d.Answer) || in.ReplacedBy != 0 || in.Withdraw || len(in.Options) > 0 && !sameOptions(d, in.Options)
 }
 
 // locOnly reports whether in edits the options of d and differs in estimates
 // only: same ids, order and texts, no other note.
 func locOnly(d sdd.Decision, in sdd.DecideInput) bool {
-	if len(in.Options) != len(d.Options) || in.Note != "" && in.Note != d.Note {
+	if !sameOptions(d, in.Options) || in.Note != "" && in.Note != d.Note {
 		return false
 	}
 	changed := false
 	for i, o := range in.Options {
-		if o.ID != d.OptionIDs[i] || o.Text != d.Options[i] {
-			return false
-		}
 		changed = changed || o.LOC != nil && (d.LOC(i) == nil || *d.LOC(i) != *o.LOC)
 	}
 	return changed
+}
+
+// sameOptions reports whether edits keep the options of d: same ids, order and
+// texts.
+func sameOptions(d sdd.Decision, edits []sdd.OptionEdit) bool {
+	if len(edits) != len(d.Options) {
+		return false
+	}
+	for i, o := range edits {
+		if o.ID != d.OptionIDs[i] || o.Text != d.Options[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // editOptions replaces the option list of d by edits (kept ids, new ids above

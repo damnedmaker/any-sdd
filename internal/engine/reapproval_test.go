@@ -205,8 +205,24 @@ func TestAChangedAnswerSendsTheSpecBack(t *testing.T) {
 		wantErr(t, err, sdd.ErrConflict)
 		_, err = e.Decide(ctx, agent, 1, sdd.DecideInput{Withdraw: true})
 		wantErr(t, err, sdd.ErrConflict)
+		// the options sent again, with no, the same or a new estimate, or a note
+		ten := 10
+		resend := func(loc *int, note string) {
+			t.Helper()
+			must(e.Decide(ctx, writer, 3, sdd.DecideInput{Options: []sdd.OptionEdit{{ID: 1, Text: "a", LOC: loc}, {ID: 2, Text: "b"}}, Note: note}))
+		}
+		resend(nil, "")
+		resend(&ten, "")
+		resend(&ten, "")
+		resend(nil, "why")
 		if s := must(e.GetSpec(ctx, writer, "s")).Spec.Status; s != sdd.SpecApproved {
 			t.Errorf("status = %s", s)
+		}
+		// nor is it listed on a spec that is back in review
+		must(choose(t, e, 1, 1))
+		resend(nil, "")
+		if v := must(e.GetSpec(ctx, writer, "s")); !slices.Equal(v.Changes, []string{`decision 1 changed from "a" to "b"`}) {
+			t.Errorf("changes = %q", v.Changes)
 		}
 	})
 	// the change locks the only open question, which must not report the spec ready
