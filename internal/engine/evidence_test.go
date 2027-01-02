@@ -110,4 +110,6 @@ func TestAgentCannotBlankTheEvidenceOfADoneTask(t *testing.T) {
 		t.Fatalf("task = %+v", got)
 	}
 	must(e.UpdateTask(ctx, writer, id, sdd.TaskPatch{Evidence: &blank})) // a person may
+	// where nothing is stored, an empty evidence removes nothing
+	must(e.UpdateTask(ctx, agent, id, sdd.TaskPatch{Evidence: &blank}))
 }

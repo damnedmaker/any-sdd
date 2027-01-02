@@ -210,10 +210,10 @@ func getTask(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, id sdd.Task
 // as sdd.TaskPatch says.
 func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID, patch sdd.TaskPatch) (t sdd.Task, err error) {
 	err = e.write(ctx, p, sdd.RoleWrite, func(tx *store.Tx) error {
-		if patch.Status != nil || patch.Labels != nil || patch.Title != nil || patch.Body != nil {
+		if patch.Status != nil || patch.Labels != nil || patch.Title != nil || patch.Body != nil || patch.Evidence != nil {
 			// a start may start the spec (see checkStart), and a dropped label,
-			// a text change or a dropped task must not slip past a start: all
-			// before the status is read
+			// a text change or a dropped task must not slip past a start, nor a
+			// removed evidence past a close: all before the status is read
 			if err := tx.LockSpecRanks(ctx, p.TenantID); err != nil {
 				return err
 			}
@@ -288,7 +288,7 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 			if err := sdd.ValidEvidence(evidence); err != nil {
 				return err
 			}
-			if evidence == "" && patch.Status == nil && t.Status == sdd.TaskDone && p.Agent != "" {
+			if evidence == "" && t.Evidence != "" && patch.Status == nil && t.Status == sdd.TaskDone && p.Agent != "" {
 				return fmt.Errorf("%w: %s is done, an agent cannot remove its evidence", sdd.ErrInvalid, t.Ref())
 			}
 		case patch.Status != nil && (*patch.Status == sdd.TaskTodo || *patch.Status == sdd.TaskInProgress):
