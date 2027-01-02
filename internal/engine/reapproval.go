@@ -4,14 +4,15 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/damnedmaker/any-sdd/internal/sdd"
 	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
 // sendBack moves s, read under the spec lock, back to review when it was
-// approved before: what was approved (a plan or a build task) has changed. A
-// spec in draft or review stays there.
+// approved before: what was approved (a plan, a build task or an answer) has
+// changed. A spec in draft or review stays there.
 func sendBack(ctx context.Context, tx *store.Tx, p sdd.Principal, s *sdd.Spec) error {
 	if s.Status == sdd.SpecDraft || s.Status == sdd.SpecReview {
 		return nil
@@ -21,22 +22,6 @@ func sendBack(ctx context.Context, tx *store.Tx, p sdd.Principal, s *sdd.Spec) e
 	}
 	s.Status = sdd.SpecReview
 	return nil
-}
-
-// wasApproved reports whether s is approved or was before: its status is past
-// review, or was once. An imported spec has no approval record, only that.
-func wasApproved(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, s sdd.Spec) (bool, error) {
-	if s.Status != sdd.SpecDraft && s.Status != sdd.SpecReview {
-		return true, nil
-	}
-	evs, err := tx.Events(ctx, tenant, store.EventQuery{SpecID: s.ID, Kind: sdd.EvSpecStatus})
-	return slices.ContainsFunc(evs, func(ev sdd.Event) bool {
-		switch sdd.SpecStatus(ev.Detail["to"]) {
-		case sdd.SpecApproved, sdd.SpecInProgress, sdd.SpecDone:
-			return true
-		}
-		return false
-	}), err
 }
 
 // docChanged is sendBack for a new version of a kind that approval covers.
@@ -82,8 +67,8 @@ func lastApproval(as []sdd.Approval) *sdd.Approval {
 }
 
 // changesSince lists what differs from the last approval of a spec that is
-// back in draft or review: newer plans, and build tasks added, changed, dropped
-// or restored since.
+// back in draft or review: newer plans, changed answers, and build tasks added,
+// changed, dropped or restored since.
 func changesSince(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, v sdd.SpecView, as []sdd.Approval, tasks []sdd.Task) ([]string, error) {
 	a := lastApproval(as)
 	if a == nil || v.Spec.Status != sdd.SpecDraft && v.Spec.Status != sdd.SpecReview {
@@ -112,6 +97,12 @@ func changesSince(ctx context.Context, tx *store.Tx, tenant sdd.TenantID, v sdd.
 	added, dropped, op := map[sdd.Ref]bool{}, string(sdd.TaskDropped), map[sdd.Ref]string{}
 	for _, ev := range evs[since:] {
 		switch {
+		case ev.Kind == sdd.EvDecision && ev.Detail[sdd.DetailChanged] != "":
+			how := strings.ReplaceAll(ev.Detail["op"], "_", " ")
+			if was := ev.Detail["previous"]; was != "" {
+				how = fmt.Sprintf("changed from %q to %q", was, ev.Detail["chosen"])
+			}
+			out = append(out, fmt.Sprintf("decision %s %s", ev.Detail["decision"], how))
 		case ev.Kind == sdd.EvTaskCreated:
 			added[ev.Entity] = true
 		case ev.Kind == sdd.EvTaskStatus && ev.Detail["to"] == dropped:

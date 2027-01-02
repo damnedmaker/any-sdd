@@ -58,8 +58,8 @@ func TestAnyAgentReplacesAnAskedQuestion(t *testing.T) {
 	}
 }
 
-// A spec sent back to review after an approval keeps its answers frozen, and
-// an asked question added since can still be replaced by any agent.
+// On a spec sent back to review after an approval an agent still removes no
+// answer, and an asked question added since can be replaced by any agent.
 func TestAnAskedQuestionOnASpecSentBackIsReplaced(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()
@@ -70,8 +70,8 @@ func TestAnAskedQuestionOnASpecSentBackIsReplaced(t *testing.T) {
 	must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "new"}))
 	old := newDecision(t, e, "s", "asked?")
 	ask(t, e, old.ID)
-	if v := must(e.GetSpec(ctx, writer, "s")); v.Spec.Status != sdd.SpecReview || !v.AnswersFrozen {
-		t.Fatalf("status %s, frozen %v", v.Spec.Status, v.AnswersFrozen)
+	if v := must(e.GetSpec(ctx, writer, "s")); v.Spec.Status != sdd.SpecReview {
+		t.Fatalf("status %s", v.Spec.Status)
 	}
 	agent := agentOf("kagent/impl", "s1")
 

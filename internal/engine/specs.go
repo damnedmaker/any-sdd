@@ -223,9 +223,6 @@ func (e *Engine) GetSpec(ctx context.Context, p sdd.Principal, ref string) (v sd
 		if len(as) > 0 {
 			v.Approval = &as[0]
 		}
-		if v.AnswersFrozen, err = wasApproved(ctx, tx, p.TenantID, v.Spec); err != nil {
-			return err
-		}
 		v.Changes, err = changesSince(ctx, tx, p.TenantID, v, as, tr.tasks)
 		return err
 	})

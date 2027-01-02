@@ -59,11 +59,19 @@ func TestLockedFollowUpShowsLabelDormantAnswerAndNoForm(t *testing.T) {
 	}
 }
 
-func TestChangeAnswerOnlyWhileDraftOrReview(t *testing.T) {
-	for status, want := range map[sdd.SpecStatus]bool{sdd.SpecDraft: true, sdd.SpecReview: true, sdd.SpecApproved: false, sdd.SpecInProgress: false, sdd.SpecDone: false} {
-		_, body := get(t, start(t, newTreeService(status), local())+"/specs/alpha/approvals")
-		if got := strings.Contains(body, "Change answer"); got != want {
-			t.Errorf("status %s: Change answer shown = %v, want %v", status, got, want)
+func TestChangeAnswerUntilTheSpecIsArchived(t *testing.T) {
+	for status, want := range map[sdd.SpecStatus]bool{sdd.SpecDraft: true, sdd.SpecReview: true, sdd.SpecApproved: true, sdd.SpecInProgress: true, sdd.SpecDone: true, sdd.SpecArchived: false} {
+		// an answered parent (1) and its answered follow-up (2)
+		f := newTreeService(status)
+		f.decisions[0].Chosen, f.decisions[0].State = 0, "decided"
+		f.decisions[2].Chosen, f.decisions[2].Locked, f.decisions[2].State = 0, false, "decided"
+		_, body := get(t, start(t, f, local())+"/specs/alpha/approvals")
+		for _, id := range []string{"1", "2"} {
+			_, section, _ := strings.Cut(body, `id="decision-`+id+`"`)
+			section, _, _ = strings.Cut(section, "</section>")
+			if got := strings.Contains(section, "Change answer"); got != want {
+				t.Errorf("status %s, decision %s: Change answer shown = %v, want %v", status, id, got, want)
+			}
 		}
 	}
 }
