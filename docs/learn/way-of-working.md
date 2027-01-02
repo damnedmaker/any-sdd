@@ -49,8 +49,9 @@ Moving a spec to `review` publishes its changed card trees as documents; the aut
 
 - a new version of the `plan` or `impl_plan` document, also with the same text
 - a build task (not labelled `research`) that is added, gets another title or body, is dropped or is restored from dropped; removing the `research` label makes a task a build task, so it counts too
+- a person changes a decided answer, retires a decided decision or edits its options (not only its estimates)
 
-Moving a task through its other statuses, comments, decisions, assignee, other labels, edges, other documents and research tasks do not count. Neither do changes made before the server had this rule: the spec stays as it is until the next change. Tasks that are in_progress or in review may finish; other build tasks wait until the spec is approved again. The approval page, `spec get` and `changes_since_approval` (API, MCP) list what differs from the last approval. So write the plan, the implementation plan and the tasks before approval. The admin import from another system does not send a spec back. Decided answers stay [frozen](../limits.md) while the spec is back in `draft` or `review`: ask a new decision instead.
+Moving a task through its other statuses, comments, new questions, first answers, assignee, other labels, edges, other documents and research tasks do not count. Neither do changes made before the server had this rule: the spec stays as it is until the next change. Tasks that are in_progress or in review may finish; other build tasks wait until the spec is approved again. The approval page, `spec get` and `changes_since_approval` (API, MCP) list what differs from the last approval. So write the plan, the implementation plan and the tasks before approval. The admin import from another system does not send a spec back. An archived spec takes no change.
 
 ## Tasks and the graph
 

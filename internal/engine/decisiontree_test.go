@@ -148,46 +148,6 @@ func approved(t *testing.T, e *engine.Engine, name string) {
 	must(e.Approve(t.Context(), approver, name, sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
 }
 
-func TestAnswersAreFrozenAfterApproval(t *testing.T) {
-	e, _ := newEngine(t)
-	ctx := t.Context()
-	inReview(t, e, "s")
-	picked := must(e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "q", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1}))
-	answered := must(e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "q2", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1}))
-	must(choose(t, e, picked.ID, 0))
-	must(e.Decide(ctx, writer, answered.ID, sdd.DecideInput{Answer: "own"}))
-	must(choose(t, e, picked.ID, 1)) // review allows a re-pick
-	must(e.Approve(ctx, approver, "s", sdd.ApprovalInput{Verdict: sdd.VerdictApprove}))
-	late := newDecision(t, e, "s", "late?")
-
-	_, err := choose(t, e, picked.ID, 0)
-	wantErr(t, err, sdd.ErrConflict)
-	if !strings.Contains(err.Error(), "frozen") {
-		t.Errorf("error = %v", err)
-	}
-	_, err = e.Decide(ctx, writer, picked.ID, sdd.DecideInput{Answer: "other"})
-	wantErr(t, err, sdd.ErrConflict)
-	_, err = e.Decide(ctx, writer, answered.ID, sdd.DecideInput{Answer: "changed"})
-	wantErr(t, err, sdd.ErrConflict)
-	one := 1
-	_, err = e.Decide(ctx, writer, answered.ID, sdd.DecideInput{Chosen: &one})
-	wantErr(t, err, sdd.ErrConflict)
-	must(choose(t, e, picked.ID, 1))                                         // the same option again is allowed
-	must(e.Decide(ctx, writer, answered.ID, sdd.DecideInput{Answer: "own"})) // so is the same answer
-	if d := must(choose(t, e, late.ID, 0)); d.State != "decided" {           // a first answer is allowed
-		t.Errorf("first answer after approval = %+v", d)
-	}
-	// retiring a decided decision changes its answer too
-	_, err = e.Decide(ctx, writer, picked.ID, sdd.DecideInput{Withdraw: true})
-	wantErr(t, err, sdd.ErrConflict)
-	_, err = e.Decide(ctx, writer, picked.ID, sdd.DecideInput{ReplacedBy: late.ID})
-	wantErr(t, err, sdd.ErrConflict)
-	_, err = e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "again?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1, Replaces: answered.ID})
-	wantErr(t, err, sdd.ErrConflict)
-	open := newDecision(t, e, "s", "still open?")
-	must(e.Decide(ctx, writer, open.ID, sdd.DecideInput{Withdraw: true})) // an open one can still be withdrawn
-}
-
 func TestRetiringCannotLockABranchForGood(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()
@@ -241,22 +201,6 @@ func TestOptionEditCannotDropAnOptionWithFollowUps(t *testing.T) {
 	wantErr(t, err, sdd.ErrConflict)
 	must(e.Decide(t.Context(), writer, child.ID, sdd.DecideInput{Withdraw: true}))
 	must(edit(t, e, root.ID, sdd.OptionEdit{ID: 1, Text: "a"}, sdd.OptionEdit{Text: "c"}))
-}
-
-func TestOptionEditsFollowTheFreezeRule(t *testing.T) {
-	e, _ := newEngine(t)
-	approved(t, e, "s")
-	open := newDecision(t, e, "s", "open?")
-	decided := newDecision(t, e, "s", "decided?")
-	must(choose(t, e, decided.ID, 0))
-	gone := newDecision(t, e, "s", "gone?")
-	must(e.Decide(t.Context(), writer, gone.ID, sdd.DecideInput{Withdraw: true}))
-	two := []sdd.OptionEdit{{ID: 1, Text: "a2"}, {ID: 2, Text: "b"}}
-	must(edit(t, e, open.ID, two...))
-	_, err := edit(t, e, decided.ID, two...)
-	wantErr(t, err, sdd.ErrConflict)
-	_, err = edit(t, e, gone.ID, two...)
-	wantErr(t, err, sdd.ErrConflict)
 }
 
 func TestAgentCannotAnswerALockedDecision(t *testing.T) {
