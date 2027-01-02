@@ -126,9 +126,6 @@ func (e *Engine) AddDecision(ctx context.Context, p sdd.Principal, ref string, i
 					return err
 				}
 			}
-			if err = frozen(ctx, tx, p.TenantID, s, old, sdd.DecideInput{Withdraw: true}); err != nil {
-				return err
-			}
 		}
 		var link store.DecisionLink
 		if in.Parent != 0 {
@@ -152,7 +149,14 @@ func (e *Engine) AddDecision(ctx context.Context, p sdd.Principal, ref string, i
 				return err
 			}
 			old.ReplacedBy = d.ID
-			if err := record(ctx, tx, p, s.ID, decisionEntity(s, old), sdd.EvDecision, decisionDetail(old, "replaced")); err != nil {
+			detail := decisionDetail(old, "replaced")
+			if changesAnswer(old, sdd.DecideInput{ReplacedBy: d.ID}) {
+				if err := sendBack(ctx, tx, p, &s); err != nil {
+					return err
+				}
+				detail[sdd.DetailChanged] = "true"
+			}
+			if err := record(ctx, tx, p, s.ID, decisionEntity(s, old), sdd.EvDecision, detail); err != nil {
 				return err
 			}
 		}
@@ -259,7 +263,7 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 			return fmt.Errorf("%w: decision %d is %s", sdd.ErrConflict, id, retiredState(d))
 		}
 		op := sdd.OpDecided
-		// correcting estimates changes no choice: no agent or freeze rule applies
+		// correcting estimates changes no choice: no agent or approval rule applies
 		estimates := locOnly(d, in)
 		// removing a question takes the right to answer it, and so does asking
 		// about it: an info request lets any agent replace it
@@ -274,8 +278,10 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 				return err
 			}
 		}
-		if !estimates {
-			if err := frozen(ctx, tx, p.TenantID, s, d, in); err != nil {
+		// a changed answer is not what was approved
+		changed := !estimates && changesAnswer(d, in)
+		if changed {
+			if err := sendBack(ctx, tx, p, &s); err != nil {
 				return err
 			}
 		}
@@ -341,6 +347,9 @@ func (e *Engine) Decide(ctx context.Context, p sdd.Principal, id int64, in sdd.D
 		detail := decisionDetail(d, op)
 		if op == sdd.OpDecided || op == sdd.OpAnswered {
 			detail = withPrevious(detail, old, d)
+		}
+		if changed {
+			detail[sdd.DetailChanged] = "true"
 		}
 		if err := record(ctx, tx, p, s.ID, decisionEntity(s, d), sdd.EvDecision, detail); err != nil {
 			return err
@@ -440,21 +449,15 @@ func pick(ds []sdd.Decision, id int64) (sdd.Decision, error) {
 	return sdd.Decision{}, sdd.NotFound("decision %d", id)
 }
 
-// frozen refuses with sdd.ErrConflict an action that changes the answer of a
-// decided decision once the spec is approved, also after a change sent it back;
-// retiring a decided decision (replaced_by, withdraw, or replaces on
-// decision_add) or editing its options changes it too. A first answer, the same
-// choice again, and retiring an open decision are allowed.
-func frozen(ctx context.Context, tx *store.Tx, t sdd.TenantID, s sdd.Spec, d sdd.Decision, in sdd.DecideInput) error {
-	changes := (in.Chosen != nil && *in.Chosen != d.Chosen) || (in.Answer != "" && in.Answer != d.Answer) || in.ReplacedBy != 0 || in.Withdraw || len(in.Options) > 0
-	if d.Chosen < 0 && d.Answer == "" || !changes {
-		return nil
+// changesAnswer reports whether in changes the answer of the decided decision
+// d: another choice or answer, retiring it (replaced_by, withdraw, or replaces
+// on decision_add) or editing its options. A first answer, the same choice
+// again and retiring an open decision change none.
+func changesAnswer(d sdd.Decision, in sdd.DecideInput) bool {
+	if d.Chosen < 0 && d.Answer == "" {
+		return false
 	}
-	approved, err := wasApproved(ctx, tx, t, s)
-	if err != nil || !approved {
-		return err
-	}
-	return fmt.Errorf("%w: answers are frozen once the spec was approved (decision %d is decided)", sdd.ErrConflict, d.ID)
+	return (in.Chosen != nil && *in.Chosen != d.Chosen) || (in.Answer != "" && in.Answer != d.Answer) || in.ReplacedBy != 0 || in.Withdraw || len(in.Options) > 0
 }
 
 // locOnly reports whether in edits the options of d and differs in estimates

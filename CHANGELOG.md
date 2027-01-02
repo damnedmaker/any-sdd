@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.56.0 - 2027-01-02
+
+### Changed
+
+- **Breaking:** answers no longer freeze at approval. A person changes a decided answer (also retires a decided decision or edits its options) at any time before the spec is archived; on an `approved`, `in_progress` or `done` spec this sends it back to `review`, and `changes_since_approval` lists the change. Running tasks may finish. Agents still change no answer. `answers_frozen` is gone from spec answers.
+
 ## v0.55.1 - 2027-01-02
 
 ### Changed

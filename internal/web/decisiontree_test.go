@@ -59,8 +59,8 @@ func TestLockedFollowUpShowsLabelDormantAnswerAndNoForm(t *testing.T) {
 	}
 }
 
-func TestChangeAnswerOnlyWhileDraftOrReview(t *testing.T) {
-	for status, want := range map[sdd.SpecStatus]bool{sdd.SpecDraft: true, sdd.SpecReview: true, sdd.SpecApproved: false, sdd.SpecInProgress: false, sdd.SpecDone: false} {
+func TestChangeAnswerUntilTheSpecIsArchived(t *testing.T) {
+	for status, want := range map[sdd.SpecStatus]bool{sdd.SpecDraft: true, sdd.SpecReview: true, sdd.SpecApproved: true, sdd.SpecInProgress: true, sdd.SpecDone: true, sdd.SpecArchived: false} {
 		_, body := get(t, start(t, newTreeService(status), local())+"/specs/alpha/approvals")
 		if got := strings.Contains(body, "Change answer"); got != want {
 			t.Errorf("status %s: Change answer shown = %v, want %v", status, got, want)

@@ -145,50 +145,114 @@ func TestRunningTasksFinishAndNewOnesWaitForTheNextApproval(t *testing.T) {
 	moveTask(t, e, wait.ID, start)
 }
 
-// Going back to review does not unfreeze what was answered before an approval.
-func TestAnswersStayFrozenWhenTheSpecIsSentBack(t *testing.T) {
+// A person corrects an answer at any time; the spec then goes back to review,
+// and the approver sees what changed.
+func TestAChangedAnswerSendsTheSpecBack(t *testing.T) {
+	// decisions 1 (parent), 2 (its follow-up) and 3 (single), all answered "a"
+	answered := func(t *testing.T) (*engine.Engine, string) {
+		e, path := newEngine(t)
+		inReview(t, e, "s")
+		parent := newDecision(t, e, "s", "parent?")
+		must(choose(t, e, parent.ID, 0))
+		follow := must(addUnder(t, e, "s", parent.ID, 1))
+		must(choose(t, e, follow.ID, 0))
+		must(choose(t, e, newDecision(t, e, "s", "single?").ID, 0))
+		approve(t, e)
+		return e, path
+	}
+	one := 1
+	cases := []struct {
+		name string
+		id   int64
+		in   sdd.DecideInput
+		want string
+	}{
+		{"a parent", 1, sdd.DecideInput{Chosen: &one}, `decision 1 changed from "a" to "b"`},
+		{"a follow-up", 2, sdd.DecideInput{Chosen: &one}, `decision 2 changed from "x" to "y"`},
+		{"a single one, own answer", 3, sdd.DecideInput{Answer: "own"}, `decision 3 changed from "a" to "own"`},
+		{"withdraw", 3, sdd.DecideInput{Withdraw: true}, "decision 3 withdrawn"},
+		{"replaced_by", 3, sdd.DecideInput{ReplacedBy: 1}, "decision 3 replaced"},
+		{"options", 3, sdd.DecideInput{Options: []sdd.OptionEdit{{ID: 1, Text: "a2"}, {ID: 2, Text: "b"}}}, "decision 3 options edited"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e, _ := answered(t)
+			must(e.Decide(t.Context(), writer, c.id, c.in))
+			v := must(e.GetSpec(t.Context(), writer, "s"))
+			if v.Spec.Status != sdd.SpecReview || !slices.Equal(v.Changes, []string{c.want}) {
+				t.Errorf("status %s, changes %q, want %q", v.Spec.Status, v.Changes, c.want)
+			}
+		})
+	}
+	t.Run("replaces on a new decision", func(t *testing.T) {
+		e, _ := answered(t)
+		must(e.AddDecision(t.Context(), writer, "s", sdd.DecisionInput{Question: "again?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1, Replaces: 3}))
+		v := must(e.GetSpec(t.Context(), writer, "s"))
+		if v.Spec.Status != sdd.SpecReview || !slices.Equal(v.Changes, []string{"decision 3 replaced"}) {
+			t.Errorf("status %s, changes %q", v.Spec.Status, v.Changes)
+		}
+	})
+	t.Run("what changes no answer", func(t *testing.T) {
+		e, _ := answered(t)
+		ctx := t.Context()
+		late := newDecision(t, e, "s", "late?")
+		must(choose(t, e, late.ID, 0))                                                                   // a first answer
+		must(choose(t, e, 1, 0))                                                                         // the same option again
+		must(e.Decide(ctx, writer, newDecision(t, e, "s", "open?").ID, sdd.DecideInput{Withdraw: true})) // retiring an open one
+		agent := who(tenantA, "w", "solo")
+		agent.Agent = "kagent/impl"
+		_, err := e.Decide(ctx, agent, 1, sdd.DecideInput{Chosen: &one}) // an agent changes no answer
+		wantErr(t, err, sdd.ErrConflict)
+		_, err = e.Decide(ctx, agent, 1, sdd.DecideInput{Withdraw: true})
+		wantErr(t, err, sdd.ErrConflict)
+		if s := must(e.GetSpec(ctx, writer, "s")).Spec.Status; s != sdd.SpecApproved {
+			t.Errorf("status = %s", s)
+		}
+	})
+	// the change locks the only open question, which must not report the spec ready
+	t.Run("no ready event", func(t *testing.T) {
+		e, path := answered(t)
+		must(addUnder(t, e, "s", 1, 1))
+		must(choose(t, e, 1, 1))
+		if ops := decisionOps(t, path); strings.Contains(strings.Join(ops, "\n"), `"op":"ready"`) {
+			t.Errorf("events = %q", ops)
+		}
+	})
+}
+
+// It holds in every status up to archived, also for a spec already sent back.
+func TestAnswersChangeInEveryStatusButArchived(t *testing.T) {
 	e, _ := newEngine(t)
 	ctx := t.Context()
 	inReview(t, e, "s")
 	d := newDecision(t, e, "s", "q?")
 	must(choose(t, e, d.ID, 0))
-	approve(t, e)
-	task := must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "new"}))
-	moveTask(t, e, task.ID, sdd.TaskDropped)
-
-	frozen := func() {
+	now := func() sdd.SpecStatus { return must(e.GetSpec(ctx, writer, "s")).Spec.Status }
+	next := 0
+	change := func() {
 		t.Helper()
-		v := must(e.GetSpec(ctx, writer, "s"))
-		if !v.AnswersFrozen {
-			t.Errorf("answers of a %s spec are not marked frozen", v.Spec.Status)
+		next = 1 - next
+		must(choose(t, e, d.ID, next))
+	}
+	for _, to := range []sdd.SpecStatus{sdd.SpecInProgress, sdd.SpecDone} {
+		approve(t, e)
+		must(e.UpdateSpec(ctx, writer, "s", status(sdd.SpecInProgress)))
+		if to == sdd.SpecDone {
+			must(e.UpdateSpec(ctx, writer, "s", status(to)))
 		}
-		_, err := choose(t, e, d.ID, 1)
-		wantErr(t, err, sdd.ErrConflict)
-		_, err = e.Decide(ctx, writer, d.ID, sdd.DecideInput{Withdraw: true})
-		wantErr(t, err, sdd.ErrConflict)
-		_, err = e.AddDecision(ctx, writer, "s", sdd.DecisionInput{Question: "again?", Options: []string{"a", "b"}, Recommended: -1, Chosen: -1, Replaces: d.ID})
-		wantErr(t, err, sdd.ErrConflict)
+		change()
+		if now() != sdd.SpecReview {
+			t.Fatalf("changed while %s: status %s", to, now())
+		}
 	}
-	frozen() // in review
+	change() // in review
 	must(e.Approve(ctx, approver, "s", sdd.ApprovalInput{Verdict: sdd.VerdictReject}))
-	frozen() // in draft
-}
-
-// An imported spec has no approval record, its status says it was approved.
-func TestAnswersOfAnImportedApprovedSpecStayFrozen(t *testing.T) {
-	e, _ := newEngine(t)
-	ctx := t.Context()
-	admin := writer
-	admin.Admin = true
-	const origin = `"origin":{"author":"old","created_at":"2026-01-02T03:04:05Z"}`
-	line := `{"external_ref":"x:0","name":"s","title":"s","status":"approved",` + origin + `,"decisions":[{"external_ref":"x:1","question":"q?","options":["a","b"],"recommended":-1,"chosen":0,"decided":{"author":"old","created_at":"2026-01-02T03:04:05Z"},` + origin + `}]}`
-	must(e.AdminImportOrigin(ctx, admin, strings.NewReader(line)))
-	d := must(e.ListDecisions(ctx, writer, sdd.DecisionFilter{Spec: "s"}))[0]
-	must(e.CreateTask(ctx, writer, sdd.TaskInput{Spec: "s", Title: "new"}))
-	if s := must(e.GetSpec(ctx, writer, "s")).Spec.Status; s != sdd.SpecReview {
-		t.Fatalf("status = %s", s)
+	change() // in draft
+	if now() != sdd.SpecDraft {
+		t.Fatalf("status = %s", now())
 	}
-	_, err := choose(t, e, d.ID, 1)
+	must(e.UpdateSpec(ctx, writer, "s", status(sdd.SpecArchived)))
+	_, err := choose(t, e, d.ID, 1-next)
 	wantErr(t, err, sdd.ErrConflict)
 }
 
