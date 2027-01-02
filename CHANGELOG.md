@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.54.1 - 2027-01-02
+
 ### Changed
 
 - The MCP server instructions are less than half as long: they keep only what no tool description says. The full guide (resource `any-sdd://skill`) is unchanged.
