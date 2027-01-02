@@ -3,15 +3,17 @@ package engine
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/damnedmaker/any-sdd/internal/sdd"
 	"github.com/damnedmaker/any-sdd/internal/store"
 )
 
-// finishFirst names the in_progress specs other than started that are p's and
-// still have a workable task, in rank order. A spec is p's when p started one of
-// its tasks or is the assignee of one; an agent is known by its name only.
-func (e *Engine) finishFirst(ctx context.Context, p sdd.Principal, started string) (out []string, err error) {
+// finishFirst lists, in rank order, the in_progress specs other than started
+// that are p's, have a workable task and wait for no later date (UTC). A spec is
+// p's when p started one of its tasks or is the assignee of one; an agent is
+// known by its name only.
+func (e *Engine) finishFirst(ctx context.Context, p sdd.Principal, started string) (out []sdd.FinishSpec, err error) {
 	me := p.Agent
 	if me == "" {
 		me = p.Subject
@@ -21,15 +23,17 @@ func (e *Engine) finishFirst(ctx context.Context, p sdd.Principal, started strin
 		if err != nil {
 			return err
 		}
+		today := e.now().UTC().Format(time.DateOnly)
 		for _, s := range specs {
-			if s.Name == started {
+			if s.Name == started || s.WaitingDate > today {
 				continue
 			}
 			tr, err := loadTree(ctx, tx, p.TenantID, s)
 			if err != nil {
 				return err
 			}
-			if !workable(tr) {
+			free := workableTasks(tr)
+			if len(free) == 0 {
 				continue
 			}
 			mine := slices.ContainsFunc(tr.tasks, func(t sdd.Task) bool { return t.Assignee == me })
@@ -38,9 +42,17 @@ func (e *Engine) finishFirst(ctx context.Context, p sdd.Principal, started strin
 					return err
 				}
 			}
-			if mine {
-				out = append(out, s.Name)
+			if !mine {
+				continue
 			}
+			f := sdd.FinishSpec{ID: s.ID, Name: s.Name}
+			if s.WaitingDate == "" {
+				f.Waiting = s.Waiting
+			}
+			for _, t := range free {
+				f.Tasks = append(f.Tasks, sdd.FinishTask{ID: t.ID, Title: t.Title, Status: t.Status})
+			}
+			out = append(out, f)
 		}
 		return nil
 	})
@@ -53,12 +65,15 @@ func (e *Engine) finishFirst(ctx context.Context, p sdd.Principal, started strin
 // openTask reports whether t is neither done nor dropped.
 func openTask(t sdd.Task) bool { return !sdd.Satisfied(sdd.NodeTask, string(t.Status)) }
 
-// workable reports whether a task of tr can be worked on now: not finished, not
-// waiting for a decision or a dependency (its own or the spec's), and not only
-// waiting for its unfinished subtasks.
-func workable(tr tree) bool {
+// workable reports whether any task of tr can be worked on now.
+func workable(tr tree) bool { return len(workableTasks(tr)) > 0 }
+
+// workableTasks returns the tasks of tr that can be worked on now: not finished,
+// not waiting for a decision or a dependency (its own or the spec's), and not
+// only waiting for their unfinished subtasks.
+func workableTasks(tr tree) (out []sdd.Task) {
 	if len(tr.blocked[tr.spec.Ref()]) > 0 {
-		return false
+		return nil
 	}
 	unfinished := map[sdd.Ref]bool{}
 	for _, t := range tr.tasks {
@@ -73,8 +88,8 @@ func workable(tr tree) bool {
 	for _, t := range tr.tasks {
 		r := t.Ref()
 		if openTask(t) && !t.Blocked && len(tr.blocked[r]) == 0 && !parents[r] {
-			return true
+			out = append(out, t)
 		}
 	}
-	return false
+	return out
 }

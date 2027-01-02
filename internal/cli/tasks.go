@@ -173,11 +173,7 @@ func newTaskCmd() *cobra.Command {
 				if err != nil {
 					return result{}, err
 				}
-				warn := ""
-				if len(t.FinishFirst) > 0 {
-					warn = "finish first: " + strings.Join(t.FinishFirst, ", ") + " (started specs with a workable task)\n"
-				}
-				return line(t, "updated %s [%s] %s\n%s", t.Ref(), t.Status, t.Title, warn)
+				return line(t, "updated %s [%s] %s\n%s", t.Ref(), t.Status, t.Title, finishFirstText(t.FinishFirst))
 			})
 		},
 	}
@@ -188,6 +184,26 @@ func newTaskCmd() *cobra.Command {
 
 	cmd.AddCommand(create, get, list, update)
 	return cmd
+}
+
+// finishFirstText is the warning under the answer to a task start, "" without specs.
+func finishFirstText(specs []sdd.FinishSpec) string {
+	if len(specs) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("finish first (started specs, each with all its workable tasks):\n")
+	for _, s := range specs {
+		fmt.Fprintf(&b, "  %s %s", sdd.Ref{Type: sdd.NodeSpec, ID: int64(s.ID)}, s.Name)
+		if s.Waiting != "" {
+			fmt.Fprintf(&b, " (waiting: %s)", s.Waiting)
+		}
+		b.WriteString("\n")
+		for _, t := range s.Tasks {
+			fmt.Fprintf(&b, "    %s [%s] %s\n", sdd.Ref{Type: sdd.NodeTask, ID: int64(t.ID)}, t.Status, t.Title)
+		}
+	}
+	return b.String()
 }
 
 func newEdgeCmd() *cobra.Command {

@@ -2,11 +2,17 @@
 
 ## Unreleased
 
-## v0.54.1 - 2027-01-02
+## v0.55.1 - 2027-01-02
 
 ### Changed
 
 - The MCP server instructions are less than half as long: they keep only what no tool description says. The full guide (resource `any-sdd://skill`) is unchanged.
+
+## v0.55.0 - 2027-01-02
+
+### Changed
+
+- `finish_first` on a task start is no longer a list of spec names: each entry is `{id, name, waiting, tasks}`, with all workable tasks of the spec as `{id, title, status}`. A spec with a `waiting_date` still ahead is left out, and a waiting note without a date is shown. A remote CLI and the server must both be this release: with a mismatch, a task start that answers `finish_first` is done on the server, but the CLI reports a decode error. Update the CLI with `self-update`.
 
 ## v0.54.0 - 2027-01-01
 
