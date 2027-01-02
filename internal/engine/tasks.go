@@ -288,6 +288,9 @@ func (e *Engine) UpdateTask(ctx context.Context, p sdd.Principal, id sdd.TaskID,
 			if err := sdd.ValidEvidence(evidence); err != nil {
 				return err
 			}
+			if evidence == "" && patch.Status == nil && t.Status == sdd.TaskDone && p.Agent != "" {
+				return fmt.Errorf("%w: %s is done, an agent cannot remove its evidence", sdd.ErrInvalid, t.Ref())
+			}
 		case patch.Status != nil && (*patch.Status == sdd.TaskTodo || *patch.Status == sdd.TaskInProgress):
 			evidence = "" // work goes on: the next close needs new evidence
 		}

@@ -92,3 +92,22 @@ func TestEvidenceIsLimitedAndNotEchoed(t *testing.T) {
 	fits := " " + long[1:] + " "
 	must(e.UpdateTask(t.Context(), writer, id, sdd.TaskPatch{Evidence: &fits}))
 }
+
+func TestAgentCannotBlankTheEvidenceOfADoneTask(t *testing.T) {
+	e, _ := newEngine(t)
+	ctx := t.Context()
+	agent := agentOf("kagent/x", "s1")
+	id := newTask(t, e, "s", "t", 0).ID
+	moveTask(t, e, id, sdd.TaskInProgress, sdd.TaskReview)
+	must(e.UpdateTask(ctx, agent, id, closeWith("commit 1a2b3c")))
+	blank := " "
+	_, err := e.UpdateTask(ctx, agent, id, sdd.TaskPatch{Evidence: &blank})
+	wantErr(t, err, sdd.ErrInvalid)
+	assignee := "bob" // another edit of a done task is not refused, nor is other evidence
+	other := "commit 4d5e6f"
+	got := must(e.UpdateTask(ctx, agent, id, sdd.TaskPatch{Assignee: &assignee, Evidence: &other}))
+	if got.Evidence != other {
+		t.Fatalf("task = %+v", got)
+	}
+	must(e.UpdateTask(ctx, writer, id, sdd.TaskPatch{Evidence: &blank})) // a person may
+}
