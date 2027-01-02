@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- `finish_first` on a task start is no longer a list of spec names: each entry is `{id, name, waiting, tasks}`, with all workable tasks of the spec as `{id, title, status}`. A spec with a `waiting_date` still ahead is left out, and a waiting note without a date is shown.
+
 ## v0.54.0 - 2027-01-01
 
 ### Added

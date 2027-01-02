@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"database/sql"
 	"log/slog"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/damnedmaker/any-sdd/internal/engine"
 	"github.com/damnedmaker/any-sdd/internal/sdd"
@@ -73,7 +75,7 @@ func TestTaskStartListsUnfinishedSpecs(t *testing.T) {
 			if tc.want {
 				want = []string{"old"}
 			}
-			if got := start(t, e, agent, task.ID).FinishFirst; !slices.Equal(got, want) {
+			if got := names(start(t, e, agent, task.ID).FinishFirst); !slices.Equal(got, want) {
 				t.Errorf("finish first = %v, want %v", got, want)
 			}
 		})
@@ -85,7 +87,7 @@ func TestTaskStartListsUnfinishedSpecs(t *testing.T) {
 		start(t, e, other, first.ID)
 		must(e.CreateTask(t.Context(), writer, sdd.TaskInput{Spec: "old", Title: "mine", Assignee: agent.Agent, Labels: []string{sdd.LabelResearch}}))
 		task := startable(t, e, "new", "t")
-		if got := start(t, e, agent, task.ID).FinishFirst; !slices.Equal(got, []string{"old"}) {
+		if got := names(start(t, e, agent, task.ID).FinishFirst); !slices.Equal(got, []string{"old"}) {
 			t.Errorf("finish first = %v", got)
 		}
 		// Without an agent name the subject is the caller, who started nothing.
@@ -98,8 +100,63 @@ func TestTaskStartListsUnfinishedSpecs(t *testing.T) {
 	t.Run("a human is known by the subject", func(t *testing.T) {
 		e, _ := newEngine(t)
 		start(t, e, writer, startable(t, e, "old", "started").ID)
-		if got := start(t, e, writer, startable(t, e, "new", "t").ID).FinishFirst; !slices.Equal(got, []string{"old"}) {
+		if got := names(start(t, e, writer, startable(t, e, "new", "t").ID).FinishFirst); !slices.Equal(got, []string{"old"}) {
 			t.Errorf("finish first = %v", got)
+		}
+	})
+
+	t.Run("an entry lists only the workable tasks", func(t *testing.T) {
+		e, _ := newEngine(t)
+		ctx := t.Context()
+		first := startable(t, e, "old", "started")
+		start(t, e, agent, first.ID)
+		moveTask(t, e, first.ID, sdd.TaskReview, sdd.TaskDone)
+		rest := newTask(t, e, "old", "rest", 0)
+		soak := newTask(t, e, "old", "soak", 0)
+		moveTask(t, e, soak.ID, sdd.TaskInProgress, sdd.TaskReview)
+		moveTask(t, e, newTask(t, e, "old", "no", 0).ID, sdd.TaskDropped)
+		asked := newTask(t, e, "old", "asked", 0)
+		must(e.AddDecision(ctx, writer, asked.Ref().String(), question()))
+		child := newTask(t, e, "old", "child", newTask(t, e, "old", "parent", 0).ID)
+
+		got := start(t, e, agent, startable(t, e, "new", "t").ID).FinishFirst
+		want := []sdd.FinishSpec{{ID: must(e.GetSpec(ctx, writer, "old")).Spec.ID, Name: "old", Tasks: []sdd.FinishTask{
+			{ID: rest.ID, Title: "rest", Status: sdd.TaskTodo},
+			{ID: soak.ID, Title: "soak", Status: sdd.TaskReview},
+			{ID: child.ID, Title: "child", Status: sdd.TaskTodo},
+		}}}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("finish first = %+v, want %+v", got, want)
+		}
+	})
+
+	t.Run("waiting note", func(t *testing.T) {
+		const note = "soak of the release"
+		for name, tc := range map[string]struct {
+			date, shown string
+			listed      bool
+		}{
+			"date still ahead": {date: "2030-01-03"},
+			"date is today":    {date: "2030-01-02", listed: true},
+			"date has passed":  {date: "2030-01-01", listed: true},
+			"no date":          {shown: note, listed: true},
+		} {
+			t.Run(name, func(t *testing.T) {
+				e, _ := newEngine(t)
+				start(t, e, agent, startable(t, e, "old", "started").ID)
+				must(e.UpdateSpec(t.Context(), writer, "old", sdd.SpecPatch{Waiting: new(note), WaitingDate: new(tc.date)}))
+				task := startable(t, e, "new", "t")
+				engine.SetNow(e, func() time.Time { return time.Date(2030, 1, 2, 23, 0, 0, 0, time.UTC) })
+				got := start(t, e, agent, task.ID).FinishFirst
+				switch {
+				case !tc.listed:
+					if len(got) != 0 {
+						t.Errorf("finish first = %+v, want none", got)
+					}
+				case len(got) != 1 || got[0].Waiting != tc.shown:
+					t.Errorf("finish first = %+v, want old with waiting %q", got, tc.shown)
+				}
+			})
 		}
 	})
 
@@ -138,6 +195,13 @@ func TestTaskStartListsUnfinishedSpecs(t *testing.T) {
 			t.Errorf("log = %q", logged.String())
 		}
 	})
+}
+
+func names(specs []sdd.FinishSpec) (out []string) {
+	for _, s := range specs {
+		out = append(out, s.Name)
+	}
+	return out
 }
 
 func question() sdd.DecisionInput {
