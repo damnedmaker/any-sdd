@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http/httptest"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -70,7 +69,7 @@ func (r res[T]) must(t *testing.T) T {
 
 func TestFinishFirstRoundTrip(t *testing.T) {
 	ctx, none, c := t.Context(), sdd.Principal{}, realServe(t)
-	var got []string
+	var got []sdd.FinishSpec
 	for _, name := range []string{"s", "new"} {
 		if name != "s" {
 			of(c.CreateSpec(ctx, none, sdd.SpecInput{Name: name, Title: "T"})).must(t)
@@ -84,8 +83,8 @@ func TestFinishFirstRoundTrip(t *testing.T) {
 		start := sdd.TaskInProgress
 		got = of(c.UpdateTask(ctx, none, task.ID, sdd.TaskPatch{Status: &start})).must(t).FinishFirst
 	}
-	if !slices.Equal(got, []string{"s"}) {
-		t.Fatalf("finish first = %v, want [s]", got)
+	if len(got) != 1 || got[0].Name != "s" || len(got[0].Tasks) != 1 || got[0].Tasks[0].Title != "one" {
+		t.Fatalf("finish first = %+v, want s with task one", got)
 	}
 }
 

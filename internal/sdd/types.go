@@ -524,9 +524,25 @@ type Task struct {
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
 	URL                string    `json:"url,omitempty"` // page in the web UI; set on single answers only
-	// FinishFirst names the caller's other in_progress specs that still have a
-	// workable task; set only on the answer to a task start, a warning.
-	FinishFirst []string `json:"finish_first,omitempty"`
+	// FinishFirst lists the caller's other in_progress specs that still have a
+	// workable task and wait for no later date; set only on the answer to a
+	// task start, a warning.
+	FinishFirst []FinishSpec `json:"finish_first,omitempty"`
+}
+
+// FinishSpec is one entry of Task.FinishFirst.
+type FinishSpec struct {
+	ID      SpecID       `json:"id"`
+	Name    string       `json:"name"`
+	Waiting string       `json:"waiting,omitempty"` // the waiting note, when it has no date
+	Tasks   []FinishTask `json:"tasks"`             // all workable tasks of the spec
+}
+
+// FinishTask is a workable task of a FinishSpec.
+type FinishTask struct {
+	ID     TaskID     `json:"id"`
+	Title  string     `json:"title"`
+	Status TaskStatus `json:"status"`
 }
 
 // Ref returns the reference of the task.
