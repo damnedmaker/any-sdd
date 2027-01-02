@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- Tasks have `evidence`, a text of at most 1000 characters saying what proves the work (a test run, commit or log line). It is set with `task_update`, `PATCH /api/v1/tasks/{id}` or `task update --evidence`, and shown on task reads, the task page, `export` and the RAG documents. Database migration 22 adds the column; an admin archive written before this release is restored with the release that wrote it, then upgraded.
+
+### Changed
+
+- An agent can move a task to `done` only with evidence, given with the move or stored before. People need none. A move back to `todo` or `in_progress` clears it. A client that holds the tool list of an older release may refuse answers about a task that has evidence until it connects again.
+
 ## v0.55.1 - 2027-01-02
 
 ### Changed
