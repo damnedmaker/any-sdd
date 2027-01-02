@@ -31,7 +31,7 @@ func Instructions(reviewURL string, tenants bool) string {
 		return out
 	}
 	return out + "\nReview page: " + strings.TrimRight(reviewURL, "/") +
-		"/specs/<spec>/approvals" + tenantQuery(tenants) + ". The owner answers decisions and approves there; give the link whenever you ask for either.\n"
+		"/specs/<spec>/approvals" + tenantQuery(tenants) + " (the owner answers and approves there; link it when you ask for either).\n"
 }
 
 // Text is the full skill body.
